@@ -155,6 +155,8 @@ func _build_world() -> void:
     _build_road()
     _build_railway_and_station()
     _build_village()
+    _build_bihta_market()
+    _build_canal_bridge()
     _build_industrial_yard()
     _build_tech_base()
     _build_test_obstacles()
@@ -196,6 +198,41 @@ func _build_village() -> void:
             _box(Vector3(cx, 3.35, cz), Vector3(7, 0.3, 7), Color(0.4, 0.2, 0.15), Vector3.ZERO, true)
             i += 1
     _label("VILLAGE (placeholder)", Vector3(-66, 7, 35))
+
+
+
+func _build_bihta_market() -> void:
+    var shop_colors := [
+        Color(0.78, 0.42, 0.2),
+        Color(0.18, 0.42, 0.58),
+        Color(0.72, 0.62, 0.34),
+        Color(0.48, 0.3, 0.52)
+    ]
+    var index := 0
+    for x in [-78, -66, -54, -42]:
+        var base_color: Color = shop_colors[index % shop_colors.size()]
+        _box(Vector3(x, 1.45, 68), Vector3(8, 2.9, 6), base_color, Vector3.ZERO, true, true)
+        _box(Vector3(x, 3.05, 68), Vector3(8.6, 0.28, 6.6), Color(0.16, 0.17, 0.2), Vector3.ZERO, true)
+        _box(Vector3(x, 2.35, 64.8), Vector3(7.2, 0.55, 0.18), Color(0.88, 0.72, 0.38), Vector3.ZERO, false, false, true)
+        _box(Vector3(x, 1.1, 64.2), Vector3(7.4, 0.18, 1.2), base_color.lightened(0.2), Vector3.ZERO, false)
+        _box(Vector3(x - 2.4, 0.45, 63.8), Vector3(0.8, 0.9, 0.8), Color(0.45, 0.28, 0.14), Vector3.ZERO, true)
+        _box(Vector3(x + 2.4, 0.45, 63.8), Vector3(0.8, 0.9, 0.8), Color(0.45, 0.28, 0.14), Vector3.ZERO, true)
+        index += 1
+    _label("BIHTA MARKET  ·  PLACEHOLDER", Vector3(-60, 7.5, 78))
+
+
+func _build_canal_bridge() -> void:
+    # Shallow blue canal across the north edge of the training map.
+    _box(Vector3(0, 0.012, -80), Vector3(200, 0.025, 7), Color(0.08, 0.28, 0.42), Vector3.ZERO, false)
+    _box(Vector3(0, 0.22, -84.1), Vector3(200, 0.45, 0.8), Color(0.42, 0.43, 0.42), Vector3.ZERO, true)
+    _box(Vector3(0, 0.22, -75.9), Vector3(200, 0.45, 0.8), Color(0.42, 0.43, 0.42), Vector3.ZERO, true)
+    # Raised concrete crossing with guard rails and visible approach markings.
+    _box(Vector3(24, 0.18, -80), Vector3(12, 0.36, 18), Color(0.34, 0.36, 0.39), Vector3.ZERO, true, true)
+    _box(Vector3(17.9, 0.95, -80), Vector3(0.35, 1.25, 18), Color(0.58, 0.6, 0.62), Vector3.ZERO, true)
+    _box(Vector3(30.1, 0.95, -80), Vector3(0.35, 1.25, 18), Color(0.58, 0.6, 0.62), Vector3.ZERO, true)
+    for z in [-87, -83, -77, -73]:
+        _box(Vector3(24, 0.38, z), Vector3(9.5, 0.035, 0.12), Color(0.9, 0.82, 0.55), Vector3.ZERO, false, false, true)
+    _label("CANAL BRIDGE  ·  PLACEHOLDER", Vector3(24, 5, -68))
 
 
 func _build_industrial_yard() -> void:
@@ -582,6 +619,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
     var speed := Vector2(player.velocity.x, player.velocity.z).length()
+    if vehicle != null and vehicle.driver == player:
+        speed = absf(vehicle.speed)
+        if drive_button != null:
+            drive_button.text = "EXIT VEHICLE  ·  %03d KM/H" % int(speed * 3.6)
     var hint := "Left stick move · drag look · FIRE · RELOAD · SWAP" if GameSettings.uses_touch_controls() else "WASD move · Shift sprint · C crouch · Space jump · Mouse look · LMB fire · R reload · 1/2/3 weapons"
     info_label.text = "REBELS OF BIHAR - OFFLINE PRACTICE RANGE\nFPS %d | Speed %.1f m/s | Graphics: %s\n%s" % [
         Engine.get_frames_per_second(), speed, GameSettings.QUALITY_NAMES[GameSettings.graphics_quality], hint]
