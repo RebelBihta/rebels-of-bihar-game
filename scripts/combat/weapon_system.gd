@@ -246,3 +246,17 @@ func _update_weapon_visual() -> void:
         weapon_visual.scale = Vector3(1.08, 1.0, 1.18)
     else:
         weapon_visual.scale = Vector3.ONE
+
+
+func add_reserve_ammo(weapon_id: String, amount: int) -> bool:
+    if not WEAPONS.has(weapon_id) or amount <= 0:
+        return false
+    var current := int(reserve_ammo.get(weapon_id, 0))
+    var maximum := int(WEAPONS[weapon_id]["reserve_start"]) * 2
+    var updated := mini(maximum, current + amount)
+    if updated <= current:
+        return false
+    reserve_ammo[weapon_id] = updated
+    if weapon_id == current_weapon_id():
+        _emit_state()
+    return true
