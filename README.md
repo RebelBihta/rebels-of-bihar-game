@@ -25,7 +25,7 @@ Tip: Settings > "Force touch controls" shows the phone UI on PC for testing.
 - Third-person soldier (primitive-shape placeholder, procedural walk swing), collision camera.
 - Movement: walk, sprint, crouch (headroom check), jump.
 - Test map: road, railway + Bihta station, village, industrial yard, fictional tech base with ramp, jump steps, crouch tunnel, trees.
-- Touch controls + keyboard/mouse.\n- Offline combat prototype: R-12 Carbine and Breach-8 Shotgun occupy the two main slots; P-9 is the separate pistol sidearm.\n- Ammo, reserve ammo, reload timing, hitscan, recoil and weapon switching.\n- Three stationary practice targets in a clearly labelled training range; these are not AI bots or online opponents.\n- Health and armor stats with pickup logic for med kits, armor plates and carbine reserve ammo.
+- Touch controls + keyboard/mouse.\n- Offline combat prototype: R-12 Carbine and Breach-8 Shotgun occupy the two main slots; P-9 is the separate pistol sidearm.\n- Ammo, reserve ammo, reload timing, hitscan, recoil and weapon switching.\n- Three stationary practice targets in a clearly labelled training range; these are not AI bots or online opponents.\n- Health and armor stats with pickup logic for med kits, armor plates and carbine reserve ammo.\n- Offline shrinking safe-zone boundary with outside-zone damage and a status HUD.
 
 ## NOT built yet (honest list)
 Weapons, inventory, health/armor, loot, bots, zone, parachute, ranked, vehicles, real Bihar map,
