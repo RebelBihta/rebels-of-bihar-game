@@ -106,6 +106,7 @@ func enter(player_node: Node3D) -> void:
     driver.visible = false
     driver.set_physics_process(false)
     driver.set_process(false)
+    driver.set_process_unhandled_input(false)
     var collider = driver.get("collider")
     if collider != null:
         collider.set_deferred("disabled", true)
@@ -124,6 +125,7 @@ func exit() -> void:
     old_driver.set("velocity", Vector3.ZERO)
     old_driver.visible = true
     old_driver.set_process(true)
+    old_driver.set_process_unhandled_input(true)
     old_driver.set_physics_process(true)
     var collider = old_driver.get("collider")
     if collider != null:
