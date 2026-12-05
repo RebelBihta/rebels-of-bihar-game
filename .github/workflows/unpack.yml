@@ -58,6 +58,14 @@ jobs:
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|InputMap action" /tmp/godot-combat.log; then
             exit 1
           fi
+      - name: Phase 2 mechanics smoke tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://scripts/tests/phase2_smoke.gd 2>&1 | tee /tmp/godot-phase2.log
+          if grep -E "PHASE2_SMOKE_FAIL|SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-phase2.log; then
+            exit 1
+          fi
       - name: Commit
         run: |
           git config user.name "github-actions"
