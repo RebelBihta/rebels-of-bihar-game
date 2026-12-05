@@ -13,6 +13,7 @@ const STAND_HEIGHT := 1.8
 const CROUCH_HEIGHT := 1.2
 const RADIUS := 0.35
 const CAM_DISTANCE := 3.4
+const WeaponSystemScript := preload("res://scripts/combat/weapon_system.gd")
 
 var spawn_point := Vector3(0.0, 1.0, 10.0)
 var gravity: float = 9.8
@@ -28,6 +29,7 @@ var cam_rig: Node3D
 var pitch_pivot: Node3D
 var spring_arm: SpringArm3D
 var camera: Camera3D
+var weapon_system
 var legs: Array[Node3D] = []
 var arms: Array[Node3D] = []
 
@@ -41,6 +43,10 @@ func _ready() -> void:
     _build_collider()
     _build_model()
     _build_camera()
+    weapon_system = WeaponSystemScript.new()
+    weapon_system.name = "WeaponSystem"
+    add_child(weapon_system)
+    weapon_system.setup(self, camera)
     apply_look(Vector2.ZERO)
 
 

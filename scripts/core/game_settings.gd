@@ -91,6 +91,12 @@ func _register_inputs() -> void:
     _key("crouch", KEY_C)
     _key("crouch", KEY_CTRL)
     _key("pause", KEY_ESCAPE)
+    _key("reload", KEY_R)
+    _key("weapon_slot_1", KEY_1)
+    _key("weapon_slot_2", KEY_2)
+    _key("weapon_pistol", KEY_3)
+    _key("weapon_next", KEY_Q)
+    _mouse_button("fire", MOUSE_BUTTON_LEFT)
 
 
 func _key(action: String, keycode: Key) -> void:
@@ -98,4 +104,12 @@ func _key(action: String, keycode: Key) -> void:
         InputMap.add_action(action)
     var ev := InputEventKey.new()
     ev.physical_keycode = keycode
+    InputMap.action_add_event(action, ev)
+
+
+func _mouse_button(action: String, button: int) -> void:
+    if not InputMap.has_action(action):
+        InputMap.add_action(action)
+    var ev := InputEventMouseButton.new()
+    ev.button_index = button
     InputMap.action_add_event(action, ev)

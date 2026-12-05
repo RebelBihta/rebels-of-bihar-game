@@ -1,30 +1,31 @@
 # Development status
 
-## Phase 1 - Project foundation: CODE WRITTEN, NOT YET RUN IN GODOT
-Written without access to a Godot engine, so nothing has been executed or tested yet.
-Expect a few small script errors on first run; send the exact error text and they will be fixed.
+## Phase 1 — Foundation
+Source has been unpacked into the repository. Main menu, settings, pause, third-person movement, camera, test map and touch controls are present in code. Godot editor import and real-device execution still need validation.
 
+## Phase 2 — Offline combat prototype (code added; validation pending)
 | Item | State |
 |---|---|
-| Godot project + folder architecture | written |
-| Main menu, settings, pause menu | written, untested |
-| Third-person character (placeholder shapes) | written, untested |
-| Movement + camera (keyboard/mouse + touch) | written, untested |
-| Test environment | written, untested |
-| Windows CI workflow | written, untested |
-| Web export + GitHub Pages deploy (main target) | written, untested |
-| Android debug APK (manual workflow) | written, untested |
+| Two main weapon slots enforced in weapon controller | implemented in source |
+| Separate pistol sidearm | implemented in source |
+| Carbine / shotgun / pistol ammo and reload | implemented in source |
+| Hitscan raycast, spread, recoil and hit feedback | implemented in source |
+| Mouse + touch fire, reload and weapon swap inputs | implemented in source |
+| Three stationary practice targets (not bots) | implemented in source |
+| Inventory UI and loot pickup system | not implemented |
+| Health and armor | not implemented |
+| AI bots, safe zone, parachute, vehicles | not implemented |
+| Ranked and real multiplayer/backend | not implemented |
 
-## Known issues / limits
-- Web: Esc releases the browser mouse lock and may not pause; use MENU. Web build is single-threaded (no SharedArrayBuffer needed).
-- Web: first load is several MB; weak phones may be slow. Keep later phases light.
-- Character is made of primitive shapes; no skeletal animation yet.
-- Pressing Esc while the Settings overlay is open also toggles pause.
-- Graphics quality changes fully apply on the next map load.
-- Only Master volume exists (no audio assets yet).
-- Compatibility renderer chosen for wide device support; 3D resolution scaling is unavailable in it.
-- No FPS promises: performance not measured on any real device.
+## Validation still required
+- Run Godot 4.3 headless editor import and parse checks.
+- Open the main scene and test firing, reload, slot changes and target damage.
+- Test touch controls in landscape on an Android device.
+- Profile rendering and input latency on a real mid-range phone.
+- Do not claim online play, AI bots or ranked progression until implemented and verified.
 
-## Next: Phase 2 (core gameplay)
-Weapon system, inventory (max 2 main + 1 pistol, enforced in code), health/armor, loot pickup,
-offline bots clearly labelled as bots.
+## Locked rules
+- Ranked only; no Casual or Unranked.
+- Exactly two main weapon slots plus one pistol sidearm.
+- Offline targets are stationary practice dummies, never presented as online players.
+- No fake matchmaking, fake bots or simulated online ranks.
