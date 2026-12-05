@@ -10,6 +10,7 @@ const SettingsMenu := preload("res://scripts/ui/settings_menu.gd")
 const TrainingTargetScript := preload("res://scripts/combat/training_target.gd")
 const LootPickupScript := preload("res://scripts/inventory/loot_pickup.gd")
 const SafeZoneScript := preload("res://scripts/battle_royale/safe_zone.gd")
+const VehicleControllerScript := preload("res://scripts/vehicles/vehicle_controller.gd")
 const MENU_SCENE := "res://scenes/boot/main_menu.tscn"
 const SPAWN := Vector3(0.0, 1.0, 12.0)
 
@@ -21,6 +22,8 @@ var hit_label: Label
 var stats_label: Label
 var zone_label: Label
 var safe_zone
+var vehicle
+var drive_button: Button
 var pause_layer: CanvasLayer
 var occupied: Array[Rect2] = []
 var rng := RandomNumberGenerator.new()
@@ -35,6 +38,7 @@ func _ready() -> void:
     _build_training_targets()
     _build_loot_pickups()
     _spawn_player()
+    _build_vehicle()
     _build_safe_zone()
     _build_hud()
     _build_pause_menu()
@@ -377,6 +381,33 @@ func _spawn_player() -> void:
     add_child(player)
 
 
+
+func _build_vehicle() -> void:
+    vehicle = VehicleControllerScript.new()
+    vehicle.name = "PracticeSUV"
+    vehicle.position = Vector3(6.0, 0.0, 12.0)
+    add_child(vehicle)
+
+
+func _toggle_vehicle() -> void:
+    if vehicle == null or player == null:
+        return
+    if vehicle.driver == player:
+        vehicle.exit()
+        if hit_label != null:
+            hit_label.text = "EXITED VEHICLE"
+        if drive_button != null:
+            drive_button.text = "ENTER VEHICLE"
+        return
+    if vehicle.driver == null and player.global_position.distance_to(vehicle.global_position) <= 8.0:
+        vehicle.enter(player)
+        if hit_label != null:
+            hit_label.text = "DRIVING  ·  HOLD W / JOYSTICK UP"
+        if drive_button != null:
+            drive_button.text = "EXIT VEHICLE"
+    elif hit_label != null:
+        hit_label.text = "MOVE CLOSER TO THE VEHICLE  ·  PRESS E"
+
 func _build_safe_zone() -> void:
     safe_zone = SafeZoneScript.new()
     safe_zone.name = "OfflineSafeZone"
@@ -419,6 +450,17 @@ func _build_hud() -> void:
     var reticle := UIStyle.make_label("+", 26, Color(1.0, 0.22, 0.3))
     reticle_container.add_child(reticle)
     hud.add_child(reticle_container)
+
+    drive_button = Button.new()
+    drive_button.text = "ENTER VEHICLE"
+    drive_button.anchor_left = 1.0
+    drive_button.anchor_right = 1.0
+    drive_button.offset_left = -190.0
+    drive_button.offset_right = -16.0
+    drive_button.offset_top = 68.0
+    drive_button.offset_bottom = 112.0
+    drive_button.pressed.connect(_toggle_vehicle)
+    hud.add_child(drive_button)
 
     var weapon_system = player.weapon_system
     weapon_system.state_changed.connect(_on_weapon_state_changed)
@@ -535,3 +577,10 @@ func _on_pickup_collected(label_text: String) -> void:
 func _on_zone_status_changed(text: String) -> void:
     if zone_label != null:
         zone_label.text = text
+
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event.is_action_pressed("interact"):
+        if event is InputEventKey and (event as InputEventKey).echo:
+            return
+        _toggle_vehicle()

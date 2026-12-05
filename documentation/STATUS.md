@@ -14,7 +14,7 @@ Source has been unpacked into the repository. Main menu, settings, pause, third-
 | Three stationary practice targets (not bots) | implemented in source |
 | Health / armor / ammo loot pickups | implemented in source |\n| Offline shrinking safe zone and outside-zone damage | implemented in source; timing/balance test pending |\n| Inventory UI and full loot inventory | not implemented |
 | Health and armor stats component | implemented; safe-zone damage source wired |
-| AI bots, parachute, vehicles | not implemented |
+| One offline drivable vehicle prototype | implemented in source; physics/touch tuning pending |\n| AI bots, parachute, multiple vehicle types/damage | not implemented |
 | Ranked and real multiplayer/backend | not implemented |
 
 ## Validation still required
