@@ -1,0 +1,248 @@
+extends Node
+## Offline hitscan weapon controller. Exactly two main slots plus one pistol sidearm.
+## No network, bots, or ranked state is simulated here.
+
+signal state_changed(text: String)
+signal hit_confirmed(target_name: String)
+signal shot_fired
+
+const WEAPONS: Dictionary = {
+    "carbine": {
+        "label": "R-12 CARBINE",
+        "damage": 24.0,
+        "interval": 0.115,
+        "mag_size": 30,
+        "reload_time": 1.75,
+        "pellets": 1,
+        "spread": 0.006,
+        "automatic": true,
+        "recoil": 0.32,
+        "reserve_start": 120
+    },
+    "shotgun": {
+        "label": "BREACH-8 SHOTGUN",
+        "damage": 10.0,
+        "interval": 0.72,
+        "mag_size": 8,
+        "reload_time": 2.1,
+        "pellets": 8,
+        "spread": 0.042,
+        "automatic": false,
+        "recoil": 1.0,
+        "reserve_start": 40
+    },
+    "pistol": {
+        "label": "P-9 SIDEARM",
+        "damage": 22.0,
+        "interval": 0.24,
+        "mag_size": 15,
+        "reload_time": 1.25,
+        "pellets": 1,
+        "spread": 0.012,
+        "automatic": false,
+        "recoil": 0.2,
+        "reserve_start": 60
+    }
+}
+
+var main_slots: Array[String] = ["carbine", "shotgun"]
+var selected_slot: int = 0
+var ammo_in_mag: Dictionary = {"carbine": 30, "shotgun": 8, "pistol": 15}
+var reserve_ammo: Dictionary = {"carbine": 120, "shotgun": 40, "pistol": 60}
+var player: CharacterBody3D
+var view_camera: Camera3D
+var cooldown: float = 0.0
+var reloading: bool = false
+var weapon_visual: Node3D
+
+
+func _ready() -> void:
+    process_mode = Node.PROCESS_MODE_PAUSABLE
+
+
+func setup(owner_player: CharacterBody3D, camera: Camera3D) -> void:
+    player = owner_player
+    view_camera = camera
+    _build_weapon_visual()
+    _emit_state()
+
+
+func _process(delta: float) -> void:
+    if player == null or view_camera == null or get_tree().paused:
+        return
+    cooldown = maxf(0.0, cooldown - delta)
+
+    if Input.is_action_just_pressed("weapon_slot_1"):
+        select_slot(0)
+    elif Input.is_action_just_pressed("weapon_slot_2"):
+        select_slot(1)
+    elif Input.is_action_just_pressed("weapon_pistol"):
+        select_slot(2)
+    elif Input.is_action_just_pressed("weapon_next"):
+        select_slot((selected_slot + 1) % 3)
+
+    if Input.is_action_just_pressed("reload"):
+        begin_reload()
+
+    var spec: Dictionary = _current_spec()
+    var wants_fire := Input.is_action_just_pressed("fire")
+    if bool(spec.get("automatic", false)):
+        wants_fire = Input.is_action_pressed("fire")
+    if wants_fire:
+        _try_fire()
+
+
+func current_weapon_id() -> String:
+    return "pistol" if selected_slot == 2 else main_slots[selected_slot]
+
+
+func select_slot(slot: int) -> void:
+    selected_slot = clampi(slot, 0, 2)
+    _update_weapon_visual()
+    _emit_state()
+
+
+func _current_spec() -> Dictionary:
+    return WEAPONS[current_weapon_id()]
+
+
+func get_hud_text() -> String:
+    var id := current_weapon_id()
+    var spec: Dictionary = _current_spec()
+    return "%s   %02d / %03d   SLOT %d" % [
+        str(spec["label"]),
+        int(ammo_in_mag.get(id, 0)),
+        int(reserve_ammo.get(id, 0)),
+        selected_slot + 1
+    ]
+
+
+func _emit_state() -> void:
+    state_changed.emit(get_hud_text())
+
+
+func _try_fire() -> void:
+    if reloading or cooldown > 0.0:
+        return
+    var id := current_weapon_id()
+    var spec: Dictionary = _current_spec()
+    var loaded := int(ammo_in_mag.get(id, 0))
+    if loaded <= 0:
+        begin_reload()
+        return
+
+    ammo_in_mag[id] = loaded - 1
+    cooldown = float(spec["interval"])
+    var pellets := int(spec["pellets"])
+    for _i in range(pellets):
+        _shoot_ray(float(spec["damage"]), float(spec["spread"]))
+
+    if player != null:
+        player.apply_look(Vector2(0.0, -float(spec["recoil"])))
+    shot_fired.emit()
+    _emit_state()
+
+
+func _shoot_ray(damage: float, spread: float) -> void:
+    var center := get_viewport().get_visible_rect().size * 0.5
+    var origin := view_camera.project_ray_origin(center)
+    var direction := view_camera.project_ray_normal(center)
+    var basis := view_camera.global_transform.basis
+    direction = (
+        direction
+        + basis.x * randf_range(-spread, spread)
+        + basis.y * randf_range(-spread, spread)
+    ).normalized()
+
+    var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 240.0)
+    query.collision_mask = 1
+    query.exclude = [player.get_rid()]
+    var result: Dictionary = view_camera.get_world_3d().direct_space_state.intersect_ray(query)
+    if result.is_empty():
+        return
+
+    var collider: Object = result.get("collider")
+    if collider is Node and (collider as Node).is_in_group("damageable"):
+        var target := collider as Node
+        if target.has_method("apply_damage"):
+            target.call("apply_damage", damage)
+            hit_confirmed.emit(target.name)
+
+
+func begin_reload() -> void:
+    if reloading:
+        return
+    var id := current_weapon_id()
+    var spec: Dictionary = _current_spec()
+    var missing := int(spec["mag_size"]) - int(ammo_in_mag.get(id, 0))
+    var reserve := int(reserve_ammo.get(id, 0))
+    if missing <= 0 or reserve <= 0:
+        return
+
+    reloading = true
+    state_changed.emit("RELOADING  ·  " + str(spec["label"]))
+    await get_tree().create_timer(float(spec["reload_time"]), false).timeout
+    if not is_inside_tree():
+        return
+
+    var transfer := mini(missing, reserve)
+    ammo_in_mag[id] = int(ammo_in_mag.get(id, 0)) + transfer
+    reserve_ammo[id] = reserve - transfer
+    reloading = false
+    _emit_state()
+
+
+func _build_weapon_visual() -> void:
+    if player == null or not is_instance_valid(player.model):
+        return
+    weapon_visual = Node3D.new()
+    weapon_visual.name = "WeaponVisual"
+    weapon_visual.position = Vector3(0.34, 1.22, -0.32)
+    player.model.add_child(weapon_visual)
+
+    var receiver := MeshInstance3D.new()
+    var receiver_mesh := BoxMesh.new()
+    receiver_mesh.size = Vector3(0.13, 0.14, 0.62)
+    receiver.mesh = receiver_mesh
+    receiver.material_override = _weapon_material(Color(0.055, 0.065, 0.08))
+    weapon_visual.add_child(receiver)
+
+    var barrel := MeshInstance3D.new()
+    var barrel_mesh := CylinderMesh.new()
+    barrel_mesh.top_radius = 0.025
+    barrel_mesh.bottom_radius = 0.035
+    barrel_mesh.height = 0.42
+    barrel.mesh = barrel_mesh
+    barrel.rotation.x = PI * 0.5
+    barrel.position.z = -0.46
+    barrel.material_override = _weapon_material(Color(0.12, 0.14, 0.17), true)
+    weapon_visual.add_child(barrel)
+
+    var stock := MeshInstance3D.new()
+    var stock_mesh := BoxMesh.new()
+    stock_mesh.size = Vector3(0.11, 0.12, 0.24)
+    stock.mesh = stock_mesh
+    stock.position.z = 0.38
+    stock.material_override = _weapon_material(Color(0.09, 0.1, 0.12))
+    weapon_visual.add_child(stock)
+    _update_weapon_visual()
+
+
+func _weapon_material(color: Color, metal: bool = false) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.38 if metal else 0.72
+    material.metallic = 0.65 if metal else 0.12
+    return material
+
+
+func _update_weapon_visual() -> void:
+    if weapon_visual == null:
+        return
+    var id := current_weapon_id()
+    if id == "pistol":
+        weapon_visual.scale = Vector3(0.62, 0.62, 0.62)
+    elif id == "shotgun":
+        weapon_visual.scale = Vector3(1.08, 1.0, 1.18)
+    else:
+        weapon_visual.scale = Vector3.ONE
