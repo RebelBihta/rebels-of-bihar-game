@@ -1,6 +1,6 @@
 extends Control
 ## On-screen controls for phones: floating move stick (left side), look-drag (right side)
-## and Jump / Crouch / Sprint buttons. It feeds the same InputMap actions as the keyboard,
+## and Jump / Crouch / Sprint / Fire / Reload / Swap buttons. It feeds the same InputMap actions as the keyboard,
 ## so the player script does not care which input device is used.
 
 signal look_delta(delta_pixels: Vector2)
