@@ -49,7 +49,7 @@ var main_slots: Array[String] = ["carbine", "shotgun"]
 var selected_slot: int = 0
 var ammo_in_mag: Dictionary = {"carbine": 30, "shotgun": 8, "pistol": 15}
 var reserve_ammo: Dictionary = {"carbine": 120, "shotgun": 40, "pistol": 60}
-var player: CharacterBody3D
+var player
 var view_camera: Camera3D
 var cooldown: float = 0.0
 var reloading: bool = false
