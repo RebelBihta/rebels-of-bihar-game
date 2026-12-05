@@ -30,6 +30,7 @@ var loadout_label: Label
 var drop_button: Button
 var parachute_button: Button
 var pause_layer: CanvasLayer
+var game_over_layer: CanvasLayer
 var occupied: Array[Rect2] = []
 var rng := RandomNumberGenerator.new()
 
@@ -509,6 +510,7 @@ func _build_hud() -> void:
     zone_label.position = Vector2(16, 146)
     hud.add_child(zone_label)
     player.combat_stats.stats_changed.connect(_on_stats_changed)
+    player.combat_stats.eliminated.connect(_on_player_eliminated)
     _on_stats_changed(player.combat_stats.health, player.combat_stats.armor)
 
     var reticle_container := CenterContainer.new()
@@ -595,6 +597,30 @@ func _build_hud() -> void:
     menu_btn.offset_bottom = 58
     menu_btn.pressed.connect(func() -> void: _set_paused(true))
     hud.add_child(menu_btn)
+    game_over_layer = CanvasLayer.new()
+    game_over_layer.layer = 20
+    game_over_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+    game_over_layer.visible = false
+    add_child(game_over_layer)
+
+    var game_over_dim := ColorRect.new()
+    game_over_dim.color = Color(0.015, 0.02, 0.035, 0.88)
+    game_over_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    game_over_layer.add_child(game_over_dim)
+
+    var game_over_center := CenterContainer.new()
+    game_over_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    game_over_layer.add_child(game_over_center)
+
+    var game_over_box := VBoxContainer.new()
+    game_over_box.add_theme_constant_override("separation", 12)
+    game_over_box.custom_minimum_size.x = 340
+    game_over_center.add_child(game_over_box)
+    game_over_box.add_child(UIStyle.make_label("ELIMINATED", 38, UIStyle.RED))
+    game_over_box.add_child(UIStyle.make_label("PRACTICE RUN ENDED  ·  NO ONLINE RANK AFFECTED", 12, Color(0.82, 0.84, 0.9)))
+    game_over_box.add_child(_pause_button("RETRY PRACTICE", _retry_practice))
+    game_over_box.add_child(_pause_button("MAIN MENU", _go_menu))
+
 
 
 func _build_pause_menu() -> void:
@@ -719,3 +745,19 @@ func _on_zone_status_changed(text: String) -> void:
     if zone_label != null:
         zone_label.text = text
 
+
+
+func _on_player_eliminated() -> void:
+    if vehicle != null and vehicle.driver == player:
+        vehicle.exit()
+    if touch != null:
+        touch.release_all()
+    if game_over_layer != null:
+        game_over_layer.visible = true
+    get_tree().paused = true
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _retry_practice() -> void:
+    get_tree().paused = false
+    get_tree().reload_current_scene()
