@@ -580,5 +580,7 @@ func _on_zone_status_changed(text: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-    if event.is_action_pressed("interact") and not event.is_echo():
+    if event.is_action_pressed("interact"):
+        if event is InputEventKey and (event as InputEventKey).echo:
+            return
         _toggle_vehicle()
