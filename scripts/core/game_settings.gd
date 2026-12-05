@@ -107,7 +107,7 @@ func _key(action: String, keycode: Key) -> void:
     InputMap.action_add_event(action, ev)
 
 
-func _mouse_button(action: String, button: MouseButton) -> void:
+func _mouse_button(action: String, button: int) -> void:
     if not InputMap.has_action(action):
         InputMap.add_action(action)
     var ev := InputEventMouseButton.new()
