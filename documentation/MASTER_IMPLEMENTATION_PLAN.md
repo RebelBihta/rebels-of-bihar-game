@@ -77,14 +77,41 @@ This is the implementation contract. It is a plan, not a claim that these system
 - Performance is profiled on a real mid-range Android device before claiming optimization.
 - Every milestone has a changelog, test notes and rollback point.
 
-## Immediate source audit
-When the complete Phase 1 tree is available:
-- Inspect all GDScript, scenes, resources, project settings, export presets and workflows.
-- Trace main scene, autoloads, input map, audio buses and every sound playback path.
-- Reproduce the reported no-sound issue before changing audio code.
-- Check resource paths, node paths, signal connections and mobile input routing.
-- Implement remaining offline systems as one integrated milestone, then test and report exact pass/fail results.
-- Never overwrite the original project backup.
+## Source audit status
+- The original ZIP archive has been unpacked into tracked Godot source files; backup branches were kept before source and gameplay changes.
+- The main scene, autoloads, input map, player controller, test-ground scene and project settings have been inspected.
+- Godot 4.3 headless editor import, main-menu startup and combat-scene startup are automated in GitHub Actions.
+- A mechanics smoke script now checks weapon slots, ammo, loadout, health/armor, practice targets, vehicle enter/exit and parachute deployment.
+- Audio playback is still not implemented/audited because valid sound assets and playback paths are not yet present. Do not claim audio is fixed.
+
+## Current implementation progress (2026-12-06)
+### Implemented in the offline prototype
+- Third-person movement, camera, settings, pause and mobile touch controls.
+- Exactly two main weapon slots (carbine + shotgun) and one separate pistol sidearm.
+- Hitscan fire, ammo/reserve, reload, spread, recoil, hit feedback and loadout panel.
+- Stationary practice targets; they are not bots or online players.
+- Player HP/armor, Med Kit and Armor Plate pickups, plus carbine/shotgun/pistol ammo pickups.
+- Shrinking offline safe zone with outside-zone damage.
+- One drivable vehicle prototype with hold-to-accelerate, brake/reverse, steering and enter/exit.
+- Optional 58 m freefall and manually deployed parachute glide test (not a plane-based match drop).
+- Bihta-inspired placeholder map with station, village, market, canal bridge, industrial yard and tech base landmarks.
+
+### Still not implemented
+- Full backpack/inventory and final loot tables.
+- AI bots, plane-based drop phase, final winner/match-end flow.
+- Multiple vehicle types, vehicle damage and final vehicle physics.
+- Final production Bihar battleground, interiors, cover balancing and final character/weapon art.
+- Audio buses, sound effects, music and audio self-test.
+- Ranked matchmaking, seasons, leaderboards and real multiplayer/backend.
+- Real Android device visual/touch/performance QA.
+
+## Next execution gates
+1. Test Phase 2 controls on a real Android phone in landscape; tune touch positions, vehicle steering, parachute landing and pickup overlap.
+2. Complete the audio audit and add original/licensed placeholder sound assets with verified bus routing.
+3. Expand the Bihta map with cover, interiors, fair traversal and quality/performance budgets.
+4. Implement clearly labelled offline AI bots and match-end flow only after the offline core is stable.
+5. Design ranked-only data and scoring, but do not award online ranks before a server-authoritative backend exists.
+6. Evaluate genuinely free backend options and quotas before enabling any online matchmaking.
 
 ## Current verified baseline
-The repository README describes Phase 1 as a main menu/settings/pause, primitive third-person character, basic movement, a test map including Bihta station, and touch plus keyboard/mouse controls. It explicitly lists weapons, inventory, health/armor, loot, bots, zone, parachute, ranked, vehicles, audio, Blender animations and multiplayer/backend as not yet built. The project configuration declares Godot 4.3 and GL Compatibility. Recheck these statements against the complete source tree before implementation.
+The repository now contains the unpacked Godot 4.3 source and a passing headless Phase 2 mechanics test run. The latest successful automated run checked editor parsing, main-menu startup, combat-scene startup and the mechanics smoke script. These checks do not replace real-device testing or prove visual quality/performance. Keep the original backup branches and never describe offline prototypes as online battle royale features.
