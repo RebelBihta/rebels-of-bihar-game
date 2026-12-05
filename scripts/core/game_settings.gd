@@ -44,7 +44,7 @@ func apply_graphics() -> void:
         _:
             vp.msaa_3d = Viewport.MSAA_4X
     # 3D resolution scaling is not available in the Compatibility renderer.
-    if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+    if str(ProjectSettings.get_setting("rendering/renderer/rendering_method", "gl_compatibility")) != "gl_compatibility":
         var scales := [0.75, 0.9, 1.0]
         vp.scaling_3d_scale = scales[graphics_quality]
     RenderingServer.directional_shadow_atlas_set_size(shadow_sizes[graphics_quality], true)
