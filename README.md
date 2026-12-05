@@ -35,7 +35,7 @@ Settings can force touch controls on PC for layout testing.
 - Magazine and reserve ammo, reload timing, hitscan firing, shotgun spread, recoil and weapon switching.
 - Weapon loadout panel showing the two main slots and pistol.
 - Three stationary practice targets. These are not AI bots or online opponents.
-- Player health and armor stats, Med Kit / Armor Plate / Carbine Ammo pickups.
+- Player health and armor stats, Med Kit / Armor Plate / Carbine / Shotgun / Pistol Ammo pickups.
 - Offline shrinking safe-zone boundary with outside-zone damage.
 - One drivable vehicle prototype with hold-to-accelerate, brake/reverse, steering and enter/exit.
 
