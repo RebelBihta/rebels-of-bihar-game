@@ -35,11 +35,29 @@ jobs:
           unzip -q /tmp/godot.zip -d /tmp/godot
           sudo install /tmp/godot/Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
       - name: Headless editor import and script parse
-        run: godot --headless --editor --path . --quit
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-editor.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-editor.log; then
+            exit 1
+          fi
       - name: Headless main-scene smoke test
-        run: godot --headless --path . --quit-after 3
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 3 2>&1 | tee /tmp/godot-main.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|InputMap action" /tmp/godot-main.log; then
+            exit 1
+          fi
       - name: Headless combat scene smoke test
-        run: godot --headless --path . --quit-after 3 res://scenes/gameplay/test_ground.tscn
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 3 res://scenes/gameplay/test_ground.tscn 2>&1 | tee /tmp/godot-combat.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|InputMap action" /tmp/godot-combat.log; then
+            exit 1
+          fi
       - name: Commit
         run: |
           git config user.name "github-actions"
