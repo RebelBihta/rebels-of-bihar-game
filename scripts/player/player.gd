@@ -14,6 +14,7 @@ const CROUCH_HEIGHT := 1.2
 const RADIUS := 0.35
 const CAM_DISTANCE := 3.4
 const WeaponSystemScript := preload("res://scripts/combat/weapon_system.gd")
+const CombatStatsScript := preload("res://scripts/combat/combat_stats.gd")
 
 var spawn_point := Vector3(0.0, 1.0, 10.0)
 var gravity: float = 9.8
@@ -30,6 +31,7 @@ var pitch_pivot: Node3D
 var spring_arm: SpringArm3D
 var camera: Camera3D
 var weapon_system
+var combat_stats
 var legs: Array[Node3D] = []
 var arms: Array[Node3D] = []
 
@@ -47,6 +49,9 @@ func _ready() -> void:
     weapon_system.name = "WeaponSystem"
     add_child(weapon_system)
     weapon_system.setup(self, camera)
+    combat_stats = CombatStatsScript.new()
+    combat_stats.name = "CombatStats"
+    add_child(combat_stats)
     apply_look(Vector2.ZERO)
 
 
@@ -248,3 +253,8 @@ func _process(delta: float) -> void:
     model.scale.y = lerpf(model.scale.y, target_scale, minf(1.0, 12.0 * delta))
     var target_cam := 1.1 if crouching else 1.55
     cam_rig.position.y = lerpf(cam_rig.position.y, target_cam, minf(1.0, 10.0 * delta))
+
+
+func apply_damage(amount: float) -> void:
+    if combat_stats != null:
+        combat_stats.apply_damage(amount)
