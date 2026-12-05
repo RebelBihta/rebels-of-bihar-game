@@ -12,8 +12,6 @@ jobs:
         run: |
           unzip -q *.zip
           rm *.zip
-          cp REBELS_OF_BIHAR/.github/workflows/build-web.yml build-web.yml.txt
-          rm -rf REBELS_OF_BIHAR/.github
           cp -r REBELS_OF_BIHAR/. .
           rm -rf REBELS_OF_BIHAR
       - name: Commit
@@ -21,5 +19,9 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add -A
-          git commit -m "Phase 1 files"
-          git pusha
+          if git diff --cached --quiet; then
+            echo "No unpacked source changes to commit."
+          else
+            git commit -m "Unpack Phase 1 Godot source files"
+            git push origin HEAD
+          fi
