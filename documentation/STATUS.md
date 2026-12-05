@@ -1,31 +1,39 @@
 # Development status
 
 ## Phase 1 — Foundation
-Source has been unpacked into the repository. Main menu, settings, pause, third-person movement, camera, test map and touch controls are present in code. Godot editor import and real-device execution still need validation.
+- Godot 4.3 project source is unpacked and tracked in the repository.
+- Main menu, settings, pause, third-person movement/camera, placeholder Bihta-inspired map and touch controls are present.
+- Godot 4.3 headless editor parsing and main-scene startup are covered by GitHub Actions.
 
-## Phase 2 — Offline combat prototype (code added; validation pending)
-| Item | State |
+## Phase 2 — Offline gameplay prototype
+
+| System | State |
 |---|---|
-| Two main weapon slots enforced in weapon controller | implemented in source |\n| Loadout panel for two main slots + pistol | implemented in source |
-| Separate pistol sidearm | implemented in source |
-| Carbine / shotgun / pistol ammo and reload | implemented in source |
-| Hitscan raycast, spread, recoil and hit feedback | implemented in source |
-| Mouse + touch fire, reload and weapon swap inputs | implemented in source |
-| Three stationary practice targets (not bots) | implemented in source |
-| Health / armor / ammo loot pickups | implemented in source |\n| Offline shrinking safe zone and outside-zone damage | implemented in source; timing/balance test pending |\n| Inventory UI and full loot inventory | not implemented |
-| Health and armor stats component | implemented; safe-zone damage source wired |
-| One offline drivable vehicle prototype | implemented in source; physics/touch tuning pending |\n| AI bots, parachute, multiple vehicle types/damage | not implemented |
-| Ranked and real multiplayer/backend | not implemented |
-
-## Validation still required
-- Run Godot 4.3 headless editor import and parse checks.
-- Open the main scene and test firing, reload, slot changes and target damage.
-- Test touch controls in landscape on an Android device.
-- Profile rendering and input latency on a real mid-range phone.
-- Do not claim online play, AI bots or ranked progression until implemented and verified.
+| Exactly two main weapon slots | Implemented in source |
+| Separate pistol sidearm | Implemented in source |
+| Carbine / shotgun / pistol ammo, reload, spread and recoil | Implemented in source |
+| Mouse and touch fire / reload / swap controls | Implemented in source |
+| Weapon loadout panel | Implemented in source |
+| Stationary practice targets | Implemented in source; not AI bots |
+| Health and armor stats | Implemented in source |
+| Med Kit / Armor Plate / Carbine Ammo pickups | Implemented in source |
+| Shrinking safe zone and outside-zone damage | Implemented in source; timing/balance test pending |
+| One drivable vehicle with hold-to-accelerate and enter/exit | Implemented in source; physics/touch tuning pending |
+| Full backpack / item inventory | Not implemented |
+| AI bots and parachute/drop phase | Not implemented |
+| Multiple vehicle types and vehicle damage | Not implemented |
+| Final Bihar map, final art, animations and audio | Not implemented |
+| Ranked matchmaking, seasons and real multiplayer backend | Not implemented |
 
 ## Locked rules
-- Ranked only; no Casual or Unranked.
+- Ranked only; no Casual or Unranked mode.
 - Exactly two main weapon slots plus one pistol sidearm.
-- Offline targets are stationary practice dummies, never presented as online players.
-- No fake matchmaking, fake bots or simulated online ranks.
+- Stationary practice targets are not presented as bots or real players.
+- No fake matchmaking, fake online players or simulated online ranks.
+- Online systems remain unimplemented until a real backend is available.
+
+## Required QA before calling Phase 2 complete
+- Godot 4.3 headless editor, main scene and combat scene checks.
+- Real Android landscape testing for touch firing, reload, weapon switching and vehicle controls.
+- Visual check of pickup overlap, safe-zone boundary, vehicle collision and camera transitions.
+- Performance profiling on a real mid-range Android device.
