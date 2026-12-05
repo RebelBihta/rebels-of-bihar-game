@@ -9,6 +9,7 @@ const UIStyle := preload("res://scripts/ui/ui_style.gd")
 const SettingsMenu := preload("res://scripts/ui/settings_menu.gd")
 const TrainingTargetScript := preload("res://scripts/combat/training_target.gd")
 const LootPickupScript := preload("res://scripts/inventory/loot_pickup.gd")
+const SafeZoneScript := preload("res://scripts/battle_royale/safe_zone.gd")
 const MENU_SCENE := "res://scenes/boot/main_menu.tscn"
 const SPAWN := Vector3(0.0, 1.0, 12.0)
 
@@ -18,6 +19,8 @@ var info_label: Label
 var weapon_label: Label
 var hit_label: Label
 var stats_label: Label
+var zone_label: Label
+var safe_zone
 var pause_layer: CanvasLayer
 var occupied: Array[Rect2] = []
 var rng := RandomNumberGenerator.new()
@@ -32,6 +35,7 @@ func _ready() -> void:
     _build_training_targets()
     _build_loot_pickups()
     _spawn_player()
+    _build_safe_zone()
     _build_hud()
     _build_pause_menu()
     _apply_mouse_mode()
@@ -373,6 +377,14 @@ func _spawn_player() -> void:
     add_child(player)
 
 
+func _build_safe_zone() -> void:
+    safe_zone = SafeZoneScript.new()
+    safe_zone.name = "OfflineSafeZone"
+    add_child(safe_zone)
+    safe_zone.setup(player)
+    safe_zone.status_changed.connect(_on_zone_status_changed)
+
+
 func _build_hud() -> void:
     var hud := CanvasLayer.new()
     add_child(hud)
@@ -395,6 +407,9 @@ func _build_hud() -> void:
     stats_label = UIStyle.make_label("", 14, Color(0.35, 0.95, 0.62))
     stats_label.position = Vector2(16, 122)
     hud.add_child(stats_label)
+    zone_label = UIStyle.make_label("", 12, Color(1.0, 0.35, 0.45))
+    zone_label.position = Vector2(16, 146)
+    hud.add_child(zone_label)
     player.combat_stats.stats_changed.connect(_on_stats_changed)
     _on_stats_changed(player.combat_stats.health, player.combat_stats.armor)
 
@@ -515,3 +530,8 @@ func _on_stats_changed(health: float, armor: float) -> void:
 func _on_pickup_collected(label_text: String) -> void:
     if hit_label != null:
         hit_label.text = "PICKED UP  ·  " + label_text
+
+
+func _on_zone_status_changed(text: String) -> void:
+    if zone_label != null:
+        zone_label.text = text
