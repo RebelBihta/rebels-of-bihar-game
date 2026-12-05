@@ -2,7 +2,7 @@
 
 ## Phase 1 — Foundation
 - Godot 4.3 project source is unpacked and tracked in the repository.
-- Main menu, settings, pause, third-person movement/camera, placeholder Bihta-inspired map and touch controls are present.
+- Main menu, settings, pause, third-person movement/camera, placeholder Bihta-inspired map (including market and canal bridge landmarks) and touch controls are present.
 - Godot 4.3 headless editor parsing and main-scene startup are covered by GitHub Actions.
 
 ## Phase 2 — Offline gameplay prototype
