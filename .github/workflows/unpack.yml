@@ -38,6 +38,8 @@ jobs:
         run: godot --headless --editor --path . --quit
       - name: Headless main-scene smoke test
         run: godot --headless --path . --quit-after 3
+      - name: Headless combat scene smoke test
+        run: godot --headless --path . --quit-after 3 res://scenes/gameplay/test_ground.tscn
       - name: Commit
         run: |
           git config user.name "github-actions"
