@@ -12,8 +12,8 @@ Source has been unpacked into the repository. Main menu, settings, pause, third-
 | Hitscan raycast, spread, recoil and hit feedback | implemented in source |
 | Mouse + touch fire, reload and weapon swap inputs | implemented in source |
 | Three stationary practice targets (not bots) | implemented in source |
-| Inventory UI and loot pickup system | not implemented |
-| Health and armor | not implemented |
+| Health / armor / ammo loot pickups | implemented in source |\n| Inventory UI and full loot inventory | not implemented |
+| Health and armor stats component | implemented in source; no enemy damage source yet |
 | AI bots, safe zone, parachute, vehicles | not implemented |
 | Ranked and real multiplayer/backend | not implemented |
 
