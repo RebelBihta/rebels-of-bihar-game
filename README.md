@@ -57,6 +57,7 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 - `scripts/combat` — weapons, targets and player stats
 - `scripts/inventory` — pickup prototype
 - `scripts/battle_royale` — safe-zone prototype
-- `scripts/vehicles` — vehicle prototype\n- `scripts/tests` — automated gameplay smoke tests
+- `scripts/vehicles` — vehicle prototype
+- `scripts/tests` — automated gameplay smoke tests
 - `scripts/ui` — menus, HUD and touch controls
 - `scenes` — boot and gameplay scenes
