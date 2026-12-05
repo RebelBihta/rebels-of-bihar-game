@@ -8,6 +8,7 @@ const TouchControlsScript := preload("res://scripts/ui/touch_controls.gd")
 const UIStyle := preload("res://scripts/ui/ui_style.gd")
 const SettingsMenu := preload("res://scripts/ui/settings_menu.gd")
 const TrainingTargetScript := preload("res://scripts/combat/training_target.gd")
+const LootPickupScript := preload("res://scripts/inventory/loot_pickup.gd")
 const MENU_SCENE := "res://scenes/boot/main_menu.tscn"
 const SPAWN := Vector3(0.0, 1.0, 12.0)
 
@@ -16,6 +17,7 @@ var touch
 var info_label: Label
 var weapon_label: Label
 var hit_label: Label
+var stats_label: Label
 var pause_layer: CanvasLayer
 var occupied: Array[Rect2] = []
 var rng := RandomNumberGenerator.new()
@@ -28,6 +30,7 @@ func _ready() -> void:
     _build_environment()
     _build_world()
     _build_training_targets()
+    _build_loot_pickups()
     _spawn_player()
     _build_hud()
     _build_pause_menu()
@@ -346,6 +349,23 @@ func _build_training_targets() -> void:
 
 # ---------------------------------------------------------------- player + UI
 
+
+func _build_loot_pickups() -> void:
+    var pickups: Array[Dictionary] = [
+        {"type": 0, "amount": 35, "label": "MED KIT", "position": Vector3(-4.0, 0.0, 9.0)},
+        {"type": 1, "amount": 50, "label": "ARMOR PLATE", "position": Vector3(4.0, 0.0, 9.0)},
+        {"type": 2, "amount": 40, "label": "CARBINE AMMO", "position": Vector3(0.0, 0.0, -9.0)}
+    ]
+    for data in pickups:
+        var pickup = LootPickupScript.new()
+        pickup.name = str(data["label"]).replace(" ", "_")
+        pickup.pickup_type = int(data["type"])
+        pickup.amount = int(data["amount"])
+        pickup.label_text = str(data["label"])
+        pickup.position = data["position"]
+        pickup.pickup_collected.connect(_on_pickup_collected)
+        add_child(pickup)
+
 func _spawn_player() -> void:
     player = PlayerScript.new()
     player.position = SPAWN
@@ -371,6 +391,12 @@ func _build_hud() -> void:
     hit_label = UIStyle.make_label("PRACTICE RANGE  ·  STATIONARY TARGETS", 12, Color(0.8, 0.82, 0.88))
     hit_label.position = Vector2(16, 98)
     hud.add_child(hit_label)
+
+    stats_label = UIStyle.make_label("", 14, Color(0.35, 0.95, 0.62))
+    stats_label.position = Vector2(16, 122)
+    hud.add_child(stats_label)
+    player.combat_stats.stats_changed.connect(_on_stats_changed)
+    _on_stats_changed(player.combat_stats.health, player.combat_stats.armor)
 
     var reticle_container := CenterContainer.new()
     reticle_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -479,3 +505,13 @@ func _on_weapon_state_changed(text: String) -> void:
 func _on_hit_confirmed(target_name: String) -> void:
     if hit_label != null:
         hit_label.text = "HIT CONFIRMED  ·  " + target_name
+
+
+func _on_stats_changed(health: float, armor: float) -> void:
+    if stats_label != null:
+        stats_label.text = "HP %03d  ·  ARMOR %03d" % [int(round(health)), int(round(armor))]
+
+
+func _on_pickup_collected(label_text: String) -> void:
+    if hit_label != null:
+        hit_label.text = "PICKED UP  ·  " + label_text
