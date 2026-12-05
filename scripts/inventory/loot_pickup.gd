@@ -8,6 +8,7 @@ enum PickupType { HEALTH, ARMOR, AMMO }
 @export var pickup_type: int = PickupType.AMMO
 @export var amount: int = 25
 @export var label_text: String = "AMMO"
+@export var ammo_weapon_id: String = "carbine"
 
 var visual: MeshInstance3D
 
@@ -96,7 +97,7 @@ func _on_body_entered(body: Node3D) -> void:
         PickupType.AMMO:
             var weapons = body.get("weapon_system")
             if weapons != null:
-                collected = bool(weapons.call("add_reserve_ammo", "carbine", amount))
+                collected = bool(weapons.call("add_reserve_ammo", ammo_weapon_id, amount))
     if collected:
         pickup_collected.emit(label_text)
         queue_free()
