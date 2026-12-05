@@ -7,12 +7,15 @@ const PlayerScript := preload("res://scripts/player/player.gd")
 const TouchControlsScript := preload("res://scripts/ui/touch_controls.gd")
 const UIStyle := preload("res://scripts/ui/ui_style.gd")
 const SettingsMenu := preload("res://scripts/ui/settings_menu.gd")
+const TrainingTargetScript := preload("res://scripts/combat/training_target.gd")
 const MENU_SCENE := "res://scenes/boot/main_menu.tscn"
 const SPAWN := Vector3(0.0, 1.0, 12.0)
 
 var player
 var touch
 var info_label: Label
+var weapon_label: Label
+var hit_label: Label
 var pause_layer: CanvasLayer
 var occupied: Array[Rect2] = []
 var rng := RandomNumberGenerator.new()
@@ -24,6 +27,7 @@ func _ready() -> void:
     rng.seed = 801103
     _build_environment()
     _build_world()
+    _build_training_targets()
     _spawn_player()
     _build_hud()
     _build_pause_menu()
@@ -290,6 +294,56 @@ func _add_tree(x: float, z: float) -> void:
     add_child(body)
 
 
+
+func _build_training_targets() -> void:
+    # Static practice dummies only. They are not bots or simulated online players.
+    var positions: Array[Vector3] = [
+        Vector3(-8.0, 0.0, -24.0),
+        Vector3(0.0, 0.0, -34.0),
+        Vector3(8.0, 0.0, -24.0)
+    ]
+    for i in positions.size():
+        var target = TrainingTargetScript.new()
+        target.name = "PracticeTarget_%02d" % (i + 1)
+        target.position = positions[i]
+
+        var collision := CollisionShape3D.new()
+        var capsule := CapsuleShape3D.new()
+        capsule.radius = 0.42
+        capsule.height = 1.85
+        collision.shape = capsule
+        collision.position.y = 0.92
+        target.add_child(collision)
+
+        var body_mesh := MeshInstance3D.new()
+        var body_shape := CapsuleMesh.new()
+        body_shape.radius = 0.42
+        body_shape.height = 1.85
+        body_mesh.mesh = body_shape
+        body_mesh.position.y = 0.92
+        body_mesh.material_override = _mat(Color(0.48, 0.12, 0.16))
+        target.add_child(body_mesh)
+
+        var head := MeshInstance3D.new()
+        var head_shape := SphereMesh.new()
+        head_shape.radius = 0.23
+        head_shape.height = 0.46
+        head.mesh = head_shape
+        head.position.y = 2.02
+        head.material_override = _mat(Color(0.82, 0.72, 0.58))
+        target.add_child(head)
+
+        var target_label := Label3D.new()
+        target_label.text = "PRACTICE TARGET"
+        target_label.position = Vector3(0.0, 2.55, 0.0)
+        target_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        target_label.font_size = 42
+        target_label.pixel_size = 0.012
+        target_label.outline_size = 8
+        target.add_child(target_label)
+        target.label_3d = target_label
+        add_child(target)
+
 # ---------------------------------------------------------------- player + UI
 
 func _spawn_player() -> void:
@@ -309,6 +363,26 @@ func _build_hud() -> void:
     info_label.add_theme_constant_override("shadow_offset_x", 1)
     info_label.add_theme_constant_override("shadow_offset_y", 1)
     hud.add_child(info_label)
+
+    weapon_label = UIStyle.make_label("", 18, UIStyle.RED)
+    weapon_label.position = Vector2(16, 68)
+    hud.add_child(weapon_label)
+
+    hit_label = UIStyle.make_label("PRACTICE RANGE  ·  STATIONARY TARGETS", 12, Color(0.8, 0.82, 0.88))
+    hit_label.position = Vector2(16, 98)
+    hud.add_child(hit_label)
+
+    var reticle_container := CenterContainer.new()
+    reticle_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    reticle_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var reticle := UIStyle.make_label("+", 26, Color(1.0, 0.22, 0.3))
+    reticle_container.add_child(reticle)
+    hud.add_child(reticle_container)
+
+    var weapon_system = player.weapon_system
+    weapon_system.state_changed.connect(_on_weapon_state_changed)
+    weapon_system.hit_confirmed.connect(_on_hit_confirmed)
+    _on_weapon_state_changed(weapon_system.get_hud_text())
 
     if GameSettings.uses_touch_controls():
         touch = TouchControlsScript.new()
@@ -395,3 +469,13 @@ func _process(_delta: float) -> void:
     var hint := "Left stick: move | Drag right side: look" if GameSettings.uses_touch_controls() else "WASD move | Shift sprint | C crouch | Space jump | Mouse look | Esc pause"
     info_label.text = "REBELS OF BIHAR - training ground (offline prototype, no enemies yet)\nFPS %d | Speed %.1f m/s | Graphics: %s\n%s" % [
         Engine.get_frames_per_second(), speed, GameSettings.QUALITY_NAMES[GameSettings.graphics_quality], hint]
+
+
+func _on_weapon_state_changed(text: String) -> void:
+    if weapon_label != null:
+        weapon_label.text = text
+
+
+func _on_hit_confirmed(target_name: String) -> void:
+    if hit_label != null:
+        hit_label.text = "HIT CONFIRMED  ·  " + target_name
