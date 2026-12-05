@@ -17,24 +17,7 @@ var buttons: Array[Dictionary] = [
     {"name": "SPRINT", "action": "sprint", "rel": Vector2(1, 1), "off": Vector2(-95, -270), "radius": 38.0, "sticky": true, "touch": -1, "on": false},
     {"name": "FIRE", "action": "fire", "rel": Vector2(1, 1), "off": Vector2(-235, -210), "radius": 50.0, "sticky": false, "touch": -1, "on": false},
     {"name": "SWAP", "action": "weapon_next", "rel": Vector2(1, 1), "off": Vector2(-290, -205), "radius": 34.0, "sticky": false, "touch": -1, "on": false},
-    {"name": "RELOAD", "action": "reload", "rel": Vector2(1, 1), "off": Vector2(-290, -320), "radius": 34.0, "sticky": false, "touch": -1, "on": false},
-xtends Control
-## On-screen controls for phones: floating move stick (left side), look-drag (right side)
-## and Jump / Crouch / Sprint buttons. It feeds the same InputMap actions as the keyboard,
-## so the player script does not care which input device is used.
-
-signal look_delta(delta_pixels: Vector2)
-
-const STICK_RADIUS := 100.0
-const KNOB_RADIUS := 42.0
-const DEADZONE := 0.15
-const RED := Color(1.0, 0.15, 0.2)
-
-# rel = fraction of screen size, off = pixel offset from that point.
-var buttons: Array[Dictionary] = [
-    {"name": "JUMP", "action": "jump", "rel": Vector2(1, 1), "off": Vector2(-150, -170), "radius": 62.0, "sticky": false, "touch": -1, "on": false},
-    {"name": "CROUCH", "action": "crouch", "rel": Vector2(1, 1), "off": Vector2(-290, -95), "radius": 46.0, "sticky": true, "touch": -1, "on": false},
-    {"name": "SPRINT", "action": "sprint", "rel": Vector2(1, 1), "off": Vector2(-95, -320), "radius": 46.0, "sticky": true, "touch": -1, "on": false},
+    {"name": "RELOAD", "action": "reload", "rel": Vector2(1, 1), "off": Vector2(-290, -320), "radius": 34.0, "sticky": false, "touch": -1, "on": false}
 ]
 
 var stick_touch: int = -1
