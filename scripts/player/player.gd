@@ -1,0 +1,244 @@
+extends CharacterBody3D
+## Placeholder third-person soldier (primitive shapes, original design).
+## Walk / sprint / crouch / jump, over-the-shoulder camera with collision (SpringArm3D).
+## Final art and real animations come later (Blender); this is the gameplay foundation.
+
+const WALK_SPEED := 4.5
+const SPRINT_SPEED := 8.0
+const CROUCH_SPEED := 2.2
+const JUMP_VELOCITY := 5.2
+const GROUND_ACCEL := 30.0
+const AIR_ACCEL := 8.0
+const STAND_HEIGHT := 1.8
+const CROUCH_HEIGHT := 1.2
+const RADIUS := 0.35
+const CAM_DISTANCE := 3.4
+
+var spawn_point := Vector3(0.0, 1.0, 10.0)
+var gravity: float = 9.8
+var yaw: float = 0.0  # radians
+var pitch_deg: float = -12.0
+var crouching: bool = false
+var anim_time: float = 0.0
+
+var model: Node3D
+var collider: CollisionShape3D
+var capsule: CapsuleShape3D
+var cam_rig: Node3D
+var pitch_pivot: Node3D
+var spring_arm: SpringArm3D
+var camera: Camera3D
+var legs: Array[Node3D] = []
+var arms: Array[Node3D] = []
+
+
+func _ready() -> void:
+    process_mode = Node.PROCESS_MODE_PAUSABLE
+    add_to_group("player")
+    gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+    collision_layer = 2
+    collision_mask = 1
+    _build_collider()
+    _build_model()
+    _build_camera()
+    apply_look(Vector2.ZERO)
+
+
+# ---------------------------------------------------------------- build
+
+func _build_collider() -> void:
+    capsule = CapsuleShape3D.new()
+    capsule.radius = RADIUS
+    capsule.height = STAND_HEIGHT
+    collider = CollisionShape3D.new()
+    collider.shape = capsule
+    collider.position.y = STAND_HEIGHT * 0.5
+    add_child(collider)
+
+
+func _mat(color: Color, emissive: bool = false) -> StandardMaterial3D:
+    var m := StandardMaterial3D.new()
+    m.albedo_color = color
+    m.roughness = 0.8
+    if emissive:
+        m.emission_enabled = true
+        m.emission = color
+        m.emission_energy_multiplier = 2.0
+    return m
+
+
+func _part(parent: Node3D, mesh: Mesh, pos: Vector3, color: Color, emissive: bool = false) -> MeshInstance3D:
+    var mi := MeshInstance3D.new()
+    mi.mesh = mesh
+    mi.material_override = _mat(color, emissive)
+    mi.position = pos
+    parent.add_child(mi)
+    return mi
+
+
+func _box(size: Vector3) -> BoxMesh:
+    var m := BoxMesh.new()
+    m.size = size
+    return m
+
+
+func _capsule(radius: float, height: float) -> CapsuleMesh:
+    var m := CapsuleMesh.new()
+    m.radius = radius
+    m.height = height
+    return m
+
+
+func _sphere(radius: float) -> SphereMesh:
+    var m := SphereMesh.new()
+    m.radius = radius
+    m.height = radius * 2.0
+    return m
+
+
+func _build_model() -> void:
+    model = Node3D.new()
+    add_child(model)
+    var armor := Color(0.16, 0.18, 0.22)
+    var dark := Color(0.09, 0.1, 0.12)
+    var neon := Color(1.0, 0.1, 0.15)
+
+    # Legs (pivot at the hip so they can swing)
+    for side in [-1, 1]:
+        var hip := Node3D.new()
+        hip.position = Vector3(0.14 * side, 0.85, 0.0)
+        model.add_child(hip)
+        _part(hip, _capsule(0.12, 0.85), Vector3(0, -0.42, 0), dark)
+        legs.append(hip)
+
+    # Torso, belt, chest neon strip
+    _part(model, _box(Vector3(0.52, 0.62, 0.3)), Vector3(0, 1.2, 0), armor)
+    _part(model, _box(Vector3(0.54, 0.08, 0.32)), Vector3(0, 0.9, 0), dark)
+    _part(model, _box(Vector3(0.34, 0.04, 0.02)), Vector3(0, 1.32, -0.16), neon, true)
+
+    # Helmet and visor (front of the character is -Z)
+    _part(model, _sphere(0.19), Vector3(0, 1.62, 0), armor)
+    _part(model, _box(Vector3(0.26, 0.07, 0.06)), Vector3(0, 1.6, -0.18), neon, true)
+
+    # Backpack
+    _part(model, _box(Vector3(0.36, 0.5, 0.18)), Vector3(0, 1.2, 0.24), dark)
+    _part(model, _box(Vector3(0.06, 0.06, 0.02)), Vector3(0, 1.35, 0.34), neon, true)
+
+    # Arms (pivot at the shoulder)
+    for side in [-1, 1]:
+        var shoulder := Node3D.new()
+        shoulder.position = Vector3(0.34 * side, 1.45, 0.0)
+        model.add_child(shoulder)
+        _part(shoulder, _box(Vector3(0.11, 0.55, 0.11)), Vector3(0, -0.25, 0), armor)
+        arms.append(shoulder)
+
+
+func _build_camera() -> void:
+    cam_rig = Node3D.new()
+    cam_rig.position = Vector3(0, 1.55, 0)
+    add_child(cam_rig)
+
+    pitch_pivot = Node3D.new()
+    pitch_pivot.position = Vector3(0.45, 0, 0)  # over-the-shoulder offset
+    cam_rig.add_child(pitch_pivot)
+
+    spring_arm = SpringArm3D.new()
+    spring_arm.spring_length = CAM_DISTANCE
+    spring_arm.margin = 0.15
+    spring_arm.collision_mask = 1
+    pitch_pivot.add_child(spring_arm)
+    spring_arm.add_excluded_object(get_rid())
+
+    camera = Camera3D.new()
+    camera.fov = 72.0
+    camera.far = 500.0
+    spring_arm.add_child(camera)
+    camera.make_current()
+
+
+# ---------------------------------------------------------------- input
+
+func apply_look(delta_deg: Vector2) -> void:
+    yaw -= deg_to_rad(delta_deg.x)
+    pitch_deg = clampf(pitch_deg - delta_deg.y, -70.0, 55.0)
+    cam_rig.rotation.y = yaw
+    pitch_pivot.rotation.x = deg_to_rad(pitch_deg)
+
+
+func apply_look_pixels(delta_px: Vector2) -> void:
+    apply_look(delta_px * GameSettings.touch_sensitivity)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+    if get_tree().paused:
+        return
+    if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+        apply_look(event.relative * GameSettings.mouse_sensitivity)
+    elif event is InputEventMouseButton and event.pressed and not GameSettings.uses_touch_controls():
+        if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+            Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+# ---------------------------------------------------------------- movement
+
+func _set_crouch(on: bool) -> void:
+    if on == crouching:
+        return
+    if not on:
+        # Only stand up if there is headroom.
+        if test_move(global_transform, Vector3.UP * (STAND_HEIGHT - CROUCH_HEIGHT)):
+            return
+    crouching = on
+    capsule.height = CROUCH_HEIGHT if crouching else STAND_HEIGHT
+    collider.position.y = capsule.height * 0.5
+
+
+func _physics_process(delta: float) -> void:
+    _set_crouch(Input.is_action_pressed("crouch"))
+
+    if not is_on_floor():
+        velocity.y -= gravity * delta
+    elif Input.is_action_just_pressed("jump") and not crouching:
+        velocity.y = JUMP_VELOCITY
+
+    var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+    var move := Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0.0, input_dir.y)
+
+    var speed := WALK_SPEED
+    if crouching:
+        speed = CROUCH_SPEED
+    elif Input.is_action_pressed("sprint") and input_dir.y <= 0.1:
+        speed = SPRINT_SPEED
+
+    var target := Vector2(move.x, move.z) * speed
+    var accel := GROUND_ACCEL if is_on_floor() else AIR_ACCEL
+    var hv := Vector2(velocity.x, velocity.z).move_toward(target, accel * delta)
+    velocity.x = hv.x
+    velocity.z = hv.y
+
+    if hv.length() > 0.2:
+        var face := atan2(-hv.x, -hv.y)
+        model.rotation.y = lerp_angle(model.rotation.y, face, minf(1.0, 12.0 * delta))
+
+    move_and_slide()
+
+    # Fell off the map: respawn.
+    if global_position.y < -30.0:
+        global_position = spawn_point
+        velocity = Vector3.ZERO
+
+
+func _process(delta: float) -> void:
+    var speed := Vector2(velocity.x, velocity.z).length()
+    var amp: float = clampf(speed / SPRINT_SPEED, 0.0, 1.0) if is_on_floor() else 0.15
+    anim_time += delta * (speed * 1.6 + 0.001)
+    var swing := sin(anim_time) * 0.8 * amp
+    legs[0].rotation.x = swing
+    legs[1].rotation.x = -swing
+    arms[0].rotation.x = -swing
+    arms[1].rotation.x = swing
+
+    var target_scale := CROUCH_HEIGHT / STAND_HEIGHT if crouching else 1.0
+    model.scale.y = lerpf(model.scale.y, target_scale, minf(1.0, 12.0 * delta))
+    var target_cam := 1.1 if crouching else 1.55
+    cam_rig.position.y = lerpf(cam_rig.position.y, target_cam, minf(1.0, 10.0 * delta))

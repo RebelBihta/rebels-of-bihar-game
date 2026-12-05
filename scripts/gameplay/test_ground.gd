@@ -1,0 +1,397 @@
+extends Node3D
+## Phase 1 test map: a small "Bihta-inspired" training ground built entirely from code
+## (road, railway + station, village, industrial yard, fictional tech base, test obstacles).
+## All shapes are placeholders; final modular map chunks come in Phase 3.
+
+const PlayerScript := preload("res://scripts/player/player.gd")
+const TouchControlsScript := preload("res://scripts/ui/touch_controls.gd")
+const UIStyle := preload("res://scripts/ui/ui_style.gd")
+const SettingsMenu := preload("res://scripts/ui/settings_menu.gd")
+const MENU_SCENE := "res://scenes/boot/main_menu.tscn"
+const SPAWN := Vector3(0.0, 1.0, 12.0)
+
+var player
+var touch
+var info_label: Label
+var pause_layer: CanvasLayer
+var occupied: Array[Rect2] = []
+var rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+    # This node keeps running while paused so Esc can resume; the player is PAUSABLE.
+    process_mode = Node.PROCESS_MODE_ALWAYS
+    rng.seed = 801103
+    _build_environment()
+    _build_world()
+    _spawn_player()
+    _build_hud()
+    _build_pause_menu()
+    _apply_mouse_mode()
+
+
+# ---------------------------------------------------------------- environment
+
+func _build_environment() -> void:
+    var q: int = GameSettings.graphics_quality
+
+    var sky_mat := ProceduralSkyMaterial.new()
+    sky_mat.sky_top_color = Color(0.22, 0.42, 0.72)
+    sky_mat.sky_horizon_color = Color(0.78, 0.82, 0.86)
+    sky_mat.ground_horizon_color = Color(0.7, 0.72, 0.7)
+    sky_mat.ground_bottom_color = Color(0.3, 0.33, 0.28)
+    var sky := Sky.new()
+    sky.sky_material = sky_mat
+
+    var env := Environment.new()
+    env.background_mode = Environment.BG_SKY
+    env.sky = sky
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+    env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    if q >= 1:
+        env.fog_enabled = true
+        env.fog_light_color = Color(0.75, 0.8, 0.85)
+        env.fog_density = 0.0025
+    var we := WorldEnvironment.new()
+    we.environment = env
+    add_child(we)
+
+    var sun := DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-50.0, -30.0, 0.0)
+    sun.light_energy = 1.2
+    sun.shadow_enabled = q > 0
+    sun.directional_shadow_max_distance = 70.0 if q == 1 else 110.0
+    add_child(sun)
+
+
+# ---------------------------------------------------------------- helpers
+
+func _mat(color: Color, emissive: bool = false) -> StandardMaterial3D:
+    var m := StandardMaterial3D.new()
+    m.albedo_color = color
+    m.roughness = 0.9
+    if emissive:
+        m.emission_enabled = true
+        m.emission = color
+        m.emission_energy_multiplier = 2.0
+    return m
+
+
+func _box(pos: Vector3, size: Vector3, color: Color, rot_deg: Vector3 = Vector3.ZERO, collide: bool = true, footprint: bool = false, emissive: bool = false) -> Node3D:
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    var mi := MeshInstance3D.new()
+    mi.mesh = mesh
+    mi.material_override = _mat(color, emissive)
+    var root: Node3D
+    if collide:
+        var body := StaticBody3D.new()
+        var cs := CollisionShape3D.new()
+        var shape := BoxShape3D.new()
+        shape.size = size
+        cs.shape = shape
+        body.add_child(cs)
+        root = body
+    else:
+        root = Node3D.new()
+    root.add_child(mi)
+    root.position = pos
+    root.rotation_degrees = rot_deg
+    add_child(root)
+    if footprint:
+        occupied.append(Rect2(pos.x - size.x * 0.5, pos.z - size.z * 0.5, size.x, size.z))
+    return root
+
+
+func _label(text: String, pos: Vector3) -> void:
+    var l := Label3D.new()
+    l.text = text
+    l.position = pos
+    l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    l.font_size = 64
+    l.pixel_size = 0.01
+    l.outline_size = 12
+    l.modulate = Color(1, 0.85, 0.85)
+    add_child(l)
+
+
+# ---------------------------------------------------------------- world
+
+func _build_world() -> void:
+    # Ground (200 x 200 m) + invisible boundary walls
+    _box(Vector3(0, -0.5, 0), Vector3(200, 1, 200), Color(0.36, 0.45, 0.22))
+    var invisible := Color(0, 0, 0)
+    for s in [-1, 1]:
+        var wall_x := _box(Vector3(100.5 * s, 5, 0), Vector3(1, 10, 201), invisible)
+        wall_x.get_child(1).visible = false
+        var wall_z := _box(Vector3(0, 5, 100.5 * s), Vector3(201, 10, 1), invisible)
+        wall_z.get_child(1).visible = false
+
+    # Field patches (cosmetic)
+    var field_colors := [Color(0.42, 0.5, 0.2), Color(0.5, 0.52, 0.22), Color(0.33, 0.42, 0.18), Color(0.55, 0.5, 0.25)]
+    for i in 10:
+        var p := Vector3(rng.randf_range(-85, 85), 0.011 + i * 0.002, rng.randf_range(-85, 85))
+        var sz := Vector3(rng.randf_range(12, 26), 0.02, rng.randf_range(12, 26))
+        _box(p, sz, field_colors[i % field_colors.size()], Vector3.ZERO, false)
+
+    _build_road()
+    _build_railway_and_station()
+    _build_village()
+    _build_industrial_yard()
+    _build_tech_base()
+    _build_test_obstacles()
+    _build_trees()
+
+
+func _build_road() -> void:
+    _box(Vector3(0, 0.02, 0), Vector3(200, 0.04, 8), Color(0.12, 0.12, 0.13), Vector3.ZERO, false)
+    for x in range(-96, 100, 8):
+        _box(Vector3(x, 0.045, 0), Vector3(3, 0.02, 0.25), Color(0.9, 0.9, 0.85), Vector3.ZERO, false)
+    _label("NH-83 (road)", Vector3(0, 4, 6))
+
+
+func _build_railway_and_station() -> void:
+    _box(Vector3(0, 0.03, -26), Vector3(200, 0.06, 5), Color(0.35, 0.33, 0.3), Vector3.ZERO, false)
+    _box(Vector3(0, 0.12, -25.2), Vector3(200, 0.12, 0.1), Color(0.5, 0.5, 0.55), Vector3.ZERO, false)
+    _box(Vector3(0, 0.12, -26.8), Vector3(200, 0.12, 0.1), Color(0.5, 0.5, 0.55), Vector3.ZERO, false)
+    for x in range(-98, 100, 3):
+        _box(Vector3(x, 0.08, -26), Vector3(0.35, 0.08, 3.2), Color(0.3, 0.2, 0.12), Vector3.ZERO, false)
+
+    # Station platform, canopy and building
+    _box(Vector3(-30, 0.3, -31), Vector3(22, 0.6, 4), Color(0.6, 0.6, 0.62), Vector3.ZERO, true, true)
+    for x in [-38, -30, -22]:
+        _box(Vector3(x, 2.6, -31), Vector3(0.3, 4, 0.3), Color(0.25, 0.25, 0.3), Vector3.ZERO, true)
+    _box(Vector3(-30, 4.75, -31), Vector3(22, 0.3, 5), Color(0.7, 0.2, 0.15), Vector3.ZERO, false)
+    _box(Vector3(-30, 2.5, -38), Vector3(12, 5, 7), Color(0.75, 0.68, 0.55), Vector3.ZERO, true, true)
+    _label("BIHTA STATION (placeholder)", Vector3(-30, 8, -38))
+
+
+func _build_village() -> void:
+    var palette := [Color(0.82, 0.6, 0.35), Color(0.75, 0.4, 0.3), Color(0.9, 0.85, 0.7), Color(0.85, 0.7, 0.4)]
+    var cols := [-80, -66, -52]
+    var rows := [25, 45]
+    var i := 0
+    for cx in cols:
+        for cz in rows:
+            var c: Color = palette[i % palette.size()]
+            _box(Vector3(cx, 1.6, cz), Vector3(6, 3.2, 6), c, Vector3.ZERO, true, true)
+            _box(Vector3(cx, 3.35, cz), Vector3(7, 0.3, 7), Color(0.4, 0.2, 0.15), Vector3.ZERO, true)
+            i += 1
+    _label("VILLAGE (placeholder)", Vector3(-66, 7, 35))
+
+
+func _build_industrial_yard() -> void:
+    var colors := [Color(0.65, 0.18, 0.15), Color(0.15, 0.3, 0.55), Color(0.2, 0.45, 0.25), Color(0.75, 0.45, 0.12)]
+    var n := 0
+    for x in [38, 48, 58]:
+        for z in [-48, -56, -64]:
+            var rot := Vector3(0, 90 if n % 2 == 0 else 0, 0)
+            var c: Color = colors[n % colors.size()]
+            _box(Vector3(x, 1.3, z), Vector3(6, 2.6, 2.4), c, rot, true, true)
+            if n % 3 == 0:
+                _box(Vector3(x, 3.9, z), Vector3(6, 2.6, 2.4), colors[(n + 1) % colors.size()], rot, true)
+            n += 1
+    _label("INDUSTRIAL YARD (placeholder)", Vector3(48, 8, -56))
+
+
+func _build_tech_base() -> void:
+    var neon := Color(1.0, 0.1, 0.15)
+    # Raised platform (top at y = 2.8) reached by a ramp from the south.
+    _box(Vector3(60, 2.5, 36), Vector3(20, 0.6, 20), Color(0.18, 0.2, 0.25), Vector3.ZERO, true, true)
+    _box(Vector3(60, 1.245, 52), Vector3(6, 0.4, 14), Color(0.3, 0.3, 0.34), Vector3(12, 0, 0))
+    # Neon edge strips (cosmetic) and corner pillars
+    _box(Vector3(60, 2.85, 26.1), Vector3(20, 0.08, 0.2), neon, Vector3.ZERO, false, false, true)
+    _box(Vector3(60, 2.85, 45.9), Vector3(20, 0.08, 0.2), neon, Vector3.ZERO, false, false, true)
+    _box(Vector3(50.1, 2.85, 36), Vector3(0.2, 0.08, 20), neon, Vector3.ZERO, false, false, true)
+    _box(Vector3(69.9, 2.85, 36), Vector3(0.2, 0.08, 20), neon, Vector3.ZERO, false, false, true)
+    for px in [51, 69]:
+        for pz in [27, 45]:
+            _box(Vector3(px, 5.8, pz), Vector3(1.5, 6, 1.5), Color(0.25, 0.27, 0.33), Vector3.ZERO, true)
+    # Energy core
+    _box(Vector3(60, 4.8, 36), Vector3(3, 4, 3), neon, Vector3.ZERO, true, true, true)
+    _label("TECH BASE (fictional, placeholder)", Vector3(60, 12, 36))
+
+
+func _build_test_obstacles() -> void:
+    var wood := Color(0.55, 0.38, 0.2)
+    # Crate stack
+    _box(Vector3(6, 0.5, 6), Vector3(1, 1, 1), wood, Vector3.ZERO, true, true)
+    _box(Vector3(7, 0.5, 6), Vector3(1, 1, 1), wood, Vector3.ZERO, true, true)
+    _box(Vector3(6.5, 1.5, 6), Vector3(1, 1, 1), wood, Vector3.ZERO, true)
+    # Jump steps
+    _box(Vector3(-6, 0.25, 6), Vector3(2, 0.5, 2), Color(0.5, 0.5, 0.55), Vector3.ZERO, true, true)
+    _box(Vector3(-8, 0.5, 6), Vector3(2, 1.0, 2), Color(0.5, 0.5, 0.55), Vector3.ZERO, true, true)
+    _box(Vector3(-10, 0.75, 6), Vector3(2, 1.5, 2), Color(0.5, 0.5, 0.55), Vector3.ZERO, true, true)
+    _label("JUMP STEPS", Vector3(-8, 4, 6))
+    # Crouch tunnel (gap is 1.5 m: you must crouch)
+    _box(Vector3(10.25, 0.75, 12), Vector3(0.5, 1.5, 1.6), Color(0.4, 0.4, 0.45), Vector3.ZERO, true, true)
+    _box(Vector3(13.75, 0.75, 12), Vector3(0.5, 1.5, 1.6), Color(0.4, 0.4, 0.45), Vector3.ZERO, true, true)
+    _box(Vector3(12, 1.75, 12), Vector3(4, 0.5, 1.6), Color(0.4, 0.4, 0.45), Vector3.ZERO, true, true)
+    _label("CROUCH TEST", Vector3(12, 4, 12))
+
+
+func _build_trees() -> void:
+    var tree_counts: Array[int] = [25, 45, 70]
+    var count: int = tree_counts[GameSettings.graphics_quality]
+    var placed := 0
+    var attempts := 0
+    while placed < count and attempts < 600:
+        attempts += 1
+        var x := rng.randf_range(-95, 95)
+        var z := rng.randf_range(-95, 95)
+        if absf(z) < 7.0 or absf(z + 26.0) < 7.0:
+            continue
+        if Vector2(x, z - 12.0).length() < 14.0:
+            continue
+        var test := Rect2(x - 2.0, z - 2.0, 4.0, 4.0)
+        var blocked := false
+        for r in occupied:
+            if r.intersects(test):
+                blocked = true
+                break
+        if blocked:
+            continue
+        _add_tree(x, z)
+        placed += 1
+
+
+func _add_tree(x: float, z: float) -> void:
+    var s := rng.randf_range(0.8, 1.4)
+    var body := StaticBody3D.new()
+    body.position = Vector3(x, 0, z)
+
+    var cs := CollisionShape3D.new()
+    var shape := CylinderShape3D.new()
+    shape.radius = 0.26 * s
+    shape.height = 3.0 * s
+    cs.shape = shape
+    cs.position.y = 1.5 * s
+    body.add_child(cs)
+
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.18 * s
+    trunk_mesh.bottom_radius = 0.26 * s
+    trunk_mesh.height = 3.0 * s
+    var trunk := MeshInstance3D.new()
+    trunk.mesh = trunk_mesh
+    trunk.material_override = _mat(Color(0.35, 0.24, 0.14))
+    trunk.position.y = 1.5 * s
+    body.add_child(trunk)
+
+    var crown_mesh := SphereMesh.new()
+    crown_mesh.radius = 1.7 * s
+    crown_mesh.height = 3.4 * s
+    var crown := MeshInstance3D.new()
+    crown.mesh = crown_mesh
+    crown.material_override = _mat(Color(0.15 + rng.randf() * 0.1, 0.38 + rng.randf() * 0.15, 0.15))
+    crown.position.y = 3.8 * s
+    body.add_child(crown)
+
+    add_child(body)
+
+
+# ---------------------------------------------------------------- player + UI
+
+func _spawn_player() -> void:
+    player = PlayerScript.new()
+    player.position = SPAWN
+    player.spawn_point = SPAWN
+    add_child(player)
+
+
+func _build_hud() -> void:
+    var hud := CanvasLayer.new()
+    add_child(hud)
+
+    info_label = UIStyle.make_label("", 15)
+    info_label.position = Vector2(16, 12)
+    info_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+    info_label.add_theme_constant_override("shadow_offset_x", 1)
+    info_label.add_theme_constant_override("shadow_offset_y", 1)
+    hud.add_child(info_label)
+
+    if GameSettings.uses_touch_controls():
+        touch = TouchControlsScript.new()
+        hud.add_child(touch)
+        touch.look_delta.connect(player.apply_look_pixels)
+
+    var menu_btn := Button.new()
+    menu_btn.text = "MENU"
+    UIStyle.style_button(menu_btn, 18)
+    menu_btn.anchor_left = 1.0
+    menu_btn.anchor_right = 1.0
+    menu_btn.offset_left = -120
+    menu_btn.offset_right = -16
+    menu_btn.offset_top = 12
+    menu_btn.offset_bottom = 58
+    menu_btn.pressed.connect(func() -> void: _set_paused(true))
+    hud.add_child(menu_btn)
+
+
+func _build_pause_menu() -> void:
+    pause_layer = CanvasLayer.new()
+    pause_layer.layer = 10
+    pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+    pause_layer.visible = false
+    add_child(pause_layer)
+
+    var dim := ColorRect.new()
+    dim.color = Color(0, 0, 0, 0.6)
+    dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    pause_layer.add_child(dim)
+
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    pause_layer.add_child(center)
+
+    var box := VBoxContainer.new()
+    box.add_theme_constant_override("separation", 12)
+    box.custom_minimum_size.x = 320
+    center.add_child(box)
+
+    box.add_child(UIStyle.make_label("PAUSED", 34, UIStyle.RED))
+    box.add_child(_pause_button("RESUME", func() -> void: _set_paused(false)))
+    box.add_child(_pause_button("SETTINGS", func() -> void: pause_layer.add_child(SettingsMenu.new())))
+    box.add_child(_pause_button("MAIN MENU", _go_menu))
+
+
+func _pause_button(text: String, handler: Callable) -> Button:
+    var b := Button.new()
+    b.text = text
+    b.custom_minimum_size = Vector2(320, 56)
+    UIStyle.style_button(b, 20)
+    b.pressed.connect(handler)
+    return b
+
+
+func _go_menu() -> void:
+    get_tree().paused = false
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    get_tree().change_scene_to_file(MENU_SCENE)
+
+
+func _set_paused(p: bool) -> void:
+    get_tree().paused = p
+    pause_layer.visible = p
+    if p and touch != null:
+        touch.release_all()
+    _apply_mouse_mode()
+
+
+func _apply_mouse_mode() -> void:
+    if get_tree().paused or GameSettings.uses_touch_controls():
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    else:
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event.is_action_pressed("pause"):
+        _set_paused(not get_tree().paused)
+
+
+func _process(_delta: float) -> void:
+    var speed := Vector2(player.velocity.x, player.velocity.z).length()
+    var hint := "Left stick: move | Drag right side: look" if GameSettings.uses_touch_controls() else "WASD move | Shift sprint | C crouch | Space jump | Mouse look | Esc pause"
+    info_label.text = "REBELS OF BIHAR - training ground (offline prototype, no enemies yet)\nFPS %d | Speed %.1f m/s | Graphics: %s\n%s" % [
+        Engine.get_frames_per_second(), speed, GameSettings.QUALITY_NAMES[GameSettings.graphics_quality], hint]
