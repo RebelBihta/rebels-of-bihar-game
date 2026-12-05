@@ -18,6 +18,7 @@ var ring_mesh: TorusMesh
 var ring_instance: MeshInstance3D
 var label: Label3D
 var last_status: String = ""
+var last_mesh_radius: float = START_RADIUS
 
 
 func _ready() -> void:
@@ -69,7 +70,9 @@ func _process(delta: float) -> void:
     elapsed += delta
     var shrink_progress := clampf((elapsed - WAIT_SECONDS) / SHRINK_SECONDS, 0.0, 1.0)
     current_radius = lerpf(START_RADIUS, FINAL_RADIUS, shrink_progress)
-    ring_mesh.outer_radius = current_radius
+    if absf(current_radius - last_mesh_radius) >= 0.25:
+        ring_mesh.outer_radius = current_radius
+        last_mesh_radius = current_radius
 
     var offset := Vector2(player.global_position.x - CENTER.x, player.global_position.z - CENTER.z)
     var outside := offset.length() > current_radius
