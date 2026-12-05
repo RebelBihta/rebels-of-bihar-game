@@ -57,10 +57,38 @@ func _run_tests() -> void:
     _check(vehicle.get("driver") == null, "player exits vehicle")
     _check(player.visible, "player model returns after vehicle exit")
 
+    var pickup_script = load("res://scripts/inventory/loot_pickup.gd")
+    var armor_pickup = pickup_script.new()
+    armor_pickup.pickup_type = 1
+    armor_pickup.amount = 20
+    armor_pickup.label_text = "TEST ARMOR"
+    root.add_child(armor_pickup)
+    await process_frame
+    var armor_before := float(stats.get("armor"))
+    armor_pickup.call("_on_body_entered", player)
+    _check(float(stats.get("armor")) > armor_before, "armor pickup applies to player")
+
+    var ammo_pickup = pickup_script.new()
+    ammo_pickup.pickup_type = 2
+    ammo_pickup.ammo_weapon_id = "pistol"
+    ammo_pickup.amount = 10
+    ammo_pickup.label_text = "TEST PISTOL AMMO"
+    root.add_child(ammo_pickup)
+    await process_frame
+    var pistol_reserve_before := int(weapons.reserve_ammo["pistol"])
+    ammo_pickup.call("_on_body_entered", player)
+    _check(int(weapons.reserve_ammo["pistol"]) > pistol_reserve_before, "pistol ammo pickup applies")
+
     player.start_drop()
     _check(bool(player.get("drop_active")), "drop test starts")
     _check(bool(player.deploy_parachute()), "parachute can be deployed")
     _check(bool(player.get("parachute_deployed")), "parachute state becomes active")
+
+    var game_over_layer = scene.get("game_over_layer")
+    stats.apply_damage(500.0)
+    _check(game_over_layer.visible, "elimination screen appears at zero health")
+    _check(paused, "elimination pauses the offline practice run")
+    paused = false
 
     print("PHASE2_SMOKE_PASS")
     quit(0)
