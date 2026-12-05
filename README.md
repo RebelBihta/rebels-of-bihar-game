@@ -50,7 +50,7 @@ Settings can force touch controls on PC for layout testing.
 **Ranked-only is the locked future mode.** There is no online ranked mode yet; no fake players, bots, matchmaking or online ranks are presented.
 
 ## Validation
-GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup and the combat practice scene smoke test on source changes. Passing headless checks do not replace real Android touch, performance, physics and visual QA.
+GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat-scene startup and automated Phase 2 mechanics checks (weapons, stats, targets, vehicle and parachute) on source changes. Passing headless checks do not replace real Android touch, performance, physics and visual QA.
 
 ## Project structure
 - `scripts/player` — third-person player
@@ -58,5 +58,6 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup and the
 - `scripts/inventory` — pickup prototype
 - `scripts/battle_royale` — safe-zone prototype
 - `scripts/vehicles` — vehicle prototype
+- `scripts/tests` — automated gameplay smoke tests
 - `scripts/ui` — menus, HUD and touch controls
 - `scenes` — boot and gameplay scenes
