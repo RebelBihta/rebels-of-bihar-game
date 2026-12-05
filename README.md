@@ -30,7 +30,7 @@ Settings can force touch controls on PC for layout testing.
 
 ## Implemented in the current offline prototype
 - Main menu, settings, pause menu and third-person movement/camera.
-- Bihta-inspired placeholder training map with road, railway station, village, industrial yard and test obstacles.
+- Bihta-inspired placeholder training map with NH-83 road, railway station, village, Bihta Market, canal bridge, industrial yard and test obstacles.
 - Exactly two main weapon slots (R-12 Carbine and Breach-8 Shotgun) plus one separate P-9 pistol sidearm.
 - Magazine and reserve ammo, reload timing, hitscan firing, shotgun spread, recoil and weapon switching.
 - Weapon loadout panel showing the two main slots and pistol.
