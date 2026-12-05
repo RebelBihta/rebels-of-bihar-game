@@ -24,6 +24,9 @@ var zone_label: Label
 var safe_zone
 var vehicle
 var drive_button: Button
+var loadout_button: Button
+var loadout_panel: PanelContainer
+var loadout_label: Label
 var pause_layer: CanvasLayer
 var occupied: Array[Rect2] = []
 var rng := RandomNumberGenerator.new()
@@ -462,6 +465,28 @@ func _build_hud() -> void:
     drive_button.pressed.connect(_toggle_vehicle)
     hud.add_child(drive_button)
 
+    loadout_button = Button.new()
+    loadout_button.text = "WEAPON LOADOUT"
+    loadout_button.anchor_left = 1.0
+    loadout_button.anchor_right = 1.0
+    loadout_button.offset_left = -190.0
+    loadout_button.offset_right = -16.0
+    loadout_button.offset_top = 118.0
+    loadout_button.offset_bottom = 160.0
+    loadout_button.pressed.connect(_toggle_loadout)
+    hud.add_child(loadout_button)
+
+    loadout_panel = PanelContainer.new()
+    loadout_panel.position = Vector2(16, 176)
+    loadout_panel.custom_minimum_size = Vector2(290, 218)
+    loadout_panel.visible = false
+    var loadout_box := VBoxContainer.new()
+    loadout_box.add_child(UIStyle.make_label("TWO MAIN SLOTS  +  PISTOL", 14, UIStyle.RED))
+    loadout_label = UIStyle.make_label("", 12, Color(0.9, 0.92, 0.96))
+    loadout_box.add_child(loadout_label)
+    loadout_panel.add_child(loadout_box)
+    hud.add_child(loadout_panel)
+
     var weapon_system = player.weapon_system
     weapon_system.state_changed.connect(_on_weapon_state_changed)
     weapon_system.hit_confirmed.connect(_on_hit_confirmed)
@@ -545,6 +570,10 @@ func _apply_mouse_mode() -> void:
 func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("pause"):
         _set_paused(not get_tree().paused)
+    if event.is_action_pressed("inventory"):
+        if event is InputEventKey and (event as InputEventKey).echo:
+            return
+        _toggle_loadout()
     if event.is_action_pressed("interact"):
         if event is InputEventKey and (event as InputEventKey).echo:
             return
@@ -561,6 +590,15 @@ func _process(_delta: float) -> void:
 func _on_weapon_state_changed(text: String) -> void:
     if weapon_label != null:
         weapon_label.text = text
+    if loadout_label != null and player != null:
+        loadout_label.text = player.weapon_system.get_loadout_text()
+
+
+func _toggle_loadout() -> void:
+    if loadout_panel != null:
+        loadout_panel.visible = not loadout_panel.visible
+        if loadout_panel.visible and player != null:
+            loadout_label.text = player.weapon_system.get_loadout_text()
 
 
 func _on_hit_confirmed(target_name: String) -> void:

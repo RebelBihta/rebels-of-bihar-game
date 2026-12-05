@@ -260,3 +260,13 @@ func add_reserve_ammo(weapon_id: String, amount: int) -> bool:
     if weapon_id == current_weapon_id():
         _emit_state()
     return true
+
+
+func get_loadout_text() -> String:
+    var lines: Array[String] = []
+    for slot in range(3):
+        var id := "pistol" if slot == 2 else main_slots[slot]
+        var spec: Dictionary = WEAPONS[id]
+        var slot_name := "PISTOL SIDEARM" if slot == 2 else "MAIN SLOT %d" % (slot + 1)
+        lines.append("%s  ·  %s\nMAG %02d  /  RESERVE %03d" % [slot_name, str(spec["label"]), int(ammo_in_mag.get(id, 0)), int(reserve_ammo.get(id, 0))])
+    return "\n\n".join(lines)
