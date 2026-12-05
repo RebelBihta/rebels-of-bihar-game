@@ -466,8 +466,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
     var speed := Vector2(player.velocity.x, player.velocity.z).length()
-    var hint := "Left stick: move | Drag right side: look" if GameSettings.uses_touch_controls() else "WASD move | Shift sprint | C crouch | Space jump | Mouse look | Esc pause"
-    info_label.text = "REBELS OF BIHAR - training ground (offline prototype, no enemies yet)\nFPS %d | Speed %.1f m/s | Graphics: %s\n%s" % [
+    var hint := "Left stick move · drag look · FIRE · RELOAD · SWAP" if GameSettings.uses_touch_controls() else "WASD move · Shift sprint · C crouch · Space jump · Mouse look · LMB fire · R reload · 1/2/3 weapons"
+    info_label.text = "REBELS OF BIHAR - OFFLINE PRACTICE RANGE\nFPS %d | Speed %.1f m/s | Graphics: %s\n%s" % [
         Engine.get_frames_per_second(), speed, GameSettings.QUALITY_NAMES[GameSettings.graphics_quality], hint]
 
 
