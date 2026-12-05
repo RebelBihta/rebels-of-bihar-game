@@ -32,6 +32,9 @@ var spring_arm: SpringArm3D
 var camera: Camera3D
 var weapon_system
 var combat_stats
+var drop_active: bool = false
+var parachute_deployed: bool = false
+var parachute_visual: Node3D
 var legs: Array[Node3D] = []
 var arms: Array[Node3D] = []
 
@@ -205,6 +208,9 @@ func _set_crouch(on: bool) -> void:
 
 
 func _physics_process(delta: float) -> void:
+    if drop_active:
+        _process_drop(delta)
+        return
     _set_crouch(Input.is_action_pressed("crouch"))
 
     if not is_on_floor():
@@ -258,3 +264,94 @@ func _process(delta: float) -> void:
 func apply_damage(amount: float) -> void:
     if combat_stats != null:
         combat_stats.apply_damage(amount)
+
+
+
+func start_drop() -> void:
+    drop_active = true
+    parachute_deployed = false
+    global_position = Vector3(0.0, 58.0, 0.0)
+    velocity = Vector3(0.0, -3.0, 0.0)
+    _set_parachute_visible(false)
+
+
+func deploy_parachute() -> bool:
+    if not drop_active or parachute_deployed or global_position.y < 5.0:
+        return false
+    parachute_deployed = true
+    _build_parachute_visual()
+    _set_parachute_visible(true)
+    return true
+
+
+func _process_drop(delta: float) -> void:
+    var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+    var move := Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0.0, input_dir.y)
+    var glide_speed := 11.0 if parachute_deployed else 8.0
+    var target := Vector2(move.x, move.z) * glide_speed
+    var horizontal := Vector2(velocity.x, velocity.z).move_toward(target, 7.0 * delta)
+    velocity.x = horizontal.x
+    velocity.z = horizontal.y
+
+    if parachute_deployed:
+        velocity.y = move_toward(velocity.y, -5.2, 10.0 * delta)
+    else:
+        velocity.y = maxf(velocity.y - gravity * delta, -34.0)
+
+    if horizontal.length() > 0.2:
+        var face := atan2(-horizontal.x, -horizontal.y)
+        model.rotation.y = lerp_angle(model.rotation.y, face, minf(1.0, 8.0 * delta))
+    move_and_slide()
+
+    if is_on_floor():
+        drop_active = false
+        parachute_deployed = false
+        velocity = Vector3.ZERO
+        _set_parachute_visible(false)
+    elif global_position.y < -20.0:
+        drop_active = false
+        parachute_deployed = false
+        global_position = spawn_point
+        velocity = Vector3.ZERO
+        _set_parachute_visible(false)
+
+
+func _build_parachute_visual() -> void:
+    if parachute_visual != null:
+        return
+    parachute_visual = Node3D.new()
+    parachute_visual.name = "ParachuteVisual"
+    add_child(parachute_visual)
+
+    var canopy := MeshInstance3D.new()
+    var canopy_mesh := SphereMesh.new()
+    canopy_mesh.radius = 1.7
+    canopy_mesh.height = 1.35
+    canopy.mesh = canopy_mesh
+    canopy.position = Vector3(0.0, 5.0, 0.0)
+    canopy.scale = Vector3(1.45, 0.62, 1.05)
+    var canopy_material := StandardMaterial3D.new()
+    canopy_material.albedo_color = Color(0.78, 0.08, 0.16)
+    canopy_material.roughness = 0.72
+    canopy_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    canopy.material_override = canopy_material
+    parachute_visual.add_child(canopy)
+
+    var ropes := ImmediateMesh.new()
+    var rope_material := StandardMaterial3D.new()
+    rope_material.albedo_color = Color(0.9, 0.86, 0.74)
+    rope_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    ropes.surface_begin(Mesh.PRIMITIVE_LINES, rope_material)
+    for side in [-1.0, 1.0]:
+        for fore in [-1.0, 1.0]:
+            ropes.surface_add_vertex(Vector3(side * 2.0, 4.5, fore * 0.9))
+            ropes.surface_add_vertex(Vector3(side * 0.28, 1.5, fore * 0.2))
+    ropes.surface_end()
+    var rope_instance := MeshInstance3D.new()
+    rope_instance.mesh = ropes
+    parachute_visual.add_child(rope_instance)
+
+
+func _set_parachute_visible(value: bool) -> void:
+    if parachute_visual != null:
+        parachute_visual.visible = value
