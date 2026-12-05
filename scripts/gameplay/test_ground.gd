@@ -294,7 +294,7 @@ func _build_trees() -> void:
         attempts += 1
         var x := rng.randf_range(-95, 95)
         var z := rng.randf_range(-95, 95)
-        if absf(z) < 7.0 or absf(z + 26.0) < 7.0:
+        if absf(z) < 7.0 or absf(z + 26.0) < 7.0 or absf(z + 80.0) < 6.0:
             continue
         if Vector2(x, z - 12.0).length() < 14.0:
             continue
