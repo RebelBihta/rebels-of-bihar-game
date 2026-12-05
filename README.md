@@ -23,6 +23,8 @@
 | Pistol sidearm | 3 | SWAP cycles loadout |
 | Loadout panel | Tab | WEAPON LOADOUT button |
 | Enter / exit vehicle | E | ENTER / EXIT VEHICLE button |
+| Start drop test | F | START DROP button |
+| Deploy parachute | G | DEPLOY CHUTE button |
 | Drive | Hold W; S brakes/reverses; A/D steer | Push stick up/down/left/right |
 | Pause | Esc | MENU |
 
@@ -41,7 +43,7 @@ Settings can force touch controls on PC for layout testing.
 
 ## Not implemented yet
 - Full inventory/backpack and expanded loot tables.
-- AI bots, parachute/drop phase, multiple vehicle types and vehicle damage.
+- AI bots, plane-based drop sequence, parachute animations/physics polish, multiple vehicle types and vehicle damage.
 - Final production-quality Bihar map, final character/weapon models, animations and audio.
 - Ranked matchmaking, seasons, leaderboards or online multiplayer/backend.
 
