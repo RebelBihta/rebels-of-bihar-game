@@ -1,6 +1,10 @@
 name: Unpack ZIP
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "REBELS_OF_BIHAR_phase1_web.zip"
+      - ".github/workflows/unpack.yml"
 permissions:
   contents: write
 jobs:
@@ -23,5 +27,5 @@ jobs:
             echo "No unpacked source changes to commit."
           else
             git commit -m "Unpack Phase 1 Godot source files"
-            git push origin HEAD
+            git push origin HEAD:main
           fi
