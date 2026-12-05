@@ -571,6 +571,8 @@ func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("pause"):
         _set_paused(not get_tree().paused)
     if event.is_action_pressed("inventory"):
+        if event is InputEventKey and (event as InputEventKey).echo:
+            return
         _toggle_loadout()
     if event.is_action_pressed("interact"):
         if event is InputEventKey and (event as InputEventKey).echo:
