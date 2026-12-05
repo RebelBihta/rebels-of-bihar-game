@@ -27,6 +27,8 @@ var drive_button: Button
 var loadout_button: Button
 var loadout_panel: PanelContainer
 var loadout_label: Label
+var drop_button: Button
+var parachute_button: Button
 var pause_layer: CanvasLayer
 var occupied: Array[Rect2] = []
 var rng := RandomNumberGenerator.new()
@@ -425,6 +427,28 @@ func _spawn_player() -> void:
 
 
 
+
+func _start_drop_test() -> void:
+    if vehicle != null and vehicle.driver == player:
+        if hit_label != null:
+            hit_label.text = "EXIT VEHICLE BEFORE STARTING DROP"
+        return
+    player.start_drop()
+    drop_button.text = "RESET DROP"
+    parachute_button.visible = true
+    parachute_button.disabled = false
+    parachute_button.text = "DEPLOY CHUTE"
+    if hit_label != null:
+        hit_label.text = "FREEFALL  ·  DEPLOY BEFORE LANDING"
+
+
+func _deploy_parachute() -> void:
+    if player.deploy_parachute():
+        parachute_button.text = "CHUTE DEPLOYED"
+        parachute_button.disabled = true
+        if hit_label != null:
+            hit_label.text = "PARACHUTE OPEN  ·  STEER TO LAND"
+
 func _build_vehicle() -> void:
     vehicle = VehicleControllerScript.new()
     vehicle.name = "PracticeSUV"
@@ -527,6 +551,29 @@ func _build_hud() -> void:
     loadout_panel.add_child(loadout_box)
     hud.add_child(loadout_panel)
 
+    drop_button = Button.new()
+    drop_button.text = "START DROP"
+    drop_button.anchor_left = 1.0
+    drop_button.anchor_right = 1.0
+    drop_button.offset_left = -190.0
+    drop_button.offset_right = -16.0
+    drop_button.offset_top = 168.0
+    drop_button.offset_bottom = 210.0
+    drop_button.pressed.connect(_start_drop_test)
+    hud.add_child(drop_button)
+
+    parachute_button = Button.new()
+    parachute_button.text = "DEPLOY CHUTE"
+    parachute_button.anchor_left = 1.0
+    parachute_button.anchor_right = 1.0
+    parachute_button.offset_left = -190.0
+    parachute_button.offset_right = -16.0
+    parachute_button.offset_top = 218.0
+    parachute_button.offset_bottom = 260.0
+    parachute_button.visible = false
+    parachute_button.pressed.connect(_deploy_parachute)
+    hud.add_child(parachute_button)
+
     var weapon_system = player.weapon_system
     weapon_system.state_changed.connect(_on_weapon_state_changed)
     weapon_system.hit_confirmed.connect(_on_hit_confirmed)
@@ -614,6 +661,10 @@ func _unhandled_input(event: InputEvent) -> void:
         if event is InputEventKey and (event as InputEventKey).echo:
             return
         _toggle_loadout()
+    if event.is_action_pressed("start_drop"):
+        _start_drop_test()
+    if event.is_action_pressed("deploy_parachute"):
+        _deploy_parachute()
     if event.is_action_pressed("interact"):
         if event is InputEventKey and (event as InputEventKey).echo:
             return
@@ -621,12 +672,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
+    if not player.drop_active and drop_button != null and drop_button.text == "RESET DROP":
+        drop_button.text = "START DROP"
+        parachute_button.visible = false
+        parachute_button.disabled = false
     var speed := Vector2(player.velocity.x, player.velocity.z).length()
     if vehicle != null and vehicle.driver == player:
         speed = absf(vehicle.speed)
         if drive_button != null:
             drive_button.text = "EXIT VEHICLE  ·  %03d KM/H" % int(speed * 3.6)
-    var hint := "Left stick move · drag look · FIRE · RELOAD · SWAP" if GameSettings.uses_touch_controls() else "WASD move · Shift sprint · C crouch · Space jump · Mouse look · LMB fire · R reload · 1/2/3 weapons"
+    var hint := "Left stick move · drag look · FIRE · RELOAD · SWAP · DROP" if GameSettings.uses_touch_controls() else "WASD move · Shift sprint · Space jump · LMB fire · R reload · 1/2/3 weapons · F drop · G chute"
     info_label.text = "REBELS OF BIHAR - OFFLINE PRACTICE RANGE\nFPS %d | Speed %.1f m/s | Graphics: %s\n%s" % [
         Engine.get_frames_per_second(), speed, GameSettings.QUALITY_NAMES[GameSettings.graphics_quality], hint]
 
