@@ -6,7 +6,7 @@ Source has been unpacked into the repository. Main menu, settings, pause, third-
 ## Phase 2 — Offline combat prototype (code added; validation pending)
 | Item | State |
 |---|---|
-| Two main weapon slots enforced in weapon controller | implemented in source |
+| Two main weapon slots enforced in weapon controller | implemented in source |\n| Loadout panel for two main slots + pistol | implemented in source |
 | Separate pistol sidearm | implemented in source |
 | Carbine / shotgun / pistol ammo and reload | implemented in source |
 | Hitscan raycast, spread, recoil and hit feedback | implemented in source |
