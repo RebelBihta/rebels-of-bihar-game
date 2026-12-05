@@ -29,7 +29,7 @@ var cam_rig: Node3D
 var pitch_pivot: Node3D
 var spring_arm: SpringArm3D
 var camera: Camera3D
-var weapon_system: Node
+var weapon_system
 var legs: Array[Node3D] = []
 var arms: Array[Node3D] = []
 
