@@ -22,7 +22,9 @@
 | Main weapon slot 2 | 2 | SWAP cycles loadout |
 | Pistol sidearm | 3 | SWAP cycles loadout |
 | Loadout panel | Tab | WEAPON LOADOUT button |
-| Enter / exit vehicle | E | ENTER / EXIT VEHICLE button |\n| Start drop test | F | START DROP button |\n| Deploy parachute | G | DEPLOY CHUTE button |
+| Enter / exit vehicle | E | ENTER / EXIT VEHICLE button |
+| Start drop test | F | START DROP button |
+| Deploy parachute | G | DEPLOY CHUTE button |
 | Drive | Hold W; S brakes/reverses; A/D steer | Push stick up/down/left/right |
 | Pause | Esc | MENU |
 
