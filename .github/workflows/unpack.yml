@@ -5,6 +5,10 @@ on:
     paths:
       - "REBELS_OF_BIHAR_phase1_web.zip"
       - ".github/workflows/unpack.yml"
+      - "scripts/**"
+      - "scenes/**"
+      - "project.godot"
+      - "export_presets.cfg"
 permissions:
   contents: write
 jobs:
@@ -15,12 +19,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unpack
         run: |
-          unzip -q *.zip
-          rm *.zip
-          cp -r REBELS_OF_BIHAR/. .
-          rm -rf REBELS_OF_BIHAR
-          # The workflow token cannot create workflow files; install those separately.
-          rm -f .github/workflows/build-*.yml
+          if compgen -G "*.zip" > /dev/null; then
+            unzip -q *.zip
+            rm *.zip
+            cp -r REBELS_OF_BIHAR/. .
+            rm -rf REBELS_OF_BIHAR
+            # The workflow token cannot create workflow files; install those separately.
+            rm -f .github/workflows/build-*.yml
+          else
+            echo "No source archive present; validating the current Godot tree."
+          fi
+      - name: Install Godot 4.3
+        run: |
+          curl -fsSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo install /tmp/godot/Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+      - name: Headless editor import and script parse
+        run: godot --headless --editor --path . --quit
+      - name: Headless main-scene smoke test
+        run: godot --headless --path . --quit-after 3
       - name: Commit
         run: |
           git config user.name "github-actions"
