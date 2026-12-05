@@ -545,6 +545,10 @@ func _apply_mouse_mode() -> void:
 func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("pause"):
         _set_paused(not get_tree().paused)
+    if event.is_action_pressed("interact"):
+        if event is InputEventKey and (event as InputEventKey).echo:
+            return
+        _toggle_vehicle()
 
 
 func _process(_delta: float) -> void:
@@ -578,9 +582,3 @@ func _on_zone_status_changed(text: String) -> void:
     if zone_label != null:
         zone_label.text = text
 
-
-func _unhandled_input(event: InputEvent) -> void:
-    if event.is_action_pressed("interact"):
-        if event is InputEventKey and (event as InputEventKey).echo:
-            return
-        _toggle_vehicle()
