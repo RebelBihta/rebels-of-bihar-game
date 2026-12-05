@@ -1,7 +1,7 @@
-# REBELS OF BIHAR - BATTLE ROYAL (Phase 1 foundation)
+# REBELS OF BIHAR - BATTLE ROYAL (Phase 2 combat prototype)
 
 Original third-person battle royale project built with **Godot 4** (GDScript), budget Rs 0.
-This is **Phase 1 only**: a playable foundation, not the full game.
+This is an early offline prototype: movement and a first combat test range are implemented; the complete battle royale is not finished.
 
 ## Run it
 1. Download Godot 4.3+ (Standard) from https://godotengine.org/download (free, no installer).
@@ -16,7 +16,7 @@ This is **Phase 1 only**: a playable foundation, not the full game.
 | Jump | Space | JUMP button |
 | Sprint | Shift (hold) | SPRINT button (toggle) |
 | Crouch | C or Ctrl (hold) | CROUCH button (toggle) |
-| Pause | Esc | MENU button |
+| Pause | Esc | MENU button |\n| Fire | Left mouse button (hold for carbine) | FIRE button |\n| Reload | R | RELOAD button |\n| Main weapon slots | 1 / 2 | SWAP button cycles slots |\n| Pistol sidearm | 3 | SWAP button cycles slots |
 
 Tip: Settings > "Force touch controls" shows the phone UI on PC for testing.
 
