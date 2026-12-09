@@ -144,6 +144,20 @@ func _current_spec() -> Dictionary:
     return WEAPONS[current_weapon_id()]
 
 
+func get_reticle_gap() -> float:
+    var movement_speed := 0.0
+    var airborne := false
+    if player != null:
+        var velocity_value: Vector3 = player.velocity
+        movement_speed = Vector2(velocity_value.x, velocity_value.z).length()
+        airborne = not player.is_on_floor()
+    var movement_spread := clampf(movement_speed * 1.15, 0.0, 13.0)
+    var air_spread := 7.0 if airborne else 0.0
+    var stance_spread := -2.0 if player != null and player.crouching else 0.0
+    var weapon_spread := float(_current_spec().get("spread", 0.006)) * 180.0
+    return clampf(6.0 + movement_spread + air_spread + stance_spread + weapon_spread + visual_recoil * 13.0, 5.0, 34.0)
+
+
 func get_hud_text() -> String:
     var id := current_weapon_id()
     var spec: Dictionary = _current_spec()
