@@ -476,6 +476,9 @@ func _detail_sphere(parent: Node3D, pos: Vector3, scale: Vector3, color: Color) 
 func _build_environment_details() -> void:
     _build_road_details()
     _build_building_details()
+    _build_industrial_props()
+    _build_tech_base_details()
+    _build_canal_surface_details()
     _build_scattered_rocks()
     _build_grass_tufts()
 
@@ -515,6 +518,61 @@ func _build_building_details() -> void:
             for edge in [-1.0, 1.0]:
                 _detail_box(self, Vector3(float(x) + edge * 2.92, 1.3, float(z) - 1.22), Vector3(0.12, 2.5, 0.08), Color(0.78, 0.78, 0.72))
             _detail_box(self, Vector3(float(x), 0.16, float(z) - 1.28), Vector3(5.6, 0.12, 0.12), Color(0.12, 0.12, 0.13))
+
+
+func _detail_cylinder(parent: Node3D, pos: Vector3, radius: float, height: float, color: Color, metallic: float = 0.0) -> void:
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius * 0.92
+    mesh.bottom_radius = radius
+    mesh.height = height
+    var part := MeshInstance3D.new()
+    part.mesh = mesh
+    var material := _mat(color)
+    material.metallic = metallic
+    material.roughness = 0.62
+    part.material_override = material
+    part.position = pos
+    parent.add_child(part)
+
+
+func _build_industrial_props() -> void:
+    var barrel_colors := [Color(0.30, 0.34, 0.31), Color(0.42, 0.25, 0.13), Color(0.22, 0.27, 0.31)]
+    var index := 0
+    for p in [Vector2(68, -48), Vector2(72, -48), Vector2(68, -60), Vector2(76, -60)]:
+        var color: Color = barrel_colors[index % barrel_colors.size()]
+        _detail_cylinder(self, Vector3(p.x, 0.62, p.y), 0.42, 1.18, color, 0.28)
+        _detail_box(self, Vector3(p.x, 0.98, p.y), Vector3(0.82, 0.045, 0.82), Color(0.52, 0.54, 0.50))
+        index += 1
+    # Low wooden pallets and caution blocks add scale around the container stacks.
+    for p in [Vector2(34, -70), Vector2(44, -70), Vector2(64, -70)]:
+        _detail_box(self, Vector3(p.x, 0.12, p.y), Vector3(2.2, 0.22, 1.5), Color(0.34, 0.23, 0.13))
+        for slat in 3:
+            _detail_box(self, Vector3(p.x - 0.72 + slat * 0.72, 0.27, p.y), Vector3(0.12, 0.10, 1.35), Color(0.48, 0.34, 0.20))
+
+
+func _build_tech_base_details() -> void:
+    # Antenna mast, cross arms and beacon on the raised fictional technology platform.
+    _detail_box(self, Vector3(67.0, 3.0, 36.0), Vector3(1.1, 0.22, 1.1), Color(0.09, 0.11, 0.14))
+    _detail_cylinder(self, Vector3(67.0, 5.55, 36.0), 0.075, 5.0, Color(0.30, 0.34, 0.39), 0.72)
+    _detail_box(self, Vector3(67.0, 5.5, 36.0), Vector3(2.2, 0.07, 0.07), Color(0.38, 0.42, 0.46))
+    _detail_box(self, Vector3(67.0, 6.3, 36.0), Vector3(1.5, 0.06, 0.06), Color(0.38, 0.42, 0.46))
+    _detail_cylinder(self, Vector3(67.0, 8.15, 36.0), 0.16, 0.22, Color(0.92, 0.12, 0.12))
+    _detail_box(self, Vector3(60.0, 3.65, 45.72), Vector3(2.8, 1.3, 0.12), Color(0.055, 0.075, 0.09))
+    _detail_box(self, Vector3(60.0, 4.0, 45.63), Vector3(1.5, 0.055, 0.035), Color(0.12, 0.68, 0.78), true)
+    for px in [57.8, 62.2]:
+        _detail_box(self, Vector3(px, 3.55, 45.62), Vector3(0.10, 0.5, 0.05), Color(0.28, 0.32, 0.36))
+    # Small external power conduits on the platform edge.
+    for px in [52.0, 68.0]:
+        _detail_box(self, Vector3(px, 3.12, 36.0), Vector3(0.22, 0.34, 4.0), Color(0.11, 0.13, 0.16))
+
+
+func _build_canal_surface_details() -> void:
+    # Subtle, non-colliding surface glints break up the flat canal color.
+    for x in range(-90, 100, 20):
+        _detail_box(self, Vector3(float(x), 0.035, -80.0), Vector3(7.5, 0.012, 0.045), Color(0.24, 0.48, 0.58))
+    for z in [-87.0, -73.0]:
+        for x in range(-88, 100, 12):
+            _detail_box(self, Vector3(float(x), 0.52, z), Vector3(0.10, 0.38, 0.10), Color(0.26, 0.29, 0.31))
 
 
 func _build_scattered_rocks() -> void:
