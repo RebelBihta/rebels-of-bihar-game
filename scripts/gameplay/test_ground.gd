@@ -11,6 +11,7 @@ const TrainingTargetScript := preload("res://scripts/combat/training_target.gd")
 const LootPickupScript := preload("res://scripts/inventory/loot_pickup.gd")
 const SafeZoneScript := preload("res://scripts/battle_royale/safe_zone.gd")
 const VehicleControllerScript := preload("res://scripts/vehicles/vehicle_controller.gd")
+const CombatReticleScript := preload("res://scripts/ui/combat_reticle.gd")
 const MENU_SCENE := "res://scenes/boot/main_menu.tscn"
 const SPAWN := Vector3(0.0, 1.0, 12.0)
 
@@ -727,12 +728,10 @@ func _build_hud() -> void:
     player.combat_stats.eliminated.connect(_on_player_eliminated)
     _on_stats_changed(player.combat_stats.health, player.combat_stats.armor)
 
-    var reticle_container := CenterContainer.new()
-    reticle_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    reticle_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var reticle := UIStyle.make_label("+", 26, Color(1.0, 0.22, 0.3))
-    reticle_container.add_child(reticle)
-    hud.add_child(reticle_container)
+    var reticle := CombatReticleScript.new()
+    reticle.name = "CombatReticle"
+    reticle.setup(player.weapon_system)
+    hud.add_child(reticle)
 
     drive_button = Button.new()
     drive_button.text = "ENTER VEHICLE"
