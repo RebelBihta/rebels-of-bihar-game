@@ -1,5 +1,5 @@
 extends Area3D
-## Simple collectible for offline test range: health, armor or carbine reserve ammo.
+## Collectible for the offline range: consumables are stored; ammo is added to reserve.
 
 signal pickup_collected(label_text: String)
 
@@ -87,13 +87,13 @@ func _on_body_entered(body: Node3D) -> void:
     var collected := false
     match pickup_type:
         PickupType.HEALTH:
-            var stats = body.get("combat_stats")
-            if stats != null:
-                collected = bool(stats.call("heal", float(amount)))
+            var inventory = body.get("inventory")
+            if inventory != null:
+                collected = bool(inventory.call("add_item", "med_kit", float(amount)))
         PickupType.ARMOR:
-            var stats = body.get("combat_stats")
-            if stats != null:
-                collected = bool(stats.call("add_armor", float(amount)))
+            var inventory = body.get("inventory")
+            if inventory != null:
+                collected = bool(inventory.call("add_item", "armor_plate", float(amount)))
         PickupType.AMMO:
             var weapons = body.get("weapon_system")
             if weapons != null:
