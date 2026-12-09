@@ -158,8 +158,14 @@ func _label(text: String, pos: Vector3) -> void:
 # ---------------------------------------------------------------- world
 
 func _build_world() -> void:
-    # Ground (200 x 200 m) + invisible boundary walls
-    _box(Vector3(0, -0.5, 0), Vector3(200, 1, 200), Color(0.36, 0.45, 0.22))
+    # Ground (200 x 200 m) + invisible boundary walls.
+    # World-space procedural shader adds layered grass/soil variation without texture downloads.
+    var ground := _box(Vector3(0, -0.5, 0), Vector3(200, 1, 200), Color(0.36, 0.45, 0.22))
+    var ground_shader := load("res://shaders/bihta_ground.gdshader") as Shader
+    if ground_shader != null:
+        var ground_material := ShaderMaterial.new()
+        ground_material.shader = ground_shader
+        ground.get_child(1).material_override = ground_material
     var invisible := Color(0, 0, 0)
     for s in [-1, 1]:
         var wall_x := _box(Vector3(100.5 * s, 5, 0), Vector3(1, 10, 201), invisible)
