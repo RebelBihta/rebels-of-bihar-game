@@ -74,3 +74,10 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 - Smoke tests now check that both shaders and the weapon VFX resources load.
 - Graphics are an original REBEL visual direction inspired by the realism target of modern mobile battle royale games. No BGMI assets, maps, UI or branding are copied.
 - The current GL Compatibility renderer remains the Android-oriented baseline. Low/Medium/High quality scales visual density and shadow/AA settings.
+
+
+## Graphics expansion (Phase 2.4)
+- Procedural world-space terrain and worn-asphalt shaders; no downloaded textures required.
+- Original weapon rail, optic, magazine, foregrip, muzzle brake and lightweight muzzle flash.
+- Tech-base antenna mast, cross arms, beacon and control panel; industrial barrels and pallets; canal surface glints and guard details.
+- Smoke tests verify shader resources and weapon VFX setup; GitHub Actions run 77 passed.
