@@ -96,4 +96,4 @@
 - Added visible recoil kick and smooth recovery on shots.
 - Reload now animates the magazine down and back during the reload window; ammunition transfer rules and reload timing remain unchanged.
 - Expanded smoke tests to check the animated magazine and weapon-motion update method.
-- Godot 4.3 CI result is pending for this latest pass; Android touch/performance QA remains pending.
+- Godot 4.3 GitHub Actions run 85 passed editor parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests, including the new weapon animation assertions. Android touch/performance QA remains pending.
