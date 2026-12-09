@@ -71,5 +71,5 @@
 - Added a procedural worn-asphalt shader to NH-83 while preserving road markings.
 - Added weapon rail, optic/glass, magazine, foregrip, muzzle brake and a short-lived muzzle-flash visual.
 - Extended Phase 2 smoke tests to check terrain/asphalt shader resources and weapon VFX setup.
-- Godot 4.3 CI run 76 passed for the muzzle-flash and preceding graphics source. A new CI run is pending for the additional shader-resource smoke assertions.
+- Godot 4.3 headless editor parsing, main-menu startup, combat-scene startup and Phase 2 smoke tests passed in GitHub Actions run 77, including both procedural shaders and weapon VFX resource assertions.
 - Android rendering/performance QA remains pending; these procedural materials are a foundation, not final photogrammetry/PBR art.
