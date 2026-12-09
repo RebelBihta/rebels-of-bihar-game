@@ -39,6 +39,8 @@ var parachute_deployed: bool = false
 var parachute_visual: Node3D
 var legs: Array[Node3D] = []
 var arms: Array[Node3D] = []
+var torso_visual: MeshInstance3D
+var helmet_visual: MeshInstance3D
 
 
 func _ready() -> void:
@@ -132,12 +134,12 @@ func _build_model() -> void:
         legs.append(hip)
 
     # Torso, belt, chest neon strip
-    _part(model, _box(Vector3(0.52, 0.62, 0.3)), Vector3(0, 1.2, 0), armor)
+    torso_visual = _part(model, _box(Vector3(0.52, 0.62, 0.3)), Vector3(0, 1.2, 0), armor)
     _part(model, _box(Vector3(0.54, 0.08, 0.32)), Vector3(0, 0.9, 0), dark)
     _part(model, _box(Vector3(0.34, 0.04, 0.02)), Vector3(0, 1.32, -0.16), neon, true)
 
     # Helmet and visor (front of the character is -Z)
-    _part(model, _sphere(0.19), Vector3(0, 1.62, 0), armor)
+    helmet_visual = _part(model, _sphere(0.19), Vector3(0, 1.62, 0), armor)
     _part(model, _box(Vector3(0.26, 0.07, 0.06)), Vector3(0, 1.6, -0.18), neon, true)
 
     # Backpack
@@ -276,6 +278,20 @@ func _process(delta: float) -> void:
     legs[1].rotation.x = -swing
     arms[0].rotation.x = -swing
     arms[1].rotation.x = swing
+
+    # Subtle idle breathing and helmet movement; keeps the procedural soldier alive
+    # without adding skeleton/animation overhead on mobile.
+    var idle_weight: float = 1.0 - amp if is_on_floor() else 0.25
+    if torso_visual != null:
+        torso_visual.scale.y = 1.0 + sin(anim_time * 2.1) * 0.012 * idle_weight
+    if helmet_visual != null:
+        helmet_visual.position.y = 1.62 + sin(anim_time * 2.1 + 0.35) * 0.009 * idle_weight
+    if speed < 0.2:
+        arms[0].rotation.z = sin(anim_time * 1.05) * 0.012
+        arms[1].rotation.z = -sin(anim_time * 1.05) * 0.012
+    else:
+        arms[0].rotation.z = 0.0
+        arms[1].rotation.z = 0.0
 
     var target_scale := CROUCH_HEIGHT / STAND_HEIGHT if crouching else 1.0
     model.scale.y = lerpf(model.scale.y, target_scale, minf(1.0, 12.0 * delta))
