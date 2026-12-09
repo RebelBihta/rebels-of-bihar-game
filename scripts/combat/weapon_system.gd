@@ -108,7 +108,7 @@ func _update_weapon_motion(delta: float) -> void:
     visual_time += delta
     visual_recoil = move_toward(visual_recoil, 0.0, delta * 4.8)
     var movement_speed := 0.0
-    if player != null and "velocity" in player:
+    if player != null:
         var velocity_value: Vector3 = player.velocity
         movement_speed = Vector2(velocity_value.x, velocity_value.z).length()
     var bob_amount := clampf(movement_speed / 8.0, 0.0, 1.0)
