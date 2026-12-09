@@ -88,3 +88,8 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 - Hitscan impacts now show a brief world-space spark/light effect.
 - Vehicle wheel hubs rotate together with their tyres.
 - Godot 4.3 CI run 82 passed the expanded Phase 2 smoke tests for these visual updates.
+
+
+## Weapon handling presentation
+- The first-person/over-shoulder weapon model now has movement-linked sway, visible recoil recovery and a procedural reload magazine movement.
+- Weapon damage, fire rates, reload durations, ammo counts and the 2-main-plus-pistol loadout are unchanged.
