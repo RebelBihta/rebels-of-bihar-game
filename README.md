@@ -36,6 +36,7 @@ Settings can force touch controls on PC for layout testing.
 - Bihta-inspired training map with NH-83 road, railway station, village, Bihta Market, canal bridge, industrial yard and test obstacles; current geometry is still procedural blockout, enhanced with multi-cluster trees, roadside markers, storefront/window detail, container trim, rocks and grass tufts.
 - Exactly two main weapon slots (R-12 Carbine and Breach-8 Shotgun) plus one separate P-9 pistol sidearm.
 - Magazine and reserve ammo, reload timing, hitscan firing, shotgun spread, recoil and weapon switching.
+- Responsive four-prong combat reticle that widens with movement/recoil and briefly flashes on confirmed target hits.
 - Weapon loadout panel showing the two main slots and pistol.
 - Three stationary practice targets. These are not AI bots or online opponents.
 - Player health and armor stats, a 12-slot local backpack for stored Med Kits and Armor Plates, and direct reserve-ammo pickups. Consumables are used from the backpack rather than auto-applied.
@@ -102,3 +103,8 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 
 ## Responsive camera
 - Third-person camera FOV transitions smoothly for sprinting, crouching and parachute-drop movement.
+
+
+## Combat HUD update
+- Replaced the static crosshair with a responsive four-prong reticle: it opens with movement, airborne movement, weapon spread and recoil, and tightens slightly while crouched.
+- Confirmed practice-target hits briefly trigger a brighter hit marker. The feature is visual feedback only; weapon balance and damage remain unchanged.
