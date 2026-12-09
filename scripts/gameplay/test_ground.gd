@@ -73,20 +73,35 @@ func _build_environment() -> void:
     env.background_mode = Environment.BG_SKY
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+    env.ambient_light_energy = [0.65, 0.85, 1.0][q]
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    # Compatibility-renderer friendly atmosphere; avoid Forward+-only effects.
+    env.adjustment_enabled = true
+    env.adjustment_brightness = [0.96, 1.0, 1.02][q]
+    env.adjustment_contrast = [1.04, 1.08, 1.1][q]
+    env.adjustment_saturation = [0.92, 1.0, 1.05][q]
+    env.glow_enabled = q >= 1
+    env.glow_intensity = 0.35 if q == 1 else 0.55
+    env.glow_strength = 0.65
+    env.glow_bloom = 0.08
     if q >= 1:
         env.fog_enabled = true
-        env.fog_light_color = Color(0.75, 0.8, 0.85)
-        env.fog_density = 0.0025
+        env.fog_light_color = Color(0.68, 0.76, 0.84)
+        env.fog_density = 0.0018 if q == 1 else 0.0022
     var we := WorldEnvironment.new()
     we.environment = env
     add_child(we)
 
     var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-50.0, -30.0, 0.0)
-    sun.light_energy = 1.2
+    sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
+    sun.light_color = Color(1.0, 0.96, 0.88)
+    sun.light_energy = [1.0, 1.2, 1.35][q]
     sun.shadow_enabled = q > 0
-    sun.directional_shadow_max_distance = 70.0 if q == 1 else 110.0
+    sun.directional_shadow_max_distance = [45.0, 85.0, 120.0][q]
+    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 else DirectionalLight3D.SHADOW_ORTHOGONAL
+    sun.shadow_bias = 0.06
+    sun.shadow_normal_bias = 1.5
+    sun.angular_distance = 0.35
     add_child(sun)
 
 
