@@ -27,6 +27,11 @@ var drive_button: Button
 var loadout_button: Button
 var loadout_panel: PanelContainer
 var loadout_label: Label
+var backpack_button: Button
+var backpack_panel: PanelContainer
+var backpack_label: Label
+var medkit_button: Button
+var armor_button: Button
 var drop_button: Button
 var parachute_button: Button
 var pause_layer: CanvasLayer
@@ -553,6 +558,39 @@ func _build_hud() -> void:
     loadout_panel.add_child(loadout_box)
     hud.add_child(loadout_panel)
 
+    backpack_button = Button.new()
+    backpack_button.text = "BACKPACK  [B]"
+    backpack_button.anchor_left = 1.0
+    backpack_button.anchor_right = 1.0
+    backpack_button.offset_left = -190.0
+    backpack_button.offset_right = -16.0
+    backpack_button.offset_top = 268.0
+    backpack_button.offset_bottom = 310.0
+    backpack_button.pressed.connect(_toggle_backpack)
+    hud.add_child(backpack_button)
+
+    backpack_panel = PanelContainer.new()
+    backpack_panel.position = Vector2(16, 176)
+    backpack_panel.custom_minimum_size = Vector2(320, 250)
+    backpack_panel.visible = false
+    var backpack_box := VBoxContainer.new()
+    backpack_box.add_theme_constant_override("separation", 8)
+    backpack_box.add_child(UIStyle.make_label("FIELD BACKPACK", 16, UIStyle.RED))
+    backpack_label = UIStyle.make_label("", 12, Color(0.9, 0.92, 0.96))
+    backpack_box.add_child(backpack_label)
+    medkit_button = Button.new()
+    medkit_button.text = "USE MED KIT"
+    medkit_button.pressed.connect(func() -> void: _use_backpack_item("med_kit"))
+    backpack_box.add_child(medkit_button)
+    armor_button = Button.new()
+    armor_button.text = "USE ARMOR PLATE"
+    armor_button.pressed.connect(func() -> void: _use_backpack_item("armor_plate"))
+    backpack_box.add_child(armor_button)
+    backpack_panel.add_child(backpack_box)
+    hud.add_child(backpack_panel)
+    player.inventory.inventory_changed.connect(_refresh_backpack)
+    _refresh_backpack()
+
     drop_button = Button.new()
     drop_button.text = "START DROP"
     drop_button.anchor_left = 1.0
@@ -687,6 +725,10 @@ func _unhandled_input(event: InputEvent) -> void:
         if event is InputEventKey and (event as InputEventKey).echo:
             return
         _toggle_loadout()
+    if event.is_action_pressed("backpack"):
+        if event is InputEventKey and (event as InputEventKey).echo:
+            return
+        _toggle_backpack()
     if event.is_action_pressed("start_drop"):
         _start_drop_test()
     if event.is_action_pressed("deploy_parachute"):
@@ -722,8 +764,35 @@ func _on_weapon_state_changed(text: String) -> void:
 func _toggle_loadout() -> void:
     if loadout_panel != null:
         loadout_panel.visible = not loadout_panel.visible
-        if loadout_panel.visible and player != null:
-            loadout_label.text = player.weapon_system.get_loadout_text()
+        if loadout_panel.visible:
+            backpack_panel.visible = false
+            if player != null:
+                loadout_label.text = player.weapon_system.get_loadout_text()
+
+
+func _toggle_backpack() -> void:
+    if backpack_panel != null:
+        backpack_panel.visible = not backpack_panel.visible
+        if backpack_panel.visible:
+            loadout_panel.visible = false
+            _refresh_backpack()
+
+
+func _refresh_backpack(_unused = null) -> void:
+    if backpack_label == null or player == null or player.inventory == null:
+        return
+    backpack_label.text = player.inventory.get_summary()
+    medkit_button.disabled = player.inventory.get_item_count("med_kit") <= 0 or player.combat_stats.health >= 100.0
+    armor_button.disabled = player.inventory.get_item_count("armor_plate") <= 0 or player.combat_stats.armor >= 100.0
+
+
+func _use_backpack_item(item_id: String) -> void:
+    if player != null and player.inventory.use_item(item_id):
+        if hit_label != null:
+            hit_label.text = "USED  ·  " + ("MED KIT" if item_id == "med_kit" else "ARMOR PLATE")
+    elif hit_label != null:
+        hit_label.text = "ITEM CANNOT BE USED RIGHT NOW"
+    _refresh_backpack()
 
 
 func _on_hit_confirmed(target_name: String) -> void:
@@ -734,6 +803,7 @@ func _on_hit_confirmed(target_name: String) -> void:
 func _on_stats_changed(health: float, armor: float) -> void:
     if stats_label != null:
         stats_label.text = "HP %03d  ·  ARMOR %03d" % [int(round(health)), int(round(armor))]
+    _refresh_backpack()
 
 
 func _on_pickup_collected(label_text: String) -> void:
