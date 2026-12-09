@@ -13,6 +13,9 @@ var speed: float = 0.0
 var gravity: float = 9.8
 var vehicle_camera: Camera3D
 var wheels: Array[MeshInstance3D] = []
+var front_wheel_mounts: Array[Node3D] = []
+var vehicle_visual: Node3D
+var visual_time: float = 0.0
 
 
 func _ready() -> void:
@@ -55,6 +58,7 @@ func _mesh_box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> Mes
 func _build_vehicle_model() -> void:
     var body := Node3D.new()
     body.name = "VehicleVisual"
+    vehicle_visual = body
     add_child(body)
     _mesh_box(body, Vector3(2.0, 0.55, 4.2), Vector3(0, 0.72, 0), Color(0.08, 0.12, 0.17))
     _mesh_box(body, Vector3(1.62, 0.72, 2.0), Vector3(0, 1.28, -0.25), Color(0.06, 0.16, 0.23))
@@ -92,9 +96,14 @@ func _build_vehicle_model() -> void:
             wheel_mesh.height = 0.28
             wheel.mesh = wheel_mesh
             wheel.rotation.z = PI * 0.5
-            wheel.position = Vector3(side * 1.05, 0.43, z)
+            var wheel_mount := Node3D.new()
+            wheel_mount.position = Vector3(side * 1.05, 0.43, z)
+            body.add_child(wheel_mount)
+            if z < 0.0:
+                front_wheel_mounts.append(wheel_mount)
+            wheel.position = Vector3.ZERO
             wheel.material_override = tire_material
-            body.add_child(wheel)
+            wheel_mount.add_child(wheel)
             wheels.append(wheel)
             var hub := MeshInstance3D.new()
             var hub_mesh := CylinderMesh.new()
@@ -103,9 +112,9 @@ func _build_vehicle_model() -> void:
             hub_mesh.height = 0.3
             hub.mesh = hub_mesh
             hub.rotation.z = PI * 0.5
-            hub.position = wheel.position
+            hub.position = Vector3.ZERO
             hub.material_override = hub_material
-            body.add_child(hub)
+            wheel_mount.add_child(hub)
             wheels.append(hub)
 
 
@@ -178,6 +187,8 @@ func _physics_process(delta: float) -> void:
 
     var steer_factor := clampf(absf(speed) / MAX_SPEED, 0.0, 1.0)
     rotation.y -= steer * STEER_RATE * steer_factor * delta * (1.0 if speed >= 0.0 else -1.0)
+    for mount in front_wheel_mounts:
+        mount.rotation.y = lerpf(mount.rotation.y, -steer * 0.38, minf(1.0, delta * 9.0))
     var forward := -global_transform.basis.z
     velocity.x = forward.x * speed
     velocity.z = forward.z * speed
@@ -188,3 +199,8 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
     for wheel in wheels:
         wheel.rotate_x(speed * delta * 0.09)
+    visual_time += delta
+    if vehicle_visual != null:
+        var lean_target := -steer * steer_factor * 0.045
+        vehicle_visual.rotation.z = lerpf(vehicle_visual.rotation.z, lean_target, minf(1.0, delta * 4.0))
+        vehicle_visual.position.y = sin(visual_time * 7.0) * 0.012 * steer_factor
