@@ -507,7 +507,7 @@ func _build_building_details() -> void:
 
 
 func _build_scattered_rocks() -> void:
-    var count := [18, 34, 48][GameSettings.graphics_quality]
+    var count: int = [18, 34, 48][GameSettings.graphics_quality]
     for i in count:
         var x := rng.randf_range(-92.0, 92.0)
         var z := rng.randf_range(-92.0, 92.0)
@@ -526,7 +526,7 @@ func _build_scattered_rocks() -> void:
 
 
 func _build_grass_tufts() -> void:
-    var clusters := [28, 52, 80][GameSettings.graphics_quality]
+    var clusters: int = [28, 52, 80][GameSettings.graphics_quality]
     var blade_mesh := BoxMesh.new()
     blade_mesh.size = Vector3(0.055, 0.42, 0.055)
     var grass_colors := [Color(0.22, 0.34, 0.12), Color(0.31, 0.42, 0.16), Color(0.44, 0.46, 0.19)]
