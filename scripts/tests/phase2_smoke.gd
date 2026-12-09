@@ -28,6 +28,11 @@ func _run_tests() -> void:
 
     var weapons = player.get("weapon_system")
     _check(weapons != null, "weapon controller is attached")
+    _check(weapons.get("weapon_visual") != null, "detailed weapon visual is attached")
+    _check(weapons.get("muzzle_flash") != null, "muzzle flash visual is attached")
+    _check(not bool(weapons.get("muzzle_flash").visible), "muzzle flash starts hidden")
+    _check(load("res://shaders/bihta_ground.gdshader") != null, "procedural terrain shader loads")
+    _check(load("res://shaders/nh83_asphalt.gdshader") != null, "procedural asphalt shader loads")
     _check(weapons.main_slots.size() == 2, "exactly two main slots exist")
     _check(weapons.current_weapon_id() == "carbine", "default carbine is equipped")
     weapons.select_slot(1)
