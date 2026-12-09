@@ -11,6 +11,7 @@ The target is an original, mobile-friendly, BGMI-inspired realistic battle-royal
 - Added multi-cluster tree crowns, quality-scaled grass/rocks, road and railway details, storefront/window trim, and industrial container seams.
 - Added tactical soldier silhouette details, a more detailed utility SUV, original weapon accessories and a lightweight muzzle flash.
 - Godot 4.3 CI run 77 passed editor parsing, main-menu startup, combat-scene startup and Phase 2 smoke tests, including shader and weapon VFX resource checks.
+- Later environment prop pass passed in CI run 78; combat spark, soldier idle motion and vehicle wheel updates passed in CI run 82.
 - This is a procedural graphics foundation, not a claim that placeholder geometry is production-quality art.
 
 ## Remaining art production
