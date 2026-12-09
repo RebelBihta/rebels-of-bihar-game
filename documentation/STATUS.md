@@ -118,4 +118,5 @@
 - Replaced the static center cross with a four-prong reticle that expands with movement speed, airborne state, weapon spread and visual recoil; crouching tightens it slightly.
 - Confirmed hits briefly show a brighter hit marker; no damage, weapon balance or hit detection rules were changed.
 - Added headless smoke assertions for the spread calculation and HUD reticle attachment.
+- Godot 4.3 GitHub Actions run 93 passed editor parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests, including responsive reticle assertions.
 - Android touch readability and device performance checks remain pending.
