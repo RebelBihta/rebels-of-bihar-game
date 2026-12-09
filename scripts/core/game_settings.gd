@@ -98,6 +98,7 @@ func _register_inputs() -> void:
     _key("weapon_next", KEY_Q)
     _key("interact", KEY_E)
     _key("inventory", KEY_TAB)
+    _key("backpack", KEY_B)
     _key("start_drop", KEY_F)
     _key("deploy_parachute", KEY_G)
     _mouse_button("fire", MOUSE_BUTTON_LEFT)
