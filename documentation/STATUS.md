@@ -80,4 +80,4 @@
 - Added a fictional tech-base antenna mast, cross arms, beacon, control panel and conduit details.
 - Added subtle canal surface glints and bridge-side post details.
 - These are procedural lightweight meshes; gameplay collision and the existing map landmarks are preserved.
-- Latest prop-dressing commit: `dabec65f7b64a6f39b956069728bc9816516c7b3`. Fresh CI and Android visual QA are pending for this newest pass.
+- Latest prop-dressing commit: `dabec65f7b64a6f39b956069728bc9816516c7b3`. Godot 4.3 GitHub Actions run 78 passed editor parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests for this pass. Android visual/performance QA remains pending.
