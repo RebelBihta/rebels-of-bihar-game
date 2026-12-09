@@ -16,7 +16,8 @@
 | Weapon loadout panel | Implemented in source |
 | Stationary practice targets | Implemented in source; not AI bots |
 | Health and armor stats | Implemented in source |
-| Med Kit / Armor Plate / ammo pickups | Implemented; consumables store in backpack, ammo adds to reserve |\n| 12-slot local backpack with stack counts and manual consumable use | Implemented in source; UX and Android touch QA pending |
+| Med Kit / Armor Plate / ammo pickups | Implemented; consumables store in backpack, ammo adds to reserve |
+| 12-slot local backpack with stack counts and manual consumable use | Implemented in source; UX and Android touch QA pending |
 | Shrinking safe zone and outside-zone damage | Implemented in source; timing/balance test pending |
 | One drivable vehicle with hold-to-accelerate and enter/exit | Implemented in source; physics/touch tuning pending |
 | Drag-and-drop inventory, item dropping, attachments and expanded loot tables | Not implemented |
@@ -61,5 +62,14 @@
 - Added facade windows, doors, roof trim, shop glazing/sign details and industrial container seams.
 - Added original tactical soldier gear silhouette details and a more detailed utility SUV exterior.
 - Existing gameplay logic, map landmarks and weapon-slot rules remain unchanged.
-- Godot 4.3 parsing initially caught two inferred-type errors in graphics detail counts; those variables were explicitly typed and a fresh CI run is pending.
+- Godot 4.3 headless parsing, main-menu startup, combat-scene startup and Phase 2 smoke tests passed in GitHub Actions run 76 (including the initial graphics assets).
 - This remains a procedural visual improvement, not final photorealistic assets. Blender production models, PBR textures, animation and real-device visual/performance QA remain required.
+
+
+## Phase 2.4 — Procedural materials and weapon presentation
+- Added a world-space procedural terrain shader blending natural grass, dry soil and fine surface variation without external texture downloads.
+- Added a procedural worn-asphalt shader to NH-83 while preserving road markings.
+- Added weapon rail, optic/glass, magazine, foregrip, muzzle brake and a short-lived muzzle-flash visual.
+- Extended Phase 2 smoke tests to check terrain/asphalt shader resources and weapon VFX setup.
+- Godot 4.3 CI run 76 passed for the muzzle-flash and preceding graphics source. A new CI run is pending for the additional shader-resource smoke assertions.
+- Android rendering/performance QA remains pending; these procedural materials are a foundation, not final photogrammetry/PBR art.
