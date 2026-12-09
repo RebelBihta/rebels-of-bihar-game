@@ -111,4 +111,4 @@
 - Camera field of view now eases wider while sprinting, narrows slightly while crouched, and uses a restrained drop-phase setting.
 - Camera transitions are smoothed; player movement, aiming sensitivity and combat rules are unchanged.
 - Smoke tests assert the player camera is attached.
-- CI validation for this combined camera/vehicle pass is running; Android visual and frame-rate checks remain pending.
+- Godot 4.3 GitHub Actions run 89 passed editor parsing, main-menu startup, combat-scene startup and Phase 2 smoke tests, including the camera and vehicle visual assertions. Android visual and frame-rate checks remain pending.
