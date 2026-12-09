@@ -15,6 +15,7 @@ const RADIUS := 0.35
 const CAM_DISTANCE := 3.4
 const WeaponSystemScript := preload("res://scripts/combat/weapon_system.gd")
 const CombatStatsScript := preload("res://scripts/combat/combat_stats.gd")
+const PlayerInventoryScript := preload("res://scripts/inventory/player_inventory.gd")
 
 var spawn_point := Vector3(0.0, 1.0, 10.0)
 var gravity: float = 9.8
@@ -32,6 +33,7 @@ var spring_arm: SpringArm3D
 var camera: Camera3D
 var weapon_system
 var combat_stats
+var inventory
 var drop_active: bool = false
 var parachute_deployed: bool = false
 var parachute_visual: Node3D
@@ -55,6 +57,10 @@ func _ready() -> void:
     combat_stats = CombatStatsScript.new()
     combat_stats.name = "CombatStats"
     add_child(combat_stats)
+    inventory = PlayerInventoryScript.new()
+    inventory.name = "PlayerInventory"
+    add_child(inventory)
+    inventory.setup(self)
     apply_look(Vector2.ZERO)
 
 
