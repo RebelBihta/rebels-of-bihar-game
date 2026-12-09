@@ -225,6 +225,60 @@ func _build_weapon_visual() -> void:
     stock.position.z = 0.38
     stock.material_override = _weapon_material(Color(0.09, 0.1, 0.12))
     weapon_visual.add_child(stock)
+
+    # Original weapon furniture: top rail, compact optic, foregrip and magazine.
+    var rail := MeshInstance3D.new()
+    var rail_mesh := BoxMesh.new()
+    rail_mesh.size = Vector3(0.075, 0.035, 0.46)
+    rail.mesh = rail_mesh
+    rail.position = Vector3(0.0, 0.092, -0.13)
+    rail.material_override = _weapon_material(Color(0.16, 0.18, 0.20), true)
+    weapon_visual.add_child(rail)
+
+    var optic := MeshInstance3D.new()
+    var optic_mesh := BoxMesh.new()
+    optic_mesh.size = Vector3(0.105, 0.12, 0.13)
+    optic.mesh = optic_mesh
+    optic.position = Vector3(0.0, 0.18, -0.12)
+    optic.material_override = _weapon_material(Color(0.045, 0.06, 0.065))
+    weapon_visual.add_child(optic)
+
+    var optic_glass := MeshInstance3D.new()
+    var glass_mesh := BoxMesh.new()
+    glass_mesh.size = Vector3(0.075, 0.065, 0.012)
+    optic_glass.mesh = glass_mesh
+    optic_glass.position = Vector3(0.0, 0.19, -0.19)
+    optic_glass.material_override = _weapon_material(Color(0.12, 0.34, 0.38), true)
+    weapon_visual.add_child(optic_glass)
+
+    var magazine := MeshInstance3D.new()
+    var magazine_mesh := BoxMesh.new()
+    magazine_mesh.size = Vector3(0.105, 0.25, 0.17)
+    magazine.mesh = magazine_mesh
+    magazine.position = Vector3(0.0, -0.18, 0.06)
+    magazine.rotation.x = deg_to_rad(-8.0)
+    magazine.material_override = _weapon_material(Color(0.075, 0.085, 0.09))
+    weapon_visual.add_child(magazine)
+
+    var foregrip := MeshInstance3D.new()
+    var grip_mesh := BoxMesh.new()
+    grip_mesh.size = Vector3(0.085, 0.19, 0.10)
+    foregrip.mesh = grip_mesh
+    foregrip.position = Vector3(0.0, -0.13, -0.27)
+    foregrip.material_override = _weapon_material(Color(0.07, 0.08, 0.085))
+    weapon_visual.add_child(foregrip)
+
+    var muzzle := MeshInstance3D.new()
+    var muzzle_mesh := CylinderMesh.new()
+    muzzle_mesh.top_radius = 0.035
+    muzzle_mesh.bottom_radius = 0.045
+    muzzle_mesh.height = 0.12
+    muzzle.mesh = muzzle_mesh
+    muzzle.rotation.x = PI * 0.5
+    muzzle.position.z = -0.72
+    muzzle.material_override = _weapon_material(Color(0.045, 0.05, 0.055), true)
+    weapon_visual.add_child(muzzle)
+
     _update_weapon_visual()
 
 
