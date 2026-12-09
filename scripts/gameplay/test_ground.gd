@@ -193,7 +193,12 @@ func _build_world() -> void:
 
 
 func _build_road() -> void:
-    _box(Vector3(0, 0.02, 0), Vector3(200, 0.04, 8), Color(0.12, 0.12, 0.13), Vector3.ZERO, false)
+    var asphalt := _box(Vector3(0, 0.02, 0), Vector3(200, 0.04, 8), Color(0.12, 0.12, 0.13), Vector3.ZERO, false)
+    var asphalt_shader := load("res://shaders/nh83_asphalt.gdshader") as Shader
+    if asphalt_shader != null:
+        var asphalt_material := ShaderMaterial.new()
+        asphalt_material.shader = asphalt_shader
+        asphalt.get_child(0).material_override = asphalt_material
     for x in range(-96, 100, 8):
         _box(Vector3(x, 0.045, 0), Vector3(3, 0.02, 0.25), Color(0.9, 0.9, 0.85), Vector3.ZERO, false)
     _label("NH-83 (road)", Vector3(0, 4, 6))
