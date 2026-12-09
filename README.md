@@ -93,3 +93,8 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 ## Weapon handling presentation
 - The first-person/over-shoulder weapon model now has movement-linked sway, visible recoil recovery and a procedural reload magazine movement.
 - Weapon damage, fire rates, reload durations, ammo counts and the 2-main-plus-pistol loadout are unchanged.
+
+
+## Vehicle handling presentation
+- Front wheels visibly steer with input; the utility SUV body subtly leans during cornering and moves with speed.
+- These are lightweight procedural visual effects. Vehicle handling physics and collision remain the existing offline prototype.
