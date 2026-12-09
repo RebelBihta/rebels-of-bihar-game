@@ -21,7 +21,7 @@
 | Main weapon slot 1 | 1 | SWAP cycles loadout |
 | Main weapon slot 2 | 2 | SWAP cycles loadout |
 | Pistol sidearm | 3 | SWAP cycles loadout |
-| Loadout panel | Tab | WEAPON LOADOUT button |
+| Weapon loadout panel | Tab | WEAPON LOADOUT button |\n| Backpack / use stored consumables | B | BACKPACK button, then USE MED KIT / USE ARMOR PLATE |
 | Enter / exit vehicle | E | ENTER / EXIT VEHICLE button |
 | Start drop test | F | START DROP button |
 | Deploy parachute | G | DEPLOY CHUTE button |
