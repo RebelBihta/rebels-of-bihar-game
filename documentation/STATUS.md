@@ -88,4 +88,4 @@
 - Added short-lived world-space impact sparks with a small light when hitscan shots strike geometry.
 - Vehicle wheel hubs now rotate with the tyres instead of remaining visually static.
 - Expanded Phase 2 smoke tests to check soldier visual nodes, impact-effect availability and tyre/hub animation setup.
-- Fresh Godot 4.3 CI result is pending for these latest changes; Android visual/performance QA is still required.
+- Godot 4.3 GitHub Actions run 82 passed editor parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests, including the new character/impact/wheel assertions. Android visual/performance QA is still required.
