@@ -52,3 +52,14 @@
 - Kept the Godot 4.3 GL Compatibility renderer for the current Android-first prototype.
 - This is an initial lighting/atmosphere pass only. The map still uses placeholder primitive geometry; production-quality terrain, building, soldier, weapon and vehicle assets remain future work.
 - See [GRAPHICS_ROADMAP.md](GRAPHICS_ROADMAP.md) for the locked art direction and staged asset plan.
+
+
+## Phase 2.3 — Procedural realism and asset-detail pass
+- Added multi-cluster foliage crowns and branches to procedural trees.
+- Added quality-scaled scattered rock dressing and grass tufts.
+- Added road edge/shoulder detail, roadside reflective markers and railway fastener accents.
+- Added facade windows, doors, roof trim, shop glazing/sign details and industrial container seams.
+- Added original tactical soldier gear silhouette details and a more detailed utility SUV exterior.
+- Existing gameplay logic, map landmarks and weapon-slot rules remain unchanged.
+- Godot 4.3 parsing initially caught two inferred-type errors in graphics detail counts; those variables were explicitly typed and a fresh CI run is pending.
+- This remains a procedural visual improvement, not final photorealistic assets. Blender production models, PBR textures, animation and real-device visual/performance QA remain required.
