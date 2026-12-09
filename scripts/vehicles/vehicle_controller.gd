@@ -63,6 +63,24 @@ func _build_vehicle_model() -> void:
     _mesh_box(body, Vector3(2.02, 0.14, 0.3), Vector3(0, 0.95, -2.1), Color(0.12, 0.14, 0.18))
     _mesh_box(body, Vector3(2.02, 0.14, 0.3), Vector3(0, 0.95, 2.1), Color(0.12, 0.14, 0.18))
 
+    # Detailed original armored utility SUV bodywork.
+    _mesh_box(body, Vector3(1.52, 0.58, 1.82), Vector3(0, 1.30, -0.22), Color(0.08, 0.13, 0.16))
+    _mesh_box(body, Vector3(1.36, 0.08, 1.55), Vector3(0, 1.70, -0.20), Color(0.12, 0.16, 0.18))
+    for side in [-1.0, 1.0]:
+        _mesh_box(body, Vector3(0.08, 0.42, 1.42), Vector3(side * 0.83, 1.30, -0.20), Color(0.035, 0.07, 0.09))
+        _mesh_box(body, Vector3(0.12, 0.12, 0.65), Vector3(side * 1.03, 1.12, -0.25), Color(0.16, 0.18, 0.20))
+        _mesh_box(body, Vector3(0.14, 0.18, 0.14), Vector3(side * 1.12, 1.46, -1.05), Color(0.72, 0.78, 0.78))
+        _mesh_box(body, Vector3(0.12, 0.16, 0.14), Vector3(side * 1.12, 1.42, 1.05), Color(0.75, 0.12, 0.08))
+    _mesh_box(body, Vector3(1.55, 0.24, 0.10), Vector3(0, 0.78, -2.16), Color(0.025, 0.03, 0.035))
+    _mesh_box(body, Vector3(1.25, 0.10, 0.06), Vector3(0, 0.82, -2.23), Color(0.38, 0.42, 0.44))
+    _mesh_box(body, Vector3(0.34, 0.16, 0.07), Vector3(-0.72, 1.02, -2.18), Color(0.92, 0.82, 0.58))
+    _mesh_box(body, Vector3(0.34, 0.16, 0.07), Vector3(0.72, 1.02, -2.18), Color(0.92, 0.82, 0.58))
+    _mesh_box(body, Vector3(1.2, 0.08, 0.12), Vector3(0, 1.75, 0.0), Color(0.18, 0.20, 0.22))
+    _mesh_box(body, Vector3(0.08, 0.28, 0.08), Vector3(0.72, 1.55, -1.0), Color(0.12, 0.14, 0.16))
+    _mesh_box(body, Vector3(0.08, 0.28, 0.08), Vector3(-0.72, 1.55, -1.0), Color(0.12, 0.14, 0.16))
+    # REBEL red identification strip is deliberately subtle.
+    _mesh_box(body, Vector3(1.2, 0.045, 0.035), Vector3(0, 1.02, -2.22), Color(0.75, 0.08, 0.12))
+
     var tire_material := _material(Color(0.025, 0.03, 0.04), 0.0)
     var hub_material := _material(Color(0.5, 0.56, 0.62), 0.8)
     for side in [-1.0, 1.0]:
