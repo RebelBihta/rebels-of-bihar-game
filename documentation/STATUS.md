@@ -45,3 +45,10 @@
 - Ammo pickups continue to add reserve ammunition directly to the relevant weapon.
 - Added headless smoke-test coverage for storage, no auto-apply, and manual consumable use.
 - This remains an offline prototype; no online inventory synchronization or ranked rewards are implemented.
+
+
+## Phase 2.2 — Realistic graphics foundation
+- Updated the practice-range environment with quality-scaled sky ambient lighting, filmic tonemapping, tuned color grading, restrained glow, atmospheric fog, warm sunlight and more deliberate directional shadow settings.
+- Kept the Godot 4.3 GL Compatibility renderer for the current Android-first prototype.
+- This is an initial lighting/atmosphere pass only. The map still uses placeholder primitive geometry; production-quality terrain, building, soldier, weapon and vehicle assets remain future work.
+- See [GRAPHICS_ROADMAP.md](GRAPHICS_ROADMAP.md) for the locked art direction and staged asset plan.
