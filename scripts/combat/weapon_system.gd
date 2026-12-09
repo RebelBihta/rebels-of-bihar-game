@@ -54,6 +54,8 @@ var view_camera: Camera3D
 var cooldown: float = 0.0
 var reloading: bool = false
 var weapon_visual: Node3D
+var muzzle_flash: MeshInstance3D
+var muzzle_flash_timer: Timer
 
 
 func _ready() -> void:
@@ -64,6 +66,7 @@ func setup(owner_player: CharacterBody3D, camera: Camera3D) -> void:
     player = owner_player
     view_camera = camera
     _build_weapon_visual()
+    shot_fired.connect(_show_muzzle_flash)
     _emit_state()
 
 
@@ -279,7 +282,39 @@ func _build_weapon_visual() -> void:
     muzzle.material_override = _weapon_material(Color(0.045, 0.05, 0.055), true)
     weapon_visual.add_child(muzzle)
 
+    muzzle_flash = MeshInstance3D.new()
+    var flash_mesh := SphereMesh.new()
+    flash_mesh.radius = 0.12
+    flash_mesh.height = 0.28
+    muzzle_flash.mesh = flash_mesh
+    muzzle_flash.position = Vector3(0.0, 0.0, -0.82)
+    var flash_material := _weapon_material(Color(1.0, 0.48, 0.12), true)
+    flash_material.emission_enabled = true
+    flash_material.emission = Color(1.0, 0.25, 0.035)
+    flash_material.emission_energy_multiplier = 4.0
+    muzzle_flash.material_override = flash_material
+    muzzle_flash.visible = false
+    weapon_visual.add_child(muzzle_flash)
+
+    muzzle_flash_timer = Timer.new()
+    muzzle_flash_timer.one_shot = true
+    muzzle_flash_timer.wait_time = 0.055
+    muzzle_flash_timer.timeout.connect(_hide_muzzle_flash)
+    add_child(muzzle_flash_timer)
     _update_weapon_visual()
+
+
+func _show_muzzle_flash() -> void:
+    if muzzle_flash == null or not is_instance_valid(muzzle_flash):
+        return
+    muzzle_flash.visible = true
+    muzzle_flash.scale = Vector3.ONE * randf_range(0.8, 1.25)
+    muzzle_flash_timer.start()
+
+
+func _hide_muzzle_flash() -> void:
+    if muzzle_flash != null and is_instance_valid(muzzle_flash):
+        muzzle_flash.visible = false
 
 
 func _weapon_material(color: Color, metal: bool = false) -> StandardMaterial3D:
