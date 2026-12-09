@@ -97,3 +97,11 @@
 - Reload now animates the magazine down and back during the reload window; ammunition transfer rules and reload timing remain unchanged.
 - Expanded smoke tests to check the animated magazine and weapon-motion update method.
 - Godot 4.3 GitHub Actions run 85 passed editor parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests, including the new weapon animation assertions. Android touch/performance QA remains pending.
+
+
+## Phase 2.8 — Vehicle handling visuals
+- Front wheels now use independent steering mounts and visibly turn with steering input.
+- SUV body receives subtle speed-scaled cornering lean and suspension-like vertical motion.
+- Existing vehicle physics, speed limits, collision and entry/exit behavior remain unchanged.
+- Smoke tests assert both front steering mounts and the animated vehicle visual.
+- Automated validation is running; physical Android handling/performance checks remain outstanding.
