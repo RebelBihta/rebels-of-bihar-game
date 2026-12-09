@@ -56,6 +56,12 @@ var reloading: bool = false
 var weapon_visual: Node3D
 var muzzle_flash: MeshInstance3D
 var muzzle_flash_timer: Timer
+var magazine_visual: MeshInstance3D
+var weapon_home_position := Vector3(0.34, 1.22, -0.32)
+var visual_recoil: float = 0.0
+var visual_time: float = 0.0
+var reload_visual_elapsed: float = 0.0
+var reload_visual_duration: float = 1.0
 
 
 func _ready() -> void:
@@ -66,7 +72,7 @@ func setup(owner_player: CharacterBody3D, camera: Camera3D) -> void:
     player = owner_player
     view_camera = camera
     _build_weapon_visual()
-    shot_fired.connect(_show_muzzle_flash)
+    shot_fired.connect(_on_shot_fired_visual)
     _emit_state()
 
 
@@ -74,6 +80,7 @@ func _process(delta: float) -> void:
     if player == null or view_camera == null or get_tree().paused:
         return
     cooldown = maxf(0.0, cooldown - delta)
+    _update_weapon_motion(delta)
 
     if Input.is_action_just_pressed("weapon_slot_1"):
         select_slot(0)
@@ -93,6 +100,34 @@ func _process(delta: float) -> void:
         wants_fire = Input.is_action_pressed("fire")
     if wants_fire:
         _try_fire()
+
+
+func _update_weapon_motion(delta: float) -> void:
+    if weapon_visual == null:
+        return
+    visual_time += delta
+    visual_recoil = move_toward(visual_recoil, 0.0, delta * 4.8)
+    var movement_speed := 0.0
+    if player != null and "velocity" in player:
+        var velocity_value: Vector3 = player.velocity
+        movement_speed = Vector2(velocity_value.x, velocity_value.z).length()
+    var bob_amount := clampf(movement_speed / 8.0, 0.0, 1.0)
+    var bob := sin(visual_time * 10.0) * 0.012 * bob_amount
+    weapon_visual.position = weapon_home_position + Vector3(0.0, bob - visual_recoil * 0.045, visual_recoil * 0.10)
+    weapon_visual.rotation.x = -visual_recoil * 0.11
+    if magazine_visual != null:
+        var reload_phase := 0.0
+        if reloading:
+            reload_visual_elapsed = minf(reload_visual_elapsed + delta, reload_visual_duration)
+            var progress := reload_visual_elapsed / maxf(reload_visual_duration, 0.01)
+            reload_phase = sin(progress * PI)
+        magazine_visual.position.y = -0.18 - reload_phase * 0.22
+        magazine_visual.rotation.x = deg_to_rad(-8.0) + reload_phase * 0.22
+
+
+func _on_shot_fired_visual() -> void:
+    visual_recoil = minf(1.0, visual_recoil + float(_current_spec().get("recoil", 0.25)) * 0.22)
+    _show_muzzle_flash()
 
 
 func current_weapon_id() -> String:
@@ -216,6 +251,8 @@ func begin_reload() -> void:
         return
 
     reloading = true
+    reload_visual_elapsed = 0.0
+    reload_visual_duration = float(spec["reload_time"])
     state_changed.emit("RELOADING  ·  " + str(spec["label"]))
     await get_tree().create_timer(float(spec["reload_time"]), false).timeout
     if not is_inside_tree():
@@ -225,6 +262,10 @@ func begin_reload() -> void:
     ammo_in_mag[id] = int(ammo_in_mag.get(id, 0)) + transfer
     reserve_ammo[id] = reserve - transfer
     reloading = false
+    reload_visual_elapsed = 0.0
+    if magazine_visual != null:
+        magazine_visual.position = Vector3(0.0, -0.18, 0.06)
+        magazine_visual.rotation.x = deg_to_rad(-8.0)
     _emit_state()
 
 
@@ -292,6 +333,7 @@ func _build_weapon_visual() -> void:
     magazine_mesh.size = Vector3(0.105, 0.25, 0.17)
     magazine.mesh = magazine_mesh
     magazine.position = Vector3(0.0, -0.18, 0.06)
+    magazine_visual = magazine
     magazine.rotation.x = deg_to_rad(-8.0)
     magazine.material_override = _weapon_material(Color(0.075, 0.085, 0.09))
     weapon_visual.add_child(magazine)
