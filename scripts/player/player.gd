@@ -151,6 +151,22 @@ func _build_model() -> void:
         model.add_child(shoulder)
         _part(shoulder, _box(Vector3(0.11, 0.55, 0.11)), Vector3(0, -0.25, 0), armor)
         arms.append(shoulder)
+    # Original tactical silhouette: plate carrier, pouches, knee pads, boots and helmet details.
+    var fabric := Color(0.24, 0.27, 0.22)
+    var trim := Color(0.38, 0.40, 0.32)
+    for side in [-1, 1]:
+        _part(model, _box(Vector3(0.22, 0.22, 0.12)), Vector3(0.14 * side, 0.48, -0.01), dark)
+        _part(model, _box(Vector3(0.19, 0.12, 0.13)), Vector3(0.14 * side, 0.10, -0.05), fabric)
+        _part(model, _box(Vector3(0.12, 0.18, 0.08)), Vector3(0.14 * side, 0.88, -0.17), trim)
+        _part(model, _box(Vector3(0.16, 0.20, 0.12)), Vector3(0.29 * side, 1.48, 0.0), dark)
+        _part(model, _box(Vector3(0.12, 0.12, 0.08)), Vector3(0.29 * side, 1.46, -0.075), trim)
+    _part(model, _box(Vector3(0.38, 0.34, 0.10)), Vector3(0.0, 1.18, -0.19), fabric)
+    for pouch_x in [-0.16, 0.0, 0.16]:
+        _part(model, _box(Vector3(0.11, 0.14, 0.09)), Vector3(pouch_x, 1.02, -0.245), dark)
+    _part(model, _box(Vector3(0.34, 0.06, 0.34)), Vector3(0.0, 1.78, 0.0), dark)
+    _part(model, _box(Vector3(0.28, 0.05, 0.10)), Vector3(0.0, 1.70, -0.12), trim)
+    _part(model, _box(Vector3(0.18, 0.07, 0.04)), Vector3(0.0, 1.62, -0.215), Color(0.04, 0.08, 0.10))
+    _part(model, _box(Vector3(0.12, 0.05, 0.03)), Vector3(0.0, 1.34, -0.22), neon, true)
 
 
 func _build_camera() -> void:
