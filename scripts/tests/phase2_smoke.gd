@@ -30,6 +30,8 @@ func _run_tests() -> void:
     _check(weapons != null, "weapon controller is attached")
     _check(weapons.get("weapon_visual") != null, "detailed weapon visual is attached")
     _check(weapons.get("muzzle_flash") != null, "muzzle flash visual is attached")
+    _check(weapons.get("magazine_visual") != null, "animated magazine visual is attached")
+    _check(weapons.has_method("_update_weapon_motion"), "weapon recoil and sway animation is available")
     _check(weapons.has_method("_spawn_hit_spark"), "weapon impact spark effect is available")
     _check(not bool(weapons.get("muzzle_flash").visible), "muzzle flash starts hidden")
     _check(player.get("torso_visual") != null, "soldier torso visual is attached")
