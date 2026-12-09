@@ -164,12 +164,45 @@ func _shoot_ray(damage: float, spread: float) -> void:
     if result.is_empty():
         return
 
+    var hit_position: Vector3 = result.get("position", origin + direction * 240.0)
+    var hit_normal: Vector3 = result.get("normal", Vector3.UP)
+    _spawn_hit_spark(hit_position, hit_normal)
+
     var collider: Object = result.get("collider")
     if collider is Node and (collider as Node).is_in_group("damageable"):
         var target := collider as Node
         if target.has_method("apply_damage"):
             target.call("apply_damage", damage)
             hit_confirmed.emit(target.name)
+
+
+func _spawn_hit_spark(hit_position: Vector3, hit_normal: Vector3) -> void:
+    var spark := MeshInstance3D.new()
+    var spark_mesh := SphereMesh.new()
+    spark_mesh.radius = 0.075
+    spark_mesh.height = 0.15
+    spark.mesh = spark_mesh
+    var material := StandardMaterial3D.new()
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.albedo_color = Color(1.0, 0.58, 0.18, 0.9)
+    material.emission_enabled = true
+    material.emission = Color(1.0, 0.24, 0.035)
+    material.emission_energy_multiplier = 3.0
+    spark.material_override = material
+    var world := get_tree().current_scene
+    if world == null:
+        return
+    world.add_child(spark)
+    spark.global_position = hit_position + hit_normal * 0.035
+    spark.scale = Vector3.ONE * randf_range(0.75, 1.35)
+    var light := OmniLight3D.new()
+    light.light_color = Color(1.0, 0.38, 0.12)
+    light.light_energy = 0.65
+    light.omni_range = 1.6
+    spark.add_child(light)
+    await get_tree().create_timer(0.075).timeout
+    if is_instance_valid(spark):
+        spark.queue_free()
 
 
 func begin_reload() -> void:
