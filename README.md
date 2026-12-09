@@ -81,3 +81,10 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 - Original weapon rail, optic, magazine, foregrip, muzzle brake and lightweight muzzle flash.
 - Tech-base antenna mast, cross arms, beacon and control panel; industrial barrels and pallets; canal surface glints and guard details.
 - Smoke tests verify shader resources and weapon VFX setup; GitHub Actions run 77 passed.
+
+
+## Character / combat presentation update
+- Soldier has low-cost procedural idle breathing and subtle helmet motion.
+- Hitscan impacts now show a brief world-space spark/light effect.
+- Vehicle wheel hubs rotate together with their tyres.
+- Godot 4.3 CI run 82 passed the expanded Phase 2 smoke tests for these visual updates.
