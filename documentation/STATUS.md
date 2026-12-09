@@ -89,3 +89,11 @@
 - Vehicle wheel hubs now rotate with the tyres instead of remaining visually static.
 - Expanded Phase 2 smoke tests to check soldier visual nodes, impact-effect availability and tyre/hub animation setup.
 - Godot 4.3 GitHub Actions run 82 passed editor parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests, including the new character/impact/wheel assertions. Android visual/performance QA is still required.
+
+
+## Phase 2.7 — Weapon handling animation
+- Added lightweight procedural weapon sway tied to player movement speed.
+- Added visible recoil kick and smooth recovery on shots.
+- Reload now animates the magazine down and back during the reload window; ammunition transfer rules and reload timing remain unchanged.
+- Expanded smoke tests to check the animated magazine and weapon-motion update method.
+- Godot 4.3 CI result is pending for this latest pass; Android touch/performance QA remains pending.
