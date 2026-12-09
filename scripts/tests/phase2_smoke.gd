@@ -38,7 +38,9 @@ func _run_tests() -> void:
     _check(weapons.get_loadout_text().contains("PISTOL SIDEARM"), "loadout text includes pistol")
 
     var stats = player.get("combat_stats")
+    var inventory = player.get("inventory")
     _check(stats != null, "health and armor stats are attached")
+    _check(inventory != null, "player backpack is attached")
     _check(stats.add_armor(50.0), "armor can be collected")
     stats.apply_damage(20.0)
     _check(float(stats.get("health")) < 100.0, "damage reduces health after armor")
@@ -65,8 +67,26 @@ func _run_tests() -> void:
     root.add_child(armor_pickup)
     await process_frame
     var armor_before := float(stats.get("armor"))
+    var armor_items_before := int(inventory.get_item_count("armor_plate"))
     armor_pickup.call("_on_body_entered", player)
-    _check(float(stats.get("armor")) > armor_before, "armor pickup applies to player")
+    _check(int(inventory.get_item_count("armor_plate")) == armor_items_before + 1, "armor pickup is stored in backpack")
+    _check(float(stats.get("armor")) == armor_before, "armor is not auto-applied on pickup")
+    _check(inventory.use_item("armor_plate"), "stored armor plate can be used")
+    _check(float(stats.get("armor")) > armor_before, "using armor plate increases armor")
+
+    var med_pickup = pickup_script.new()
+    med_pickup.pickup_type = 0
+    med_pickup.amount = 35
+    med_pickup.label_text = "TEST MED KIT"
+    root.add_child(med_pickup)
+    await process_frame
+    stats.apply_damage(30.0)
+    var med_items_before := int(inventory.get_item_count("med_kit"))
+    med_pickup.call("_on_body_entered", player)
+    _check(int(inventory.get_item_count("med_kit")) == med_items_before + 1, "med kit pickup is stored in backpack")
+    var health_before_use := float(stats.get("health"))
+    _check(inventory.use_item("med_kit"), "stored med kit can be used")
+    _check(float(stats.get("health")) > health_before_use, "using med kit restores health")
 
     var ammo_pickup = pickup_script.new()
     ammo_pickup.pickup_type = 2
