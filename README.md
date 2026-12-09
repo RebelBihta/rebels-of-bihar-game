@@ -32,7 +32,7 @@ Settings can force touch controls on PC for layout testing.
 
 ## Implemented in the current offline prototype
 - Main menu, settings, pause menu and third-person movement/camera.
-- Bihta-inspired placeholder training map with NH-83 road, railway station, village, Bihta Market, canal bridge, industrial yard and test obstacles.
+- Bihta-inspired training map with NH-83 road, railway station, village, Bihta Market, canal bridge, industrial yard and test obstacles; current geometry is still procedural blockout, enhanced with multi-cluster trees, roadside markers, storefront/window detail, container trim, rocks and grass tufts.
 - Exactly two main weapon slots (R-12 Carbine and Breach-8 Shotgun) plus one separate P-9 pistol sidearm.
 - Magazine and reserve ammo, reload timing, hitscan firing, shotgun spread, recoil and weapon switching.
 - Weapon loadout panel showing the two main slots and pistol.
@@ -44,7 +44,7 @@ Settings can force touch controls on PC for layout testing.
 ## Not implemented yet
 - Expanded loot tables, item dropping, attachments and a full drag-and-drop inventory.
 - AI bots, plane-based drop sequence, parachute animations/physics polish, multiple vehicle types and vehicle damage.
-- Final production-quality Bihar map, final character/weapon models, animations and audio.
+- Production-quality sculpted Bihar terrain, final Blender soldier/weapon/vehicle assets, advanced animations, high-resolution texture sets and final audio.
 - Ranked matchmaking, seasons, leaderboards or online multiplayer/backend.
 
 **Ranked-only is the locked future mode.** There is no online ranked mode yet; no fake players, bots, matchmaking or online ranks are presented.
@@ -61,3 +61,12 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 - `scripts/tests` — automated gameplay smoke tests
 - `scripts/ui` — menus, HUD and touch controls
 - `scenes` — boot and gameplay scenes
+
+
+## Graphics foundation (Phase 2.3)
+- Quality-scaled environment lighting, filmic tone mapping, color grading, atmospheric fog, restrained glow and directional shadows.
+- Procedural tree crowns now use multiple leaf clusters and branch shapes; the map adds quality-scaled grass tufts and rock dressing.
+- Added road shoulder/edge markings, roadside reflectors, railway fastener details, village window/door trim, market storefront glazing/sign bands and industrial container seams.
+- Added original tactical gear details to the player silhouette and exterior detailing to the practice SUV.
+- Graphics are an original REBEL visual direction inspired by the realism target of modern mobile battle royale games. No BGMI assets, maps, UI or branding are copied.
+- The current GL Compatibility renderer remains the Android-oriented baseline. Low/Medium/High quality scales visual density and shadow/AA settings.
