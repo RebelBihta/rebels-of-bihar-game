@@ -98,3 +98,7 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 ## Vehicle handling presentation
 - Front wheels visibly steer with input; the utility SUV body subtly leans during cornering and moves with speed.
 - These are lightweight procedural visual effects. Vehicle handling physics and collision remain the existing offline prototype.
+
+
+## Responsive camera
+- Third-person camera FOV transitions smoothly for sprinting, crouching and parachute-drop movement.
