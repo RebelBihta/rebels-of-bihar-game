@@ -7,10 +7,14 @@ The target is an original, mobile-friendly, BGMI-inspired realistic battle-royal
 - Kept Godot 4.3 GL Compatibility renderer for broad Android device support.
 - Added quality-scaled sky ambient light, filmic tonemapping, brightness/contrast/saturation tuning, restrained glow, atmospheric fog, warm directional sunlight, and quality-scaled shadow distance/splits.
 - Existing Low / Medium / High settings control the environment and foliage/shadow workload.
-- This is a lighting/atmosphere improvement, not a claim that placeholder geometry is production-quality art.
+- Added procedural world-space ground variation (grass/dry soil) and worn asphalt for NH-83, avoiding external texture downloads.
+- Added multi-cluster tree crowns, quality-scaled grass/rocks, road and railway details, storefront/window trim, and industrial container seams.
+- Added tactical soldier silhouette details, a more detailed utility SUV, original weapon accessories and a lightweight muzzle flash.
+- Godot 4.3 CI run 77 passed editor parsing, main-menu startup, combat-scene startup and Phase 2 smoke tests, including shader and weapon VFX resource checks.
+- This is a procedural graphics foundation, not a claim that placeholder geometry is production-quality art.
 
 ## Remaining art production
-1. Replace primitive blockout terrain with a sculpted, textured Bihar-inspired landscape and terrain material layers.
+1. Replace primitive blockout terrain with a sculpted Bihar-inspired landscape, layered terrain meshes and optimized PBR material sets.
 2. Create modular buildings, roads, railway, market, industrial and tech-corridor kits in Blender.
 3. Add original realistic soldier, weapon, vehicle and parachute models with animation rigs.
 4. Add foliage, decals, material detail, weapon VFX, particles and audio.
