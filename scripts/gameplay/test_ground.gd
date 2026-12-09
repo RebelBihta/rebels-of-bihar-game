@@ -183,6 +183,7 @@ func _build_world() -> void:
     _build_tech_base()
     _build_test_obstacles()
     _build_trees()
+    _build_environment_details()
 
 
 func _build_road() -> void:
@@ -355,14 +356,34 @@ func _add_tree(x: float, z: float) -> void:
     trunk.position.y = 1.5 * s
     body.add_child(trunk)
 
-    var crown_mesh := SphereMesh.new()
-    crown_mesh.radius = 1.7 * s
-    crown_mesh.height = 3.4 * s
-    var crown := MeshInstance3D.new()
-    crown.mesh = crown_mesh
-    crown.material_override = _mat(Color(0.15 + rng.randf() * 0.1, 0.38 + rng.randf() * 0.15, 0.15))
-    crown.position.y = 3.8 * s
-    body.add_child(crown)
+    var branch_material := _mat(Color(0.28, 0.19, 0.11))
+    for branch_index in 3:
+        var branch_mesh := CylinderMesh.new()
+        branch_mesh.top_radius = 0.035 * s
+        branch_mesh.bottom_radius = 0.075 * s
+        branch_mesh.height = 1.25 * s
+        var branch := MeshInstance3D.new()
+        branch.mesh = branch_mesh
+        branch.material_override = branch_material
+        branch.position = Vector3(0.0, (2.4 + branch_index * 0.42) * s, 0.0)
+        branch.rotation_degrees = Vector3(0.0, branch_index * 120.0, 48.0)
+        body.add_child(branch)
+
+    var leaf_colors := [
+        Color(0.12, 0.30, 0.13),
+        Color(0.17, 0.39, 0.16),
+        Color(0.23, 0.43, 0.18),
+        Color(0.28, 0.46, 0.20)
+    ]
+    for crown_index in 5:
+        var crown_mesh := SphereMesh.new()
+        crown_mesh.radius = rng.randf_range(1.0, 1.45) * s
+        crown_mesh.height = rng.randf_range(2.0, 2.8) * s
+        var crown := MeshInstance3D.new()
+        crown.mesh = crown_mesh
+        crown.material_override = _mat(leaf_colors[rng.randi_range(0, leaf_colors.size() - 1)])
+        crown.position = Vector3(rng.randf_range(-0.85, 0.85) * s, rng.randf_range(3.1, 4.3) * s, rng.randf_range(-0.85, 0.85) * s)
+        body.add_child(crown)
 
     add_child(body)
 
@@ -416,6 +437,111 @@ func _build_training_targets() -> void:
         target.add_child(target_label)
         target.label_3d = target_label
         add_child(target)
+
+
+# ---------------------------------------------------------------- visual world dressing
+
+func _detail_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, emissive: bool = false, rotation: Vector3 = Vector3.ZERO) -> void:
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    var part := MeshInstance3D.new()
+    part.mesh = mesh
+    part.material_override = _mat(color, emissive)
+    part.position = pos
+    part.rotation_degrees = rotation
+    parent.add_child(part)
+
+
+func _detail_sphere(parent: Node3D, pos: Vector3, scale: Vector3, color: Color) -> void:
+    var mesh := SphereMesh.new()
+    var part := MeshInstance3D.new()
+    part.mesh = mesh
+    part.scale = scale
+    part.position = pos
+    part.material_override = _mat(color)
+    parent.add_child(part)
+
+
+func _build_environment_details() -> void:
+    _build_road_details()
+    _build_building_details()
+    _build_scattered_rocks()
+    _build_grass_tufts()
+
+
+func _build_road_details() -> void:
+    # Edge lines, worn shoulder strips, reflective lane studs and roadside markers.
+    for side in [-1.0, 1.0]:
+        _detail_box(self, Vector3(0.0, 0.055, side * 4.25), Vector3(200.0, 0.025, 0.12), Color(0.82, 0.78, 0.62))
+        _detail_box(self, Vector3(0.0, 0.04, side * 5.15), Vector3(200.0, 0.03, 1.3), Color(0.32, 0.31, 0.25))
+        for x in range(-90, 100, 18):
+            _detail_box(self, Vector3(float(x), 0.34, side * 6.2), Vector3(0.22, 0.68, 0.22), Color(0.72, 0.72, 0.65))
+            _detail_box(self, Vector3(float(x), 0.55, side * 6.2), Vector3(0.24, 0.12, 0.24), Color(0.85, 0.19, 0.12), true)
+    # Rail-side concrete sleepers get steel fastener accents.
+    for x in range(-96, 100, 12):
+        _detail_box(self, Vector3(float(x), 0.205, -25.2), Vector3(0.5, 0.045, 0.32), Color(0.18, 0.19, 0.2))
+        _detail_box(self, Vector3(float(x), 0.205, -26.8), Vector3(0.5, 0.045, 0.32), Color(0.18, 0.19, 0.2))
+
+
+func _build_building_details() -> void:
+    # Village: dark window recesses, frames, doors and weathered roof fascia.
+    for x in [-80, -66, -52]:
+        for z in [25, 45]:
+            _detail_box(self, Vector3(float(x) - 1.45, 2.0, float(z) - 3.06), Vector3(1.15, 1.0, 0.08), Color(0.10, 0.16, 0.19))
+            _detail_box(self, Vector3(float(x) - 1.45, 2.0, float(z) - 3.12), Vector3(1.28, 0.09, 0.12), Color(0.72, 0.62, 0.46))
+            _detail_box(self, Vector3(float(x) + 1.55, 1.15, float(z) - 3.08), Vector3(0.9, 2.0, 0.1), Color(0.24, 0.14, 0.10))
+            _detail_box(self, Vector3(float(x), 3.45, float(z)), Vector3(7.15, 0.12, 7.15), Color(0.25, 0.19, 0.15))
+    # Market storefront glass, signs, awnings and shutter ribs.
+    for x in [-78, -66, -54, -42]:
+        _detail_box(self, Vector3(float(x), 1.75, 64.88), Vector3(5.8, 1.35, 0.06), Color(0.07, 0.13, 0.16))
+        _detail_box(self, Vector3(float(x), 2.55, 64.75), Vector3(6.2, 0.12, 0.12), Color(0.83, 0.76, 0.58))
+        _detail_box(self, Vector3(float(x), 2.25, 64.72), Vector3(0.10, 1.1, 0.12), Color(0.65, 0.62, 0.55))
+        _detail_box(self, Vector3(float(x), 3.22, 64.6), Vector3(8.2, 0.42, 0.22), Color(0.10, 0.13, 0.17))
+        _detail_box(self, Vector3(float(x), 3.24, 64.45), Vector3(5.5, 0.035, 0.04), Color(0.9, 0.18, 0.12), true)
+    # Industrial containers: corner posts, seam ribs and hazard strip accents.
+    for x in [38, 48, 58]:
+        for z in [-48, -56, -64]:
+            for edge in [-1.0, 1.0]:
+                _detail_box(self, Vector3(float(x) + edge * 2.92, 1.3, float(z) - 1.22), Vector3(0.12, 2.5, 0.08), Color(0.78, 0.78, 0.72))
+            _detail_box(self, Vector3(float(x), 0.16, float(z) - 1.28), Vector3(5.6, 0.12, 0.12), Color(0.12, 0.12, 0.13))
+
+
+func _build_scattered_rocks() -> void:
+    var count := [18, 34, 48][GameSettings.graphics_quality]
+    for i in count:
+        var x := rng.randf_range(-92.0, 92.0)
+        var z := rng.randf_range(-92.0, 92.0)
+        if absf(z) < 9.0 or absf(z + 26.0) < 8.0 or absf(z + 80.0) < 8.0:
+            continue
+        var rock := MeshInstance3D.new()
+        var mesh := SphereMesh.new()
+        mesh.radius = rng.randf_range(0.25, 0.8)
+        mesh.height = rng.randf_range(0.3, 0.9)
+        rock.mesh = mesh
+        rock.scale = Vector3(rng.randf_range(0.8, 1.6), rng.randf_range(0.45, 0.85), rng.randf_range(0.8, 1.5))
+        rock.position = Vector3(x, 0.12, z)
+        rock.rotation_degrees.y = rng.randf_range(0.0, 180.0)
+        rock.material_override = _mat(Color(0.30, 0.31, 0.29).lerp(Color(0.48, 0.45, 0.38), rng.randf()))
+        add_child(rock)
+
+
+func _build_grass_tufts() -> void:
+    var clusters := [28, 52, 80][GameSettings.graphics_quality]
+    var blade_mesh := BoxMesh.new()
+    blade_mesh.size = Vector3(0.055, 0.42, 0.055)
+    var grass_colors := [Color(0.22, 0.34, 0.12), Color(0.31, 0.42, 0.16), Color(0.44, 0.46, 0.19)]
+    for i in clusters:
+        var x := rng.randf_range(-94.0, 94.0)
+        var z := rng.randf_range(-94.0, 94.0)
+        if absf(z) < 8.0 or absf(z + 26.0) < 8.0 or absf(z + 80.0) < 8.0:
+            continue
+        for blade in 3:
+            var grass := MeshInstance3D.new()
+            grass.mesh = blade_mesh
+            grass.material_override = _mat(grass_colors[rng.randi_range(0, grass_colors.size() - 1)])
+            grass.position = Vector3(x + rng.randf_range(-0.18, 0.18), 0.20, z + rng.randf_range(-0.18, 0.18))
+            grass.rotation_degrees.z = rng.randf_range(-18.0, 18.0)
+            add_child(grass)
 
 # ---------------------------------------------------------------- player + UI
 
