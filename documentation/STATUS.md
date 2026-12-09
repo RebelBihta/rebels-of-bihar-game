@@ -81,3 +81,11 @@
 - Added subtle canal surface glints and bridge-side post details.
 - These are procedural lightweight meshes; gameplay collision and the existing map landmarks are preserved.
 - Latest prop-dressing commit: `dabec65f7b64a6f39b956069728bc9816516c7b3`. Godot 4.3 GitHub Actions run 78 passed editor parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests for this pass. Android visual/performance QA remains pending.
+
+
+## Phase 2.6 — Character animation and combat presentation
+- Added subtle procedural idle breathing and helmet motion to the original soldier model; existing walk/sprint/crouch movement remains intact.
+- Added short-lived world-space impact sparks with a small light when hitscan shots strike geometry.
+- Vehicle wheel hubs now rotate with the tyres instead of remaining visually static.
+- Expanded Phase 2 smoke tests to check soldier visual nodes, impact-effect availability and tyre/hub animation setup.
+- Fresh Godot 4.3 CI result is pending for these latest changes; Android visual/performance QA is still required.
