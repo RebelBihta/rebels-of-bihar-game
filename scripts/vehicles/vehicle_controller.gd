@@ -106,6 +106,7 @@ func _build_vehicle_model() -> void:
             hub.position = wheel.position
             hub.material_override = hub_material
             body.add_child(hub)
+            wheels.append(hub)
 
 
 func _build_camera() -> void:
