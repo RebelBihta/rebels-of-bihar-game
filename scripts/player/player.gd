@@ -297,6 +297,11 @@ func _process(delta: float) -> void:
     model.scale.y = lerpf(model.scale.y, target_scale, minf(1.0, 12.0 * delta))
     var target_cam := 1.1 if crouching else 1.55
     cam_rig.position.y = lerpf(cam_rig.position.y, target_cam, minf(1.0, 10.0 * delta))
+    if camera != null:
+        var target_fov := 68.0 if crouching else (79.0 if speed > WALK_SPEED * 1.35 and is_on_floor() else 72.0)
+        if drop_active:
+            target_fov = 76.0
+        camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 3.5))
 
 
 func apply_damage(amount: float) -> void:
