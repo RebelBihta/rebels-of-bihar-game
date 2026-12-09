@@ -25,6 +25,7 @@ func _run_tests() -> void:
     _check(vehicle != null, "practice vehicle is spawned")
     _check(safe_zone != null, "safe zone is spawned")
     _check(player.is_in_group("player"), "player group is registered")
+    _check(player.get("camera") != null, "third-person camera is attached for stance and sprint FOV")
 
     var weapons = player.get("weapon_system")
     _check(weapons != null, "weapon controller is attached")
