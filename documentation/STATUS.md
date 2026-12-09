@@ -16,10 +16,10 @@
 | Weapon loadout panel | Implemented in source |
 | Stationary practice targets | Implemented in source; not AI bots |
 | Health and armor stats | Implemented in source |
-| Med Kit / Armor Plate / Carbine Ammo pickups | Implemented in source |
+| Med Kit / Armor Plate / ammo pickups | Implemented; consumables store in backpack, ammo adds to reserve |\n| 12-slot local backpack with stack counts and manual consumable use | Implemented in source; UX and Android touch QA pending |
 | Shrinking safe zone and outside-zone damage | Implemented in source; timing/balance test pending |
 | One drivable vehicle with hold-to-accelerate and enter/exit | Implemented in source; physics/touch tuning pending |
-| Full backpack / item inventory | Not implemented |
+| Drag-and-drop inventory, item dropping, attachments and expanded loot tables | Not implemented |
 | AI bots and parachute/drop phase | Not implemented |
 | Multiple vehicle types and vehicle damage | Not implemented |
 | Final Bihar map, final art, animations and audio | Not implemented |
@@ -37,3 +37,11 @@
 - Real Android landscape testing for touch firing, reload, weapon switching and vehicle controls.
 - Visual check of pickup overlap, safe-zone boundary, vehicle collision and camera transitions.
 - Performance profiling on a real mid-range Android device.
+
+## Phase 2.1 — Backpack and consumable loot
+- Added a 12-slot local backpack with stack counts (up to five matching items per stack).
+- Med Kits and Armor Plates are stored on pickup; they no longer auto-apply.
+- Players can open the backpack with the on-screen BACKPACK button or B key and manually use a Med Kit / Armor Plate when health or armor is below maximum.
+- Ammo pickups continue to add reserve ammunition directly to the relevant weapon.
+- Added headless smoke-test coverage for storage, no auto-apply, and manual consumable use.
+- This remains an offline prototype; no online inventory synchronization or ranked rewards are implemented.
