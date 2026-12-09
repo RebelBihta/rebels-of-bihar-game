@@ -105,3 +105,10 @@
 - Existing vehicle physics, speed limits, collision and entry/exit behavior remain unchanged.
 - Smoke tests assert both front steering mounts and the animated vehicle visual.
 - Automated validation is running; physical Android handling/performance checks remain outstanding.
+
+
+## Phase 2.9 — Responsive third-person camera
+- Camera field of view now eases wider while sprinting, narrows slightly while crouched, and uses a restrained drop-phase setting.
+- Camera transitions are smoothed; player movement, aiming sensitivity and combat rules are unchanged.
+- Smoke tests assert the player camera is attached.
+- CI validation for this combined camera/vehicle pass is running; Android visual and frame-rate checks remain pending.
