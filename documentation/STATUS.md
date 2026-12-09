@@ -73,3 +73,11 @@
 - Extended Phase 2 smoke tests to check terrain/asphalt shader resources and weapon VFX setup.
 - Godot 4.3 headless editor parsing, main-menu startup, combat-scene startup and Phase 2 smoke tests passed in GitHub Actions run 77, including both procedural shaders and weapon VFX resource assertions.
 - Android rendering/performance QA remains pending; these procedural materials are a foundation, not final photogrammetry/PBR art.
+
+
+## Phase 2.5 — Environment prop dressing
+- Added non-colliding industrial barrels and wooden pallets to the industrial yard.
+- Added a fictional tech-base antenna mast, cross arms, beacon, control panel and conduit details.
+- Added subtle canal surface glints and bridge-side post details.
+- These are procedural lightweight meshes; gameplay collision and the existing map landmarks are preserved.
+- Latest prop-dressing commit: `dabec65f7b64a6f39b956069728bc9816516c7b3`. Fresh CI and Android visual QA are pending for this newest pass.
