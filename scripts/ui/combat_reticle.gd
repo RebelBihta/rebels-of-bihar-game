@@ -1,0 +1,48 @@
+extends Control
+## Lightweight mobile-friendly reticle: expands with movement/spread and flashes on confirmed hits.
+
+var weapon_system
+var hit_flash_time: float = 0.0
+var idle_color := Color(1.0, 0.25, 0.32, 0.92)
+var hit_color := Color(1.0, 0.9, 0.72, 1.0)
+
+
+func _ready() -> void:
+    mouse_filter = Control.MOUSE_FILTER_IGNORE
+    set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    queue_redraw()
+
+
+func setup(weapons) -> void:
+    weapon_system = weapons
+    if weapons != null and weapons.has_signal("hit_confirmed"):
+        weapons.hit_confirmed.connect(_on_hit_confirmed)
+
+
+func _process(delta: float) -> void:
+    hit_flash_time = maxf(0.0, hit_flash_time - delta)
+    queue_redraw()
+
+
+func _on_hit_confirmed(_target_name: String) -> void:
+    hit_flash_time = 0.18
+    queue_redraw()
+
+
+func _draw() -> void:
+    var center := size * 0.5
+    var gap := 9.0
+    if weapon_system != null and is_instance_valid(weapon_system):
+        gap = weapon_system.get_reticle_gap()
+    var color := hit_color if hit_flash_time > 0.0 else idle_color
+    var thickness := 2.2 if hit_flash_time > 0.0 else 1.7
+    var length := 7.0 if hit_flash_time > 0.0 else 6.0
+    for direction in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+        draw_line(center + direction * gap, center + direction * (gap + length), color, thickness, true)
+    draw_circle(center, 1.6, color)
+    if hit_flash_time > 0.0:
+        var marker := 8.0
+        draw_line(center + Vector2(-marker, -marker), center + Vector2(-3.0, -3.0), hit_color, 2.0, true)
+        draw_line(center + Vector2(marker, -marker), center + Vector2(3.0, -3.0), hit_color, 2.0, true)
+        draw_line(center + Vector2(-marker, marker), center + Vector2(-3.0, 3.0), hit_color, 2.0, true)
+        draw_line(center + Vector2(marker, marker), center + Vector2(3.0, 3.0), hit_color, 2.0, true)
