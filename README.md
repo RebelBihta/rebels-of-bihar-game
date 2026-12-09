@@ -21,7 +21,8 @@
 | Main weapon slot 1 | 1 | SWAP cycles loadout |
 | Main weapon slot 2 | 2 | SWAP cycles loadout |
 | Pistol sidearm | 3 | SWAP cycles loadout |
-| Weapon loadout panel | Tab | WEAPON LOADOUT button |\n| Backpack / use stored consumables | B | BACKPACK button, then USE MED KIT / USE ARMOR PLATE |
+| Weapon loadout panel | Tab | WEAPON LOADOUT button |
+| Backpack / use stored consumables | B | BACKPACK button, then USE MED KIT / USE ARMOR PLATE |
 | Enter / exit vehicle | E | ENTER / EXIT VEHICLE button |
 | Start drop test | F | START DROP button |
 | Deploy parachute | G | DEPLOY CHUTE button |
@@ -68,5 +69,8 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 - Procedural tree crowns now use multiple leaf clusters and branch shapes; the map adds quality-scaled grass tufts and rock dressing.
 - Added road shoulder/edge markings, roadside reflectors, railway fastener details, village window/door trim, market storefront glazing/sign bands and industrial container seams.
 - Added original tactical gear details to the player silhouette and exterior detailing to the practice SUV.
+- Added procedural world-space grass/soil variation for the Bihta ground and a separate worn asphalt shader for NH-83; both are shader-only and need no downloaded textures.
+- Added a detailed original weapon silhouette with rail, optic, magazine, foregrip, muzzle brake and a lightweight muzzle-flash effect.
+- Smoke tests now check that both shaders and the weapon VFX resources load.
 - Graphics are an original REBEL visual direction inspired by the realism target of modern mobile battle royale games. No BGMI assets, maps, UI or branding are copied.
 - The current GL Compatibility renderer remains the Android-oriented baseline. Low/Medium/High quality scales visual density and shadow/AA settings.
