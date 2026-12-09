@@ -37,12 +37,12 @@ Settings can force touch controls on PC for layout testing.
 - Magazine and reserve ammo, reload timing, hitscan firing, shotgun spread, recoil and weapon switching.
 - Weapon loadout panel showing the two main slots and pistol.
 - Three stationary practice targets. These are not AI bots or online opponents.
-- Player health and armor stats, Med Kit / Armor Plate / Carbine / Shotgun / Pistol Ammo pickups.
+- Player health and armor stats, a 12-slot local backpack for stored Med Kits and Armor Plates, and direct reserve-ammo pickups. Consumables are used from the backpack rather than auto-applied.
 - Offline shrinking safe-zone boundary with outside-zone damage.
 - One drivable vehicle prototype with hold-to-accelerate, brake/reverse, steering and enter/exit.
 
 ## Not implemented yet
-- Full inventory/backpack and expanded loot tables.
+- Expanded loot tables, item dropping, attachments and a full drag-and-drop inventory.
 - AI bots, plane-based drop sequence, parachute animations/physics polish, multiple vehicle types and vehicle damage.
 - Final production-quality Bihar map, final character/weapon models, animations and audio.
 - Ranked matchmaking, seasons, leaderboards or online multiplayer/backend.
