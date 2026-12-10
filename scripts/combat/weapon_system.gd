@@ -154,7 +154,8 @@ func get_reticle_gap() -> float:
     var movement_spread := clampf(movement_speed * 1.15, 0.0, 13.0)
     var air_spread := 7.0 if airborne else 0.0
     var stance_spread := -2.0 if player != null and player.crouching else 0.0
-    var weapon_spread := float(_current_spec().get("spread", 0.006)) * 180.0
+    var aim_scale := 0.55 if Input.is_action_pressed("aim") else 1.0
+    var weapon_spread := float(_current_spec().get("spread", 0.006)) * 180.0 * aim_scale
     return clampf(6.0 + movement_spread + air_spread + stance_spread + weapon_spread + visual_recoil * 13.0, 5.0, 34.0)
 
 
