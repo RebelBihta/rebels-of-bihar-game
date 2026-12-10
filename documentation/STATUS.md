@@ -293,3 +293,12 @@
 - Bot shots use physics ray checks against terrain/cover and the player collision layer; player weapon rays can hit bots through the existing damageable group.
 - Added smoke assertions for bot count, combat methods, damage registration and health reduction.
 - This is an offline AI prototype using direct steering (no NavigationServer mesh yet). It does not claim ranked bots, online opponents or matchmaking. Patrol obstacle avoidance, advanced cover selection, animations, Android combat balance and device profiling remain follow-up work.
+
+
+## Enemy bot tactical combat upgrade
+- Offline bots now support three configurable difficulty profiles: Easy (22 m detection, 1.8 s fire interval, 4 damage), Normal (30 m, 1.25 s, 7.5 damage), and Hard (38 m, 0.85 s, 10 damage).
+- Added a 24-round magazine, 96-round reserve pool and timed reload transfer. Reload state is shown above the soldier with current magazine/reserve values.
+- Bots can select nearby authored combat-cover positions when reloading or damaged, and use alternating left/right flank offsets during mid-range engagements.
+- Added subtle procedural idle/body movement and tactical state labels (PATROL, ALERT, FLANK, TAKE COVER, RELOAD, ENGAGE).
+- Smoke tests cover difficulty values, reload transfer, cover/reload API presence and existing damage handling.
+- Limitations: direct steering is still used, so this is not full obstacle-aware navigation; cover selection is a geometric heuristic, not a guaranteed ballistic occlusion solution. The soldier still uses a procedural placeholder visual rather than verified animation clips. Real Android aiming, hit feedback, AI balance and frame-time QA remain pending.
