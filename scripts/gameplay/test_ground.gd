@@ -1018,8 +1018,8 @@ func _spawn_player() -> void:
 ## Positions are sampled from the Bihta DEM; this is not ranked matchmaking.
 func _build_enemy_bots() -> void:
     var patrol_points: Array[Vector2] = [
-        Vector2(-18.0, -18.0),
-        Vector2(18.0, -18.0)
+        Vector2(-12.0, -8.0),
+        Vector2(12.0, -8.0)
     ]
     for index in patrol_points.size():
         var point := patrol_points[index]
