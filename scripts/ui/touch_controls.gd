@@ -93,6 +93,13 @@ func _stick_home() -> Vector2:
     return Vector2(stick_default.x, size.y + stick_default.y)
 
 
+func _process(delta: float) -> void:
+    if GameSettings.gyro_enabled and not edit_mode and not get_tree().paused:
+        var gyro := Input.get_gyroscope()
+        if gyro.length() > 0.015:
+            look_delta.emit(Vector2(gyro.y, gyro.x) * delta * 900.0 * GameSettings.gyro_sensitivity)
+
+
 func _input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
         if event.pressed:
@@ -104,6 +111,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _touch_down(index: int, pos: Vector2) -> void:
+    if pos.y < 58.0 and pos.x < 210.0:
+        set_edit_mode(not edit_mode)
+        return
     for i in buttons.size():
         var b: Dictionary = buttons[i]
         if pos.distance_to(_center(b)) <= float(b["radius"]) * 1.3:
@@ -217,5 +227,4 @@ func _draw() -> void:
         draw_circle(c, r, fill)
         draw_arc(c, r, 0.0, TAU, 40, Color(1,1,1,0.6), 2.0 if not edit_mode else 3.0)
         draw_string(font, c + Vector2(-r, 6), str(b["name"]), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 13, Color.WHITE)
-    if edit_mode:
-        draw_string(font, Vector2(20, 34), "HUD EDIT MODE  ·  DRAG BUTTONS / JOYSTICK  ·  SAVE AUTOMATIC", HORIZONTAL_ALIGNMENT_LEFT, 600, 18, Color(1.0,0.25,0.3))
+    draw_string(font, Vector2(18, 34), "HUD EDIT: TAP TOP-LEFT TO TOGGLE" if not edit_mode else "HUD EDIT ON  ·  DRAG BUTTONS / JOYSTICK  ·  AUTO-SAVED", HORIZONTAL_ALIGNMENT_LEFT, 650, 17, Color(1.0,0.25,0.3) if edit_mode else Color(1,1,1,0.55))
