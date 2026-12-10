@@ -28,6 +28,7 @@ var status_label: Label3D
 var support_medkit_count := 0
 var support_medkit_potency := 35.0
 var support_heal_cooldown := 0.0
+var revive_pulse_timer := 0.0
 
 
 func setup(owner_player: Node3D, slot: int) -> void:
@@ -130,6 +131,10 @@ func _physics_process(delta: float) -> void:
         velocity.y = 0.0
 
     fire_cooldown = maxf(0.0, fire_cooldown - delta)
+    revive_pulse_timer = maxf(0.0, revive_pulse_timer - delta)
+    if visual_root != null:
+        var pulse := 1.0 + 0.12 * (revive_pulse_timer / 0.55)
+        visual_root.scale = Vector3(pulse, pulse, pulse)
     support_heal_cooldown = maxf(0.0, support_heal_cooldown - delta)
     if health <= 45.0 and support_medkit_count > 0 and support_heal_cooldown <= 0.0:
         use_support_medkit()
@@ -252,7 +257,8 @@ func revive() -> bool:
     health = REVIVE_HEALTH
     downed_remaining = 0.0
     state = "FOLLOW"
-    status_label.text = command_mode
+    revive_pulse_timer = 0.55
+    status_label.text = "REVIVED  ·  45 HP"
     status_label.modulate = Color(0.25, 1.0, 0.65)
     teammate_revived.emit(self)
     return true
