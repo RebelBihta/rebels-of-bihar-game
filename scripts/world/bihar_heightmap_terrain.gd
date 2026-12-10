@@ -90,11 +90,16 @@ func _build_terrain_chunk(chunk_x: int, chunk_z: int, x_start: int, x_end: int, 
         add_child(low_visual)
 
     if generate_collision:
+        # Use the half-resolution LOD mesh for distant terrain collision too.
+        # This reduces triangle count substantially while retaining the full-detail
+        # visual surface; gameplay structures keep their own precise collisions.
+        var collision_mesh: ArrayMesh = low_mesh if low_mesh != null else high_mesh
         var body := StaticBody3D.new()
         body.name = "BiharTerrainChunkCollision_%d_%d" % [chunk_x, chunk_z]
         body.position = Vector3(center_x, 0.0, center_z)
+        body.set_meta("collision_sample_step", 2 if low_mesh != null else 1)
         var collision := CollisionShape3D.new()
-        collision.shape = high_mesh.create_trimesh_shape()
+        collision.shape = collision_mesh.create_trimesh_shape()
         body.add_child(collision)
         add_child(body)
 
