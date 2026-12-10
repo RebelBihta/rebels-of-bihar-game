@@ -1,0 +1,38 @@
+{
+  "area_name": "Bihta-Amhara, Patna district, Bihar, India",
+  "crs": "EPSG:4326",
+  "bbox_wgs84_west_south_east_north": [
+    84.84,
+    25.53,
+    84.9,
+    25.584
+  ],
+  "world_size_m": 6000.0,
+  "dem": {
+    "dataset": "Copernicus DEM GLO-30 Public",
+    "source_url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N25_00_E084_00_DEM/Copernicus_DSM_COG_10_N25_00_E084_00_DEM.tif",
+    "elevation_min_m_p01": 55.151,
+    "elevation_max_m_p99": 64.076,
+    "vertical_scale_m": 8.925,
+    "source_pixel_spacing": "approximately 30 m",
+    "output": "bihta_dem.png (257x257, normalized 8-bit grayscale)"
+  },
+  "satellite": {
+    "dataset": "Copernicus Sentinel-2 Level-2A Collection 1",
+    "catalog": "https://earth-search.aws.element84.com/v1/search",
+    "item_id": "S2A_T44RRP_20261209T045511_L2A",
+    "acquisition_datetime": "2026-12-09T05:01:43.028000Z",
+    "cloud_cover_percent": 0.012297,
+    "output": "bihta_satellite.png (2048x2048 RGB)"
+  },
+  "generated_utc": "2026-12-10T05:50:22.070925+00:00",
+  "attribution": [
+    "Copernicus DEM: \u00a9 DLR e.V. 2010\u20132014, Airbus Defence and Space GmbH 2014\u20132018, provided under COPERNICUS by the European Union and ESA.",
+    "Satellite: \u00a9 Copernicus Sentinel data [acquisition year], processed from Sentinel-2 Level-2A."
+  ],
+  "terms": [
+    "https://copernicus-dem-30m.s3.amazonaws.com/readme.html",
+    "https://dataspace.copernicus.eu/",
+    "https://registry.opendata.aws/sentinel-2-l2a-cogs/"
+  ]
+}
