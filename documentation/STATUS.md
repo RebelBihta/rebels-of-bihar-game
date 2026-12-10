@@ -199,3 +199,10 @@
 - Generated a static trimesh collision shape directly from the deck mesh, keeping the walkable collision surface aligned with the visible deck.
 - Added smoke assertions for deck subdivision, DEM clearance and the matching static collision body.
 - Guardrail placement remains a lightweight prototype detail; full slope-aware guardrail alignment, support piers, vehicle suspension tuning and Android physics QA remain outstanding. Actual DEM and satellite inputs are still absent, so current fallback terrain is flat.
+
+
+## Phase 2.22 — DEM-sampled structure foundation pads
+- Added subdivided, terrain-sampled foundation pads beneath village houses, Bihta market shops, the station platform and industrial containers.
+- Each pad uses the same terrain-height sampler as the road/bridge pipeline and has a matching static trimesh collision surface, reducing gaps on uneven terrain.
+- Added smoke checks for representative village, market and station foundations.
+- Current pads are thin top-surface foundations, not full retaining walls or individually levelled building floor systems. Real DEM input, wall-height adaptation and on-device collision QA remain outstanding.
