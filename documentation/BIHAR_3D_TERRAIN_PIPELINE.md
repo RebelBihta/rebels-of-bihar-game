@@ -135,3 +135,10 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - The lightweight AI uses direct steering for patrol/chase, line-of-sight ray tests, short-range engagement and cooldown-based hitscan attacks. Collision queries include terrain and player layers so static cover can block shots.
 - Bots share the damageable group and can be eliminated by the existing player weapon ray system.
 - This is deliberately an offline prototype; there is no NavigationServer path mesh, network simulation or ranked matchmaking. Validate obstacle traversal, cover behavior, hit feedback and mobile performance in a real Godot runtime before treating the AI as production-ready.
+
+
+## Tactical enemy behaviour extension
+- Enemy patrol script now exposes Easy / Normal / Hard difficulty configuration, a 24-round magazine with reserve ammo and timed reload, low-health/reload cover-seeking heuristics, and alternating flank movement.
+- Cover candidates are selected from the existing combat_cover group using relative distance/alignment scoring. Movement remains direct steering; no NavigationServer obstacle avoidance is claimed.
+- The overhead status label reports tactical state and ammo. Procedural body bob is only placeholder motion, not a replacement for a retargeted soldier animation set.
+- Phase 2 smoke coverage verifies difficulty tuning and reload ammo transfer. Runtime cover traversal, line-of-fire occlusion, reload timing under pressure, and mobile performance still require in-game validation.
