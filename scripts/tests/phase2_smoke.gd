@@ -63,6 +63,9 @@ func _run_tests() -> void:
     var far_terrain_chunk = scene.find_child("BiharTerrainChunkLOD_1_1", true, false)
     _check(near_terrain_chunk != null and float(near_terrain_chunk.visibility_range_end) == 1800.0, "near terrain LOD covers central Bihta gameplay area")
     _check(far_terrain_chunk != null and float(far_terrain_chunk.visibility_range_end) == 5000.0, "far terrain LOD remains visible across the full 6 km map")
+    _check(bool(terrain_instance.get("_terrain_ready")), "Copernicus DEM height sampler is initialized")
+    var satellite_material = near_terrain_chunk.get_active_material(0) if near_terrain_chunk != null else null
+    _check(satellite_material is StandardMaterial3D and satellite_material.albedo_texture != null, "Sentinel-2 satellite image is bound to the terrain material")
     _check(scene.has_method("_terrain_height_at"), "practice scene exposes DEM surface-height placement helper")
     _check(scene.has_method("_terrain_strip_x"), "practice scene exposes subdivided terrain-following strip builder")
     var terrain_road = scene.find_child("NH83TerrainRoad", true, false)
