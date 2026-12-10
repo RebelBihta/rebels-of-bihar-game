@@ -142,3 +142,11 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - Cover candidates are selected from the existing combat_cover group using relative distance/alignment scoring. Movement remains direct steering; no NavigationServer obstacle avoidance is claimed.
 - The overhead status label reports tactical state and ammo. Procedural body bob is only placeholder motion, not a replacement for a retargeted soldier animation set.
 - Phase 2 smoke coverage verifies difficulty tuning and reload ammo transfer. Runtime cover traversal, line-of-fire occlusion, reload timing under pressure, and mobile performance still require in-game validation.
+
+
+## Soldier asset and squad AI integration
+- Enemy visual now attempts to instance the same `soldier_human.glb` used by the player, with a procedural fallback.
+- AnimationPlayer lookup and clip-name matching drive idle / locomotion / jump-fall / combat / reload states where matching clips exist in the GLB.
+- Current practice bots receive SUPPORT and FLANKER squad roles, retain a five-second last-seen target memory, and use local forward/side collision rays to steer around nearby static geometry.
+- The avoidance layer is deliberately lightweight and mobile-conscious. It does not replace a NavigationServer3D navigation mesh, dynamic obstacle avoidance, squad cover planning, or online authoritative AI.
+- Smoke tests validate the imported soldier scene instance, animation/steering method availability and role assignment. Actual model proportions, clip names, animation retargeting, weapon grip and Android frame cost still need runtime validation.
