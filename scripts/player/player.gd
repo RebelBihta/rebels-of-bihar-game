@@ -13,6 +13,8 @@ const GROUND_ACCEL := 30.0
 const AIR_ACCEL := 8.0
 const STAND_HEIGHT := 1.8
 const CROUCH_HEIGHT := 1.2
+const PRONE_HEIGHT := 0.72
+const PRONE_SPEED := 1.15
 const RADIUS := 0.35
 const CAM_DISTANCE := 3.4
 const WeaponSystemScript := preload("res://scripts/combat/weapon_system.gd")
@@ -24,6 +26,7 @@ var gravity: float = 9.8
 var yaw: float = 0.0  # radians
 var pitch_deg: float = -12.0
 var crouching: bool = false
+var prone: bool = false
 var anim_time: float = 0.0
 var footstep_timer: float = 0.0
 
@@ -61,6 +64,7 @@ func _ready() -> void:
     process_mode = Node.PROCESS_MODE_PAUSABLE
     add_to_group("player")
     gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+    _ensure_prone_input_action()
     collision_layer = 2
     collision_mask = 1
     _build_collider()
@@ -324,16 +328,34 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # ---------------------------------------------------------------- movement
 
-func _set_crouch(on: bool) -> void:
-    if on == crouching:
-        return
-    if not on:
-        # Only stand up if there is headroom.
-        if test_move(global_transform, Vector3.UP * (STAND_HEIGHT - CROUCH_HEIGHT)):
+func _ensure_prone_input_action() -> void:
+    if not InputMap.has_action("prone"):
+        InputMap.add_action("prone")
+        var key := InputEventKey.new()
+        key.physical_keycode = KEY_Z
+        InputMap.action_add_event("prone", key)
+
+
+func _set_stance(next_prone: bool, next_crouch: bool) -> void:
+    var target_height := PRONE_HEIGHT if next_prone else (CROUCH_HEIGHT if next_crouch else STAND_HEIGHT)
+    if target_height > capsule.height:
+        # Do not stand/crouch into a ceiling or low obstacle.
+        if test_move(global_transform, Vector3.UP * (target_height - capsule.height)):
             return
-    crouching = on
-    capsule.height = CROUCH_HEIGHT if crouching else STAND_HEIGHT
+    prone = next_prone
+    crouching = next_crouch and not next_prone
+    capsule.height = target_height
     collider.position.y = capsule.height * 0.5
+
+
+func _set_crouch(on: bool) -> void:
+    if prone and on:
+        return
+    _set_stance(false, on)
+
+
+func _set_prone(on: bool) -> void:
+    _set_stance(on, false)
 
 
 func _physics_process(delta: float) -> void:
@@ -345,18 +367,25 @@ func _physics_process(delta: float) -> void:
         return
     if model != null:
         model.rotation.z = move_toward(model.rotation.z, 0.0, 5.0 * delta)
-    _set_crouch(Input.is_action_pressed("crouch"))
+    if Input.is_action_just_pressed("prone"):
+        _set_prone(not prone)
+    elif prone and Input.is_action_just_pressed("crouch"):
+        _set_prone(false)
+    if not prone:
+        _set_crouch(Input.is_action_pressed("crouch"))
 
     if not is_on_floor():
         velocity.y -= gravity * delta
-    elif Input.is_action_just_pressed("jump") and not crouching:
+    elif Input.is_action_just_pressed("jump") and not crouching and not prone:
         velocity.y = JUMP_VELOCITY
 
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     var move := Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0.0, input_dir.y)
 
     var speed := WALK_SPEED
-    if crouching:
+    if prone:
+        speed = PRONE_SPEED
+    elif crouching:
         speed = CROUCH_SPEED
     elif Input.is_action_pressed("sprint") and input_dir.y <= 0.1:
         speed = SPRINT_SPEED
@@ -442,11 +471,13 @@ func _process(delta: float) -> void:
         arms[0].rotation.z = 0.0
         arms[1].rotation.z = 0.0
 
-    var target_scale := CROUCH_HEIGHT / STAND_HEIGHT if crouching else 1.0
+    var target_scale := PRONE_HEIGHT / STAND_HEIGHT if prone else (CROUCH_HEIGHT / STAND_HEIGHT if crouching else 1.0)
     model.scale.y = lerpf(model.scale.y, target_scale, minf(1.0, 12.0 * delta))
     if imported_animation_player != null and imported_soldier != null:
         var combat_animation_playing := false
-        if combat_reload_pose:
+        if prone:
+            combat_animation_playing = _play_soldier_animation(["prone", "lying", "crawling"])
+        elif combat_reload_pose:
             combat_animation_playing = _play_soldier_animation(["reload", "reloading", "rifle_reload"])
         elif combat_aim_pose:
             combat_animation_playing = _play_soldier_animation(["aim", "aim_rifle", "rifle_aim", "armed_idle"])
@@ -461,10 +492,10 @@ func _process(delta: float) -> void:
                 _play_soldier_animation(["walk", "locomotion"])
             else:
                 _play_soldier_animation(["idle", "Idle", "mixamo.com"])
-    var target_cam := 1.1 if crouching else 1.55
+    var target_cam := 0.62 if prone else (1.1 if crouching else 1.55)
     cam_rig.position.y = lerpf(cam_rig.position.y, target_cam, minf(1.0, 10.0 * delta))
     if camera != null:
-        var target_fov := 68.0 if crouching else (79.0 if speed > WALK_SPEED * 1.35 and is_on_floor() else 72.0)
+        var target_fov := 64.0 if prone else (68.0 if crouching else (79.0 if speed > WALK_SPEED * 1.35 and is_on_floor() else 72.0))
         if drop_active:
             target_fov = 76.0
         camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 3.5))
