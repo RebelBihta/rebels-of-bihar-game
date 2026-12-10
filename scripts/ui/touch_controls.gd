@@ -146,7 +146,7 @@ func _set_action(action: String, strength: float) -> void:
 func _draw() -> void:
     var scale_ui := _ui_scale()
     var font := ThemeDB.fallback_font
-    var origin := stick_origin if stick_touch != -1 else Vector2(170, size.y - 150) * scale_ui
+    var origin := stick_origin if stick_touch != -1 else Vector2(170.0 * scale_ui, size.y - 150.0 * scale_ui)
     var knob := stick_pos if stick_touch != -1 else origin
     var stick_radius := STICK_RADIUS * scale_ui
     draw_circle(origin, stick_radius, Color(1, 1, 1, 0.07))
