@@ -66,6 +66,12 @@ var spread_bloom: float = 0.0
 var aiming: bool = false
 var touch_aim_enabled: bool = false
 var default_camera_fov: float = 75.0
+const ATTACHMENTS: Dictionary = {
+    "red_dot": {"slot": "optic", "label": "RED DOT", "aim_fov": 50.0, "spread_mult": 1.0, "recoil_mult": 1.0},
+    "compensator": {"slot": "muzzle", "label": "COMPENSATOR", "aim_fov": 58.0, "spread_mult": 1.0, "recoil_mult": 0.82},
+    "angled_grip": {"slot": "underbarrel", "label": "ANGLED GRIP", "aim_fov": 58.0, "spread_mult": 0.84, "recoil_mult": 0.94}
+}
+var installed_attachments: Dictionary = {"carbine": {}, "shotgun": {}, "pistol": {}}
 
 
 func _ready() -> void:
@@ -125,7 +131,7 @@ func _update_weapon_motion(delta: float) -> void:
     weapon_visual.position = weapon_home_position + aim_offset + Vector3(0.0, bob - visual_recoil * 0.045, visual_recoil * 0.10)
     weapon_visual.rotation.x = -visual_recoil * 0.11
     if view_camera != null:
-        var target_fov := 58.0 if aiming else default_camera_fov
+        var target_fov := get_aim_fov() if aiming else default_camera_fov
         view_camera.fov = lerpf(view_camera.fov, target_fov, clampf(delta * 10.0, 0.0, 1.0))
     if magazine_visual != null:
         var reload_phase := 0.0
@@ -153,7 +159,56 @@ func toggle_touch_aim() -> void:
 
 
 func get_recoil_strength() -> float:
-    return float(_current_spec().get("recoil", 0.25)) * (0.58 if aiming else 1.0)
+    var recoil_multiplier := _get_attachment_multiplier("recoil_mult")
+    return float(_current_spec().get("recoil", 0.25)) * recoil_multiplier * (0.58 if aiming else 1.0)
+
+func get_aim_fov() -> float:
+    var optic_fov := 58.0
+    var parts: Dictionary = installed_attachments.get(current_weapon_id(), {})
+    for attachment_id in parts.values():
+        var attachment: Dictionary = ATTACHMENTS.get(str(attachment_id), {})
+        if str(attachment.get("slot", "")) == "optic":
+            optic_fov = float(attachment.get("aim_fov", 58.0))
+    return optic_fov
+
+func _get_attachment_multiplier(stat: String) -> float:
+    var multiplier := 1.0
+    var parts: Dictionary = installed_attachments.get(current_weapon_id(), {})
+    for attachment_id in parts.values():
+        var attachment: Dictionary = ATTACHMENTS.get(str(attachment_id), {})
+        multiplier *= float(attachment.get(stat, 1.0))
+    return multiplier
+
+func install_attachment(attachment_id: String) -> bool:
+    if not ATTACHMENTS.has(attachment_id):
+        return false
+    var id := current_weapon_id()
+    var attachment: Dictionary = ATTACHMENTS[attachment_id]
+    var slot := str(attachment.get("slot", ""))
+    var parts: Dictionary = installed_attachments.get(id, {}).duplicate()
+    parts[slot] = attachment_id
+    installed_attachments[id] = parts
+    _emit_state()
+    return true
+
+func remove_attachment(slot: String) -> bool:
+    var id := current_weapon_id()
+    var parts: Dictionary = installed_attachments.get(id, {}).duplicate()
+    if not parts.has(slot):
+        return false
+    parts.erase(slot)
+    installed_attachments[id] = parts
+    _emit_state()
+    return true
+
+func get_attachment_summary() -> String:
+    var parts: Dictionary = installed_attachments.get(current_weapon_id(), {})
+    if parts.is_empty():
+        return "ATTACHMENTS: NONE"
+    var labels: Array[String] = []
+    for attachment_id in parts.values():
+        labels.append(str(ATTACHMENTS[str(attachment_id)]["label"]))
+    return "ATTACHMENTS: " + " / ".join(labels)
 
 
 func current_weapon_id() -> String:
@@ -180,7 +235,7 @@ func get_reticle_gap() -> float:
     var movement_spread := clampf(movement_speed * 1.15, 0.0, 13.0)
     var air_spread := 7.0 if airborne else 0.0
     var stance_spread := -2.0 if player != null and player.crouching else 0.0
-    var weapon_spread := float(_current_spec().get("spread", 0.006)) * 180.0
+    var weapon_spread := float(_current_spec().get("spread", 0.006)) * 180.0 * _get_attachment_multiplier("spread_mult")
     var aim_scale := 0.42 if aiming else 1.0
     return clampf((6.0 + movement_spread + air_spread + stance_spread + weapon_spread + spread_bloom * 8.0 + visual_recoil * 13.0) * aim_scale, 3.0, 38.0)
 
@@ -215,7 +270,7 @@ func _try_fire() -> void:
     var pellets := int(spec["pellets"])
     var recoil_strength := get_recoil_strength()
     spread_bloom = minf(2.2, spread_bloom + (0.12 if aiming else 0.24) * recoil_strength + (0.12 if pellets > 1 else 0.0))
-    var shot_spread := float(spec["spread"]) * (0.58 if aiming else 1.0) + spread_bloom * 0.0018
+    var shot_spread := float(spec["spread"]) * _get_attachment_multiplier("spread_mult") * (0.58 if aiming else 1.0) + spread_bloom * 0.0018
     for _i in range(pellets):
         _shoot_ray(float(spec["damage"]), shot_spread)
 
