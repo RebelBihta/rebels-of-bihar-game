@@ -43,6 +43,7 @@ var imported_animation_name := ""
 var squad_role := "ASSAULT"
 var last_known_target_position := Vector3.ZERO
 var target_memory_timer := 0.0
+var damage_reaction_timer := 0.0
 var status_label: Label3D
 
 
@@ -280,6 +281,10 @@ func _physics_process(delta: float) -> void:
         target = players[0] as Node3D
 
     fire_cooldown = maxf(0.0, fire_cooldown - delta)
+    damage_reaction_timer = maxf(0.0, damage_reaction_timer - delta)
+    if body_visual != null:
+        var reaction_scale := 1.0 + 0.07 * (damage_reaction_timer / 0.14)
+        body_visual.scale = Vector3(reaction_scale, 1.0 - (reaction_scale - 1.0) * 0.5, reaction_scale)
     think_cooldown = maxf(0.0, think_cooldown - delta)
     tactical_cooldown = maxf(0.0, tactical_cooldown - delta)
     if is_reloading:
@@ -329,11 +334,16 @@ func _physics_process(delta: float) -> void:
             move_speed = CHASE_SPEED
             move_direction = Vector3(to_target.x, 0.0, to_target.z).normalized()
         elif distance > 9.0 and tactical_cooldown <= 0.0:
-            state = "FLANK"
             var to_player := Vector3(to_target.x, 0.0, to_target.z).normalized()
-            var flank_point := target.global_position + Vector3(-to_player.z, 0.0, to_player.x) * flank_side * 5.0
-            var flank_delta := flank_point - global_position
-            move_direction = Vector3(flank_delta.x, 0.0, flank_delta.z).normalized()
+            var tactical_point: Vector3
+            if squad_role == "FLANKER":
+                state = "FLANK"
+                tactical_point = target.global_position + Vector3(-to_player.z, 0.0, to_player.x) * flank_side * 6.5
+            else:
+                state = "SUPPORT"
+                tactical_point = target.global_position - to_player * 12.0 + Vector3(-to_player.z, 0.0, to_player.x) * flank_side * 2.0
+            var tactical_delta := tactical_point - global_position
+            move_direction = Vector3(tactical_delta.x, 0.0, tactical_delta.z).normalized()
             move_speed = WALK_SPEED
             tactical_cooldown = 2.5
         else:
@@ -420,6 +430,9 @@ func apply_damage(amount: float) -> void:
     if health <= 0.0:
         return
     health = maxf(0.0, health - maxf(0.0, amount))
+    damage_reaction_timer = 0.14
+    if status_label != null:
+        status_label.text = "HIT  ·  %d HP" % int(health)
     if health <= 60.0 and cover_target == Vector3.ZERO:
         cover_target = _find_cover_position()
     health_changed.emit(health, MAX_HEALTH)
