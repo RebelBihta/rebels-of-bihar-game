@@ -111,8 +111,15 @@ func _input(event: InputEvent) -> void:
 
 
 func _touch_down(index: int, pos: Vector2) -> void:
-    if pos.y < 58.0 and pos.x < 210.0:
-        set_edit_mode(not edit_mode)
+    if pos.y < 58.0 and pos.x < 240.0:
+        if pos.x < 60.0:
+            set_edit_mode(not edit_mode)
+        elif edit_mode and pos.x < 120.0:
+            adjust_button_size(false)
+        elif edit_mode and pos.x < 180.0:
+            adjust_button_size(true)
+        elif edit_mode:
+            reset_layout()
         return
     for i in buttons.size():
         var b: Dictionary = buttons[i]
@@ -227,4 +234,4 @@ func _draw() -> void:
         draw_circle(c, r, fill)
         draw_arc(c, r, 0.0, TAU, 40, Color(1,1,1,0.6), 2.0 if not edit_mode else 3.0)
         draw_string(font, c + Vector2(-r, 6), str(b["name"]), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 13, Color.WHITE)
-    draw_string(font, Vector2(18, 34), "HUD EDIT: TAP TOP-LEFT TO TOGGLE" if not edit_mode else "HUD EDIT ON  ·  DRAG BUTTONS / JOYSTICK  ·  AUTO-SAVED", HORIZONTAL_ALIGNMENT_LEFT, 650, 17, Color(1.0,0.25,0.3) if edit_mode else Color(1,1,1,0.55))
+    draw_string(font, Vector2(18, 34), "HUD: TAP LEFT TOP TO EDIT" if not edit_mode else "EDIT ON: DRAG  ·  60-120 SIZE-  ·  120-180 SIZE+  ·  180-240 RESET", HORIZONTAL_ALIGNMENT_LEFT, 650, 17, Color(1.0,0.25,0.3) if edit_mode else Color(1,1,1,0.55))
