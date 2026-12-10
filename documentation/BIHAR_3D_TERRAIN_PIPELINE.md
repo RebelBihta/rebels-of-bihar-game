@@ -109,3 +109,9 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - Props are grouped as `combat_cover` so future encounter logic can query them without relying on display names.
 - Cover positions use the shared terrain-aware box helper; their collision remains static and their geometry is intentionally low-profile.
 - This is a prototype combat-space pass. It does not add destructibility, AI opponents, ballistic penetration, or networked gameplay.
+
+
+## Enterable building prototype
+- One village house is now built as a collision-enabled shell with a walk-through front opening and two side window openings. A floor, roof, basic interior obstacles and a carbine-ammo pickup are included.
+- The shell remains aligned to the DEM-derived foundation height and is tagged `enterable_building` for future building/loot systems.
+- Other houses remain solid block placeholders. This prototype does not yet provide animated doors, multi-storey stairs, or a generalized modular interior kit.
