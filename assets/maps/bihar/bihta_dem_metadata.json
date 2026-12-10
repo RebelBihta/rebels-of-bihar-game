@@ -7,7 +7,7 @@
     84.9,
     25.584
   ],
-  "world_size_m": 6000.0,
+  "world_size_m": 6000,
   "dem": {
     "dataset": "Copernicus DEM GLO-30 Public",
     "source_url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N25_00_E084_00_DEM/Copernicus_DSM_COG_10_N25_00_E084_00_DEM.tif",
@@ -27,8 +27,8 @@
   },
   "generated_utc": "2026-12-10T05:50:22.070925+00:00",
   "attribution": [
-    "Copernicus DEM: \u00a9 DLR e.V. 2010\u20132014, Airbus Defence and Space GmbH 2014\u20132018, provided under COPERNICUS by the European Union and ESA.",
-    "Satellite: \u00a9 Copernicus Sentinel data [acquisition year], processed from Sentinel-2 Level-2A."
+    "Copernicus DEM: © DLR e.V. 2010–2014, Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.",
+    "Satellite: © Copernicus Sentinel data 2026, processed from Sentinel-2 Level-2A."
   ],
   "terms": [
     "https://copernicus-dem-30m.s3.amazonaws.com/readme.html",
