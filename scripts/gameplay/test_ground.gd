@@ -36,6 +36,8 @@ var match_button: Button
 var queue_mode_option: OptionButton
 var revive_button: Button
 var squad_command_option: OptionButton
+var share_medkit_button: Button
+var self_revive_button: Button
 var game_over_title: Label
 var game_over_subtitle: Label
 var vehicle
@@ -1152,6 +1154,22 @@ func _on_match_phase_changed(_phase: String, detail: String) -> void:
     _refresh_revive_button()
 
 
+func _share_team_medkit() -> void:
+    if match_flow != null and match_flow.share_medkit_nearest():
+        if hit_label != null:
+            hit_label.text = "MED KIT SHARED WITH NEAREST TEAMMATE"
+    elif hit_label != null:
+        hit_label.text = "NEED MED KIT + TEAMMATE WITHIN 4M"
+
+
+func _begin_player_self_revive() -> void:
+    if match_flow != null and match_flow.begin_player_self_revive():
+        if hit_label != null:
+            hit_label.text = "SELF REVIVE STARTED  ·  HOLD STILL"
+    elif hit_label != null:
+        hit_label.text = "SELF REVIVE NEEDS A MED KIT"
+
+
 func _on_squad_command_selected(index: int) -> void:
     if match_flow == null:
         return
@@ -1181,6 +1199,15 @@ func _refresh_revive_button() -> void:
     var reviving := is_instance_valid(match_flow.revive_target)
     revive_button.disabled = not has_squad or match_flow.phase != MatchFlowScript.PHASE_ACTIVE or match_flow.get_downed_squadmate_count() <= 0 or reviving
     revive_button.text = "REVIVING..." if reviving else "REVIVE TEAMMATE"
+    if share_medkit_button != null:
+        share_medkit_button.visible = has_squad
+        share_medkit_button.disabled = not has_squad or match_flow.phase != MatchFlowScript.PHASE_ACTIVE or player.inventory.get_item_count("med_kit") <= 0
+    if self_revive_button != null:
+        var stats = player.get("combat_stats")
+        var downed := stats != null and bool(stats.get("is_downed"))
+        self_revive_button.visible = downed
+        self_revive_button.disabled = not downed or player.inventory.get_item_count("med_kit") <= 0 or match_flow.self_revive_active
+        self_revive_button.text = "SELF REVIVING..." if match_flow.self_revive_active else "SELF REVIVE  ·  MED KIT"
 
 
 func _on_queue_mode_selected(_index: int) -> void:
@@ -1266,6 +1293,22 @@ func _build_hud() -> void:
     squad_command_option.tooltip_text = "Offline AI orders: Follow, hold position or advance and engage nearby hostiles."
     squad_command_option.item_selected.connect(_on_squad_command_selected)
     hud.add_child(squad_command_option)
+    share_medkit_button = Button.new()
+    share_medkit_button.name = "ShareTeamMedkitButton"
+    share_medkit_button.text = "GIVE TEAM MED KIT"
+    share_medkit_button.position = Vector2(16, 326)
+    share_medkit_button.custom_minimum_size = Vector2(174, 38)
+    share_medkit_button.visible = false
+    share_medkit_button.pressed.connect(_share_team_medkit)
+    hud.add_child(share_medkit_button)
+    self_revive_button = Button.new()
+    self_revive_button.name = "PlayerSelfReviveButton"
+    self_revive_button.text = "SELF REVIVE  ·  MED KIT"
+    self_revive_button.position = Vector2(16, 370)
+    self_revive_button.custom_minimum_size = Vector2(190, 38)
+    self_revive_button.visible = false
+    self_revive_button.pressed.connect(_begin_player_self_revive)
+    hud.add_child(self_revive_button)
     player.combat_stats.stats_changed.connect(_on_stats_changed)
     player.combat_stats.eliminated.connect(_on_player_eliminated)
     _on_stats_changed(player.combat_stats.health, player.combat_stats.armor)
@@ -1515,6 +1558,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
+    _refresh_revive_button()
     if not player.drop_active and drop_button != null and drop_button.text == "RESET DROP":
         drop_button.text = "START DROP"
         parachute_button.visible = false
