@@ -144,4 +144,4 @@
 - Added additional procedural firearm furniture: handguard ventilation slots, trigger guard and trigger, pistol grip, front/rear sights, charging handle and magazine ribs.
 - Existing weapon stats, ammo, fire rate, recoil, hit detection and the two-main-plus-sidearm loadout rules are unchanged.
 - These are lightweight procedural visual details, not final scanned/production weapon assets. Weapon grip alignment with the imported soldier GLB still needs device inspection.
-- Latest validation workflow: GitHub Actions run 134 is queued; do not mark this pass validated until it completes.
+- Godot 4.3 GitHub Actions run 134 passed editor import/script parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests. Android visual/touch QA remains pending.
