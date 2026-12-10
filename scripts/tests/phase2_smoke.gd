@@ -87,7 +87,11 @@ func _run_tests() -> void:
     _check(is_equal_approx(vehicle.position.y, scene.call("_terrain_height_at", vehicle.position.x, vehicle.position.z)), "practice vehicle starts at the sampled terrain height")
     var practice_targets := get_nodes_in_group("damageable")
     for practice_target in practice_targets:
-        _check(is_equal_approx(practice_target.position.y, scene.call("_terrain_height_at", practice_target.position.x, practice_target.position.z)), "practice target is aligned to sampled terrain height")
+        var sampled_height: float = float(scene.call("_terrain_height_at", practice_target.position.x, practice_target.position.z))
+        if practice_target.is_in_group("enemy_bot"):
+            _check(is_equal_approx(practice_target.position.y, sampled_height + 0.95), "enemy bot spawn uses DEM ground height plus capsule clearance")
+        else:
+            _check(is_equal_approx(practice_target.position.y, sampled_height), "practice target is aligned to sampled terrain height")
     var medkit_world_pickup = scene.find_child("MED_KIT", true, false)
     _check(medkit_world_pickup != null, "world med kit pickup exists")
     _check(is_equal_approx(medkit_world_pickup.position.y, scene.call("_terrain_height_at", medkit_world_pickup.position.x, medkit_world_pickup.position.z)), "loot pickup is aligned to sampled terrain height")
