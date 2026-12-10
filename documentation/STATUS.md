@@ -375,3 +375,4 @@
 - Added smoke coverage for queue sizes, invalid queue fallback, score calculation, deterministic cache rolls, twelve spawned cache pickups and the match result summary.
 - Important limitation: Duo/Squad currently configure the intended team-size rule only. Teammate AI, team revive/shared inventory, friendly-fire rules, team elimination and real party matchmaking are not implemented. The two current AI bots remain offline hostiles.
 - Online ranked scoring remains disabled until a server-authoritative backend exists.
+- Final validation: Godot 4.3 GitHub Actions run 239 passed editor import/script parsing, main-menu startup, combat-scene startup and the Phase 2 mechanics smoke suite, including queue, score and loot-cache assertions. This remains headless code validation; Android/Windows device QA is pending.
