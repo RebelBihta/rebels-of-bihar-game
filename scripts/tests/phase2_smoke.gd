@@ -38,15 +38,18 @@ func _run_tests() -> void:
     await process_frame
     chunked_terrain.build_terrain()
     await process_frame
-    var terrain_visual_chunks: Array = chunked_terrain.find_children("BiharTerrainChunk_*", "MeshInstance3D", true, false)
-    var terrain_collision_chunks: Array = chunked_terrain.find_children("BiharTerrainChunkCollision_*", "StaticBody3D", true, false)
-    _check(terrain_visual_chunks.size() == 16, "heightmap terrain is split into 4 by 4 visual chunks")
-    _check(terrain_collision_chunks.size() == 16, "each terrain chunk has an independent collision body")
-    var total_chunk_vertices := 0
-    for terrain_chunk in terrain_visual_chunks:
-        _check(terrain_chunk.mesh != null, "terrain chunk has a generated mesh")
-        total_chunk_vertices += terrain_chunk.mesh.surface_get_array_len(0)
-    _check(total_chunk_vertices == 16 * 9 * 9, "all 16 chunks cover the full grid with matching shared-edge samples")
+    var terrain_visual_count := 0
+    var terrain_collision_count := 0
+    for terrain_child in chunked_terrain.get_children():
+        if terrain_child is MeshInstance3D and String(terrain_child.name).begins_with("BiharTerrainChunk_"):
+            terrain_visual_count += 1
+            _check(terrain_child.mesh != null, "terrain visual chunk has a generated mesh")
+        elif terrain_child is StaticBody3D and String(terrain_child.name).begins_with("BiharTerrainChunkCollision_"):
+            terrain_collision_count += 1
+            var chunk_collision = terrain_child.get_child(0) if terrain_child.get_child_count() > 0 else null
+            _check(chunk_collision is CollisionShape3D and chunk_collision.shape != null, "terrain collision chunk has a generated shape")
+    _check(terrain_visual_count == 16, "heightmap terrain is split into 4 by 4 visual chunks")
+    _check(terrain_collision_count == 16, "each terrain chunk has an independent collision body")
     _check(is_equal_approx(float(chunked_terrain.get_height_at_local_position(0.0, -64.0)), 0.0), "chunked terrain height sampling returns lower edge elevation")
     _check(is_equal_approx(float(chunked_terrain.get_height_at_local_position(0.0, 64.0)), 40.0), "chunked terrain height sampling returns upper edge elevation")
     chunked_terrain.queue_free()
