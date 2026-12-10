@@ -120,6 +120,7 @@
 - Added recursive AnimationPlayer discovery and best-effort idle / walk / run / jump animation selection when matching clips are present in the imported asset.
 - Kept the CharacterBody3D capsule, movement, collision, camera, weapon controller and gameplay state independent of the imported render model.
 - Added a smoke-test assertion that the realistic GLB instance is present when the repository asset is available.
+- Godot 4.3 GitHub Actions run 128 passed editor import/script parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests. The GLB import generated and committed its extracted texture/import sidecar resources. Headless dummy rendering emitted non-fatal mesh-storage diagnostics and an LOD normal warning; these still need inspection.
 - This source integration is not yet visually verified on Android. Model scale/orientation, rig compatibility, animation clip names, weapon grip alignment, shadows and frame-time must be checked in Godot 4.3 and on a real device before calling the character production-ready.
 
 ## Phase 2.10 — Responsive combat reticle
