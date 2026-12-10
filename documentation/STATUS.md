@@ -463,3 +463,11 @@
 - Reload generation tokens prevent a pending reload coroutine from transferring ammo into a weapon after it has been swapped out.
 - Added smoke coverage for pickup, swap, drop/return, ammo preservation, duplicate rejection, sidearm protection, invalid slot rejection and rarity effects.
 - Limitations: weapon pickups and rarity state are local/offline and not persistent or server-authoritative. Weapon visuals remain procedural and real Android/Windows playtesting is still required.
+
+
+## 2026-12-10 — Weapon model variants and firing effects
+- Added separate procedural geometry groups for the R-12 Carbine, Breach-8 Shotgun, V-9 SMG, S-14 DMR and P-9 pistol. Each weapon now shows its own profile details (pump/tube, compact stock, long optic/bipod, slide, gas block and related furniture) rather than relying only on a shared scaled mesh.
+- Added animated brass/shell casing ejection on each shot, with a seven-casing visual cap to protect mobile performance and automatic cleanup.
+- Muzzle flash now briefly illuminates nearby surfaces through a short-range OmniLight; the existing flash mesh remains time-limited.
+- Existing hitscan impact sparks remain the impact feedback. Added smoke checks for all five weapon detail groups, casing effect API and muzzle light.
+- These are original low-poly procedural visuals, not downloaded production gun models, hand-authored animation clips or physical ballistic casings. Android GPU/performance and visual QA remain required.
