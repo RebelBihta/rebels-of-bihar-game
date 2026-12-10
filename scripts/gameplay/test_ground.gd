@@ -13,6 +13,7 @@ const SafeZoneScript := preload("res://scripts/battle_royale/safe_zone.gd")
 const VehicleControllerScript := preload("res://scripts/vehicles/vehicle_controller.gd")
 const CombatReticleScript := preload("res://scripts/ui/combat_reticle.gd")
 const BattleMapScript := preload("res://scripts/ui/battle_map.gd")
+const BiharTerrainScript := preload("res://scripts/world/bihar_heightmap_terrain.gd")
 const MENU_SCENE := "res://scenes/boot/main_menu.tscn"
 const SPAWN := Vector3(0.0, 1.0, 12.0)
 
@@ -163,12 +164,24 @@ func _label(text: String, pos: Vector3) -> void:
 func _build_world() -> void:
     # Ground (200 x 200 m) + invisible boundary walls.
     # World-space procedural shader adds layered grass/soil variation without texture downloads.
-    var ground := _box(Vector3(0, -0.5, 0), Vector3(200, 1, 200), Color(0.36, 0.45, 0.22))
-    var ground_shader := load("res://shaders/bihta_ground.gdshader") as Shader
-    if ground_shader != null:
-        var ground_material := ShaderMaterial.new()
-        ground_material.shader = ground_shader
-        ground.get_child(1).material_override = ground_material
+    var ground
+    var terrain_data_available := ResourceLoader.exists("res://assets/maps/bihar/bihta_dem.png")
+    if terrain_data_available:
+        var terrain := BiharTerrainScript.new()
+        terrain.name = "BihtaDEMDrivenTerrain"
+        terrain.world_size_m = 200.0
+        terrain.vertical_scale_m = 35.0
+        terrain.grid_resolution = 257
+        terrain.generate_collision = true
+        add_child(terrain)
+        # A real DEM controls the ground when the processed raster is present.
+    else:
+        ground = _box(Vector3(0, -0.5, 0), Vector3(200, 1, 200), Color(0.36, 0.45, 0.22))
+        var ground_shader := load("res://shaders/bihta_ground.gdshader") as Shader
+        if ground_shader != null:
+            var ground_material := ShaderMaterial.new()
+            ground_material.shader = ground_shader
+            ground.get_child(1).material_override = ground_material
     var invisible := Color(0, 0, 0)
     for s in [-1, 1]:
         var wall_x := _box(Vector3(100.5 * s, 5, 0), Vector3(1, 10, 201), invisible)
