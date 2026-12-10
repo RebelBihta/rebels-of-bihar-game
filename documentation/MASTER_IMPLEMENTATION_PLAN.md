@@ -254,3 +254,11 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Common/Rare/Epic/Legendary weapon tiers apply small damage adjustments of 0% / 1% / 2.5% / 4%; no other stat is inflated by rarity.
 - Added regression assertions for weapon pickup/swap/drop, ammo and slot preservation, invalid input rejection and rarity modifiers.
 - This remains local/offline prototype logic; no server-side inventory, persistent loot, online ranked authority or device playtest is claimed.
+
+
+## Current execution update (2026-12-10 — weapon-specific models and firing effects)
+- Added distinct procedural weapon detail groups for all five weapon types: Carbine, Shotgun, SMG, DMR and pistol. Weapon switching now reveals the corresponding geometry set.
+- Added short-lived casing ejection and cleanup, capped at seven visible casings; shotgun uses a larger red shell visual while other weapons use brass-colored casings.
+- Muzzle flash now includes a brief local light pulse. Existing impact sparks remain active for hitscan contacts.
+- Added smoke assertions for all weapon variants, muzzle light and casing-effect availability.
+- These are lightweight original procedural meshes/effects, not external photorealistic assets or production animation. Device QA is still needed.
