@@ -393,3 +393,11 @@
 - Squad orders propagate through the match controller to all spawned local AI companions. Invalid orders and orders outside a live match are rejected.
 - Aggressive posture uses a longer target-acquisition radius and stronger/faster placeholder support fire; these are prototype values, not final weapon balancing.
 - Extended Phase 2 smoke checks for the HUD control and command propagation. This remains offline AI behavior; no human teammate networking, voice comms, shared inventory, or online ranked integration is present.
+
+
+## 2026-12-10 — Squad supply sharing and player self-revive
+- Added safe backpack item transfer support (`take_item`) so team support can move a stored med kit without duplicating it.
+- Duo/Squad players can give a med kit to the nearest active AI teammate within 4 m. Teammates store up to three support med kits and automatically consume one at low health; the current prototype heal restores the stored med-kit potency.
+- Lethal player damage now enters a 25-second DOWNED state rather than immediately eliminating the player. A player carrying a med kit can channel a 3.5-second self-revive while staying within 1.8 m of the start position; successful revive consumes one med kit and restores its potency as health.
+- Added HUD controls for team med-kit sharing and self-revive, plus Phase 2 smoke coverage for item transfer, teammate healing, timed self-revive, and HUD availability.
+- Limitations: local/offline only; no network synchronization, teammate-to-teammate trading, revive animation, server anti-cheat, or final balancing. Normal med-kit healing is blocked while downed so the self-revive path cannot be bypassed.
