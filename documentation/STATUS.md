@@ -114,6 +114,14 @@
 - Godot 4.3 GitHub Actions run 89 passed editor parsing, main-menu startup, combat-scene startup and Phase 2 smoke tests, including the camera and vehicle visual assertions. Android visual and frame-rate checks remain pending.
 
 
+## Phase 2.11 — Realistic human soldier asset integration
+- Integrated the tracked `soldier_human.glb` as the primary player character visual.
+- Retained the original procedural soldier as a fallback if the GLB cannot be imported or instantiated; the old visual references remain available for smoke-test compatibility.
+- Added recursive AnimationPlayer discovery and best-effort idle / walk / run / jump animation selection when matching clips are present in the imported asset.
+- Kept the CharacterBody3D capsule, movement, collision, camera, weapon controller and gameplay state independent of the imported render model.
+- Added a smoke-test assertion that the realistic GLB instance is present when the repository asset is available.
+- This source integration is not yet visually verified on Android. Model scale/orientation, rig compatibility, animation clip names, weapon grip alignment, shadows and frame-time must be checked in Godot 4.3 and on a real device before calling the character production-ready.
+
 ## Phase 2.10 — Responsive combat reticle
 - Replaced the static center cross with a four-prong reticle that expands with movement speed, airborne state, weapon spread and visual recoil; crouching tightens it slightly.
 - Confirmed hits briefly show a brighter hit marker; no damage, weapon balance or hit detection rules were changed.
