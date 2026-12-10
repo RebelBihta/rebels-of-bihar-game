@@ -1,5 +1,13 @@
 # Development status
 
+## 2026-12-10 — Mobile touch controls hardening
+- Added responsive sizing for the virtual joystick and action buttons across compact and high-resolution landscape viewports.
+- Added explicit touch ownership so a second finger cannot steal a held button or cause premature release.
+- Restricted the right-side look-drag zone away from top HUD/map and lower action buttons to reduce accidental camera movement while tapping HUD controls.
+- Added application/window focus-loss cleanup to release held virtual actions and avoid stuck movement/fire after app switching.
+- Extended the Godot Phase 2 smoke test to cover jump press/release, fire multi-touch ownership, sticky crouch cleanup, compact viewport placement and joystick movement.
+- Godot 4.3 automated validation is pending for this change. Real Android visual, ergonomics, multi-touch and frame-time checks are still required.
+
 ## 2026-12-10 — Export-safe terrain raster loading
 - Changed the Bihar DEM loader to load the imported PNG as a Texture2D through Godot's ResourceLoader and read pixels with get_image(), rather than relying on Image.load_from_file() against a res:// path.
 - Updated the Phase 2 smoke test to inspect the imported DEM and satellite Texture2D resources the same way.
