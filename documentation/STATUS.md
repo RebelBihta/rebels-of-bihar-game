@@ -1,5 +1,14 @@
 # Development status
 
+## 2026-12-10 — Offline match flow, aircraft drop and winner screen
+- Added an explicit offline match lifecycle: WAITING → COUNTDOWN → AIRDROP → ACTIVE → WON/LOST.
+- Added a procedural transport aircraft that crosses the local Bihta test area during the drop phase; the player freefalls and can deploy the existing parachute.
+- Added a landing event from the player controller so the combat phase begins only after touchdown.
+- The match controller tracks the existing offline enemy bots; eliminating all tracked hostiles after landing declares a local champion, while player elimination declares a loss.
+- Added a START MATCH HUD control, phase/status text and a reusable CHAMPION/ELIMINATED result overlay with retry.
+- This remains a local offline prototype using the existing two bots. It is not a 100-player lobby, online matchmaking, authoritative server, or ranked result. Actual flight visuals, terrain landing and device QA remain necessary.
+- Godot 4.3 CI validation for this batch is running; results will be recorded after completion.
+
 ## 2026-12-10 — Procedural audio foundation
 - Added named Master, Music, SFX, UI and Ambient buses through the Godot default bus layout.
 - Added an AudioManager autoload that generates original short PCM WAV placeholders at runtime; no third-party or copyrighted sound files are bundled.
