@@ -461,7 +461,7 @@ func _build_enterable_village_house(cx: float, cz: float, base_y: float, wall_co
     _box_at_foundation_base(Vector3(cx, 2.92, cz + 2.9), Vector3(2.6, 0.48, wall_t), wall_color, base_y)
     # Side walls have centred window openings, with solid lower sills and upper lintels.
     for side in [-1.0, 1.0]:
-        var sx := cx + side * 2.9
+        var sx: float = cx + side * 2.9
         _box_at_foundation_base(Vector3(sx, wall_y, cz - 2.15), Vector3(wall_t, wall_h, 1.5), wall_color, base_y)
         _box_at_foundation_base(Vector3(sx, wall_y, cz + 2.15), Vector3(wall_t, wall_h, 1.5), wall_color, base_y)
         _box_at_foundation_base(Vector3(sx, 0.92, cz), Vector3(wall_t, 0.95, 1.4), wall_color, base_y)
