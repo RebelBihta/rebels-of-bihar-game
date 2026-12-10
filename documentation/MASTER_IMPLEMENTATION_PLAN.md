@@ -219,3 +219,10 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - [x] Tune enemy aim variance by EASY / NORMAL / HARD difficulty.
 - [ ] Add authored weapon animation clips, hand IK, ADS sights per weapon and mobile-device tuning.
 - [ ] Move damage, recoil validation and ranked combat outcomes to server authority before online release.
+
+
+## Current execution update (2026-12-10 — modular weapon attachments)
+- Added per-weapon optic, muzzle and underbarrel attachment slots with red-dot, compensator and angled-grip options.
+- Attachments affect ADS FOV, recoil and spread; install/remove and invalid-part handling are covered by Phase 2 smoke assertions.
+- These are local prototype stats and APIs, not online ranked inventory or multiplayer-synchronized equipment.
+- Godot 4.3 CI validation is required before this batch is considered verified; real-device visual and touch QA remain outstanding.
