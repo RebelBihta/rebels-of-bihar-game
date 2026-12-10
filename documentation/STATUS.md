@@ -376,3 +376,12 @@
 - Important limitation: Duo/Squad currently configure the intended team-size rule only. Teammate AI, team revive/shared inventory, friendly-fire rules, team elimination and real party matchmaking are not implemented. The two current AI bots remain offline hostiles.
 - Online ranked scoring remains disabled until a server-authoritative backend exists.
 - Final validation: Godot 4.3 GitHub Actions run 239 passed editor import/script parsing, main-menu startup, combat-scene startup and the Phase 2 mechanics smoke suite, including queue, score and loot-cache assertions. This remains headless code validation; Android/Windows device QA is pending.
+
+## 2026-12-10 — Offline squad companions and teammate revive
+- Added a local squad companion AI for Duo and Squad queue configurations. Duo spawns one companion; Squad spawns three, for team sizes of two and four including the human player.
+- Companions follow the player in a simple formation, use lightweight range-based cover fire against nearby offline hostile bots, and have independent health.
+- At zero health, a companion enters a 30-second downed state. The player can begin a four-second revive channel from close range; moving away cancels the channel. A successful revive restores 45 health and records one local assist.
+- Added a contextual HUD revive button and locked queue selection after the match starts.
+- Smoke tests cover Squad companion population, combat activation after landing, downed state, revive channel, restored health, assist count and the resulting local practice score.
+- Limitations: companion AI is offline and intentionally lightweight; no navigation mesh, tactical path planner, teammate weapons/inventory, player self-revive, teammate revive of the player, online party, network replication or authoritative ranked result is implemented. The companion fire is a prototype damage event, not a full replicated weapon simulation.
+
