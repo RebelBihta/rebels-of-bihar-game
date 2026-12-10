@@ -287,6 +287,11 @@ func _physics_process(delta: float) -> void:
     if drop_active:
         _process_drop(delta)
         return
+    if combat_stats != null and bool(combat_stats.get("is_downed")):
+        _process_downed_crawl(delta)
+        return
+    if model != null:
+        model.rotation.z = move_toward(model.rotation.z, 0.0, 5.0 * delta)
     _set_crouch(Input.is_action_pressed("crouch"))
 
     if not is_on_floor():
@@ -319,6 +324,23 @@ func _physics_process(delta: float) -> void:
     if global_position.y < -30.0:
         global_position = spawn_point
         velocity = Vector3.ZERO
+
+
+func _process_downed_crawl(delta: float) -> void:
+    # A knocked player can slowly crawl to nearby cover, but cannot jump or sprint.
+    var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+    var move := Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0.0, input_dir.y)
+    var target := Vector2(move.x, move.z) * 1.15
+    var horizontal := Vector2(velocity.x, velocity.z).move_toward(target, 5.0 * delta)
+    velocity.x = horizontal.x
+    velocity.z = horizontal.y
+    if not is_on_floor():
+        velocity.y -= gravity * delta
+    else:
+        velocity.y = 0.0
+    if model != null:
+        model.rotation.z = move_toward(model.rotation.z, deg_to_rad(62.0), 4.0 * delta)
+    move_and_slide()
 
 
 func _process(delta: float) -> void:
