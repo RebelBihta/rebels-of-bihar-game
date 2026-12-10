@@ -161,6 +161,8 @@ func _on_player_eliminated() -> void:
     if phase == PHASE_WON or phase == PHASE_LOST:
         return
     plane_root.visible = false
+    final_placement = 2 if phase == PHASE_ACTIVE else 0
+    local_score = MatchRules.calculate_local_score(final_placement, eliminations, assists, survival_seconds)
     _set_phase(PHASE_LOST, "ELIMINATED  ·  MATCH OVER")
     match_lost.emit()
 
@@ -168,7 +170,9 @@ func _on_player_eliminated() -> void:
 func _declare_winner() -> void:
     if phase != PHASE_ACTIVE:
         return
-    final_placement = 1\n    local_score = MatchRules.calculate_local_score(final_placement, eliminations, assists, survival_seconds)\n    _set_phase(PHASE_WON, "WINNER WINNER  ·  BIHTA SURVIVOR")
+    final_placement = 1
+    local_score = MatchRules.calculate_local_score(final_placement, eliminations, assists, survival_seconds)
+    _set_phase(PHASE_WON, "WINNER WINNER  ·  BIHTA SURVIVOR")
     match_won.emit()
 
 
@@ -177,7 +181,11 @@ func _set_phase(next_phase: String, detail: String) -> void:
     phase_changed.emit(phase, detail)
 
 
-func get_result_summary() -> String:\n    return "%s  ·  TEAM SIZE %d  ·  KILLS %d  ·  LOCAL SCORE %d" % [queue_mode, configured_team_size, eliminations, local_score]\n\n\nfunc get_status_text() -> String:
+func get_result_summary() -> String:
+    return "%s  ·  TEAM SIZE %d  ·  KILLS %d  ·  LOCAL SCORE %d" % [queue_mode, configured_team_size, eliminations, local_score]
+
+
+func get_status_text() -> String:
     match phase:
         PHASE_WAITING:
             return "READY  ·  START MATCH"
