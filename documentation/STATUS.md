@@ -2,7 +2,6 @@
 
 ## Phase 3.1 — Rigged soldier model integrated
 
-<badge> </badge>
 - The licensed Infantry Soldier GLB is committed at `assets/characters/infantry_soldier.glb` on `feature/realistic-human-visuals`.
 - GLB metadata verified: 17 humanoid joints, 13 mesh primitives, and `Idle`, `Walk`, `Run` animation clips.
 - The player controller loads the rigged GLB when available and retains the procedural fallback for import/load failures.
