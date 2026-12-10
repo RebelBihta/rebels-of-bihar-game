@@ -45,6 +45,15 @@ func _run_tests() -> void:
     _check(vehicle.get("front_wheel_mounts").size() == 2, "front wheels have independent steering mounts")
     _check(vehicle.get("vehicle_visual") != null, "vehicle body visual supports responsive suspension motion")
     _check(scene.has_method("_terrain_height_at"), "practice scene exposes DEM surface-height placement helper")
+    _check(scene.has_method("_terrain_strip_x"), "practice scene exposes subdivided terrain-following strip builder")
+    var terrain_road = scene.find_child("NH83TerrainRoad", true, false)
+    _check(terrain_road != null and terrain_road.mesh != null, "NH-83 road is generated as a terrain-following mesh")
+    if terrain_road != null and terrain_road.mesh != null:
+        var road_arrays: Array = terrain_road.mesh.surface_get_arrays(0)
+        var road_vertices: PackedVector3Array = road_arrays[Mesh.ARRAY_VERTEX]
+        _check(road_vertices.size() >= 258, "NH-83 road has enough subdivisions to follow changing terrain")
+        for road_vertex in road_vertices:
+            _check(is_equal_approx(road_vertex.y, float(scene.call("_terrain_height_at", road_vertex.x, road_vertex.z)) + 0.025), "NH-83 road vertex follows sampled DEM elevation")
     _check(is_equal_approx(vehicle.position.y, scene.call("_terrain_height_at", vehicle.position.x, vehicle.position.z)), "practice vehicle starts at the sampled terrain height")
     var practice_targets := get_nodes_in_group("damageable")
     for practice_target in practice_targets:
