@@ -270,3 +270,11 @@
 - Kept the house on the DEM-derived level foundation datum; the other village houses remain lightweight solid placeholders.
 - Added smoke assertions for the enterable-building group and interior loot node.
 - Scope: this is one prototype interior, not yet a full building kit, animated door system, stair-connected multi-floor layout, or complete loot-spawn director. Actual player traversal and Android touch QA remain required.
+
+
+## Expanded enterable village interiors and rooftop route
+- Expanded the walk-in building prototype to three village houses while retaining the original named house node for compatibility.
+- Each enterable shell has front access, side window openings, a two-room interior partition with a doorway, basic collision furniture and its own carbine-ammo pickup.
+- Added an exterior stepped route and a small rooftop landing on the first house, plus a rooftop pistol-ammo pickup.
+- Smoke checks assert three enterable-building group members and distinct interior/rooftop loot nodes.
+- These are fixed authored prototype placements, not a randomized loot director or reusable procedural building kit. Stair traversal, player capsule clearance and roof access still require runtime/device QA.
