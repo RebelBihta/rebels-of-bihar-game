@@ -60,6 +60,16 @@ func self_revive(heal_amount: float = 40.0) -> bool:
     return true
 
 
+func revive_from_teammate(heal_amount: float = 45.0) -> bool:
+    if not is_downed or heal_amount <= 0.0:
+        return false
+    is_downed = false
+    downed_remaining = DOWNED_DURATION
+    health = clampf(heal_amount, 1.0, MAX_HEALTH)
+    stats_changed.emit(health, armor)
+    return true
+
+
 func add_armor(amount: float) -> bool:
     if amount <= 0.0 or armor >= MAX_ARMOR:
         return false
