@@ -319,11 +319,21 @@ func _terrain_foundation(node_name: String, center_x: float, center_z: float, wi
     add_child(slab_body)
 
     var support_material := _mat(Color(0.39, 0.38, 0.35))
-    for x_side in [-1.0, 1.0]:
+    # Support the full perimeter, not only the four corners. This gives long
+    # platforms and buildings intermediate piers wherever the DEM falls away.
+    var support_spacing := 4.0
+    var x_steps := maxi(1, int(ceil(width / support_spacing)))
+    var z_steps := maxi(1, int(ceil(length / support_spacing)))
+    for ix in range(x_steps + 1):
+        var px := lerpf(center_x - width * 0.5 + 0.35, center_x + width * 0.5 - 0.35, float(ix) / float(x_steps))
         for z_side in [-1.0, 1.0]:
-            var px: float = center_x + float(x_side) * (width * 0.5 - 0.35)
-            var pz: float = center_z + float(z_side) * (length * 0.5 - 0.35)
-            _add_vertical_support(node_name + "Pier_%s_%s" % [str(x_side), str(z_side)], px, pz, base_y - 0.04, 0.55, support_material)
+            var pz := center_z + float(z_side) * (length * 0.5 - 0.35)
+            _add_vertical_support(node_name + "PerimeterSupport_%d_%d" % [ix, int(z_side + 1.0)], px, pz, base_y - 0.04, 0.55, support_material)
+    for iz in range(1, z_steps):
+        var pz := lerpf(center_z - length * 0.5 + 0.35, center_z + length * 0.5 - 0.35, float(iz) / float(z_steps))
+        for x_side in [-1.0, 1.0]:
+            var px := center_x + float(x_side) * (width * 0.5 - 0.35)
+            _add_vertical_support(node_name + "PerimeterSupport_%d_%d" % [x_steps + int(x_side + 1.0), iz + 1], px, pz, base_y - 0.04, 0.55, support_material)
     return top
 
 
