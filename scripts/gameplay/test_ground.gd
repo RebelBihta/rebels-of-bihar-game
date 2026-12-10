@@ -256,11 +256,74 @@ func _terrain_patch_xz(node_name: String, center_x: float, center_z: float, widt
 
 ## Adds a DEM-sampled foundation pad under a structure footprint.
 ## The pad is subdivided so sloped ground does not leave large gaps under the building.
+func _terrain_foundation_base_y(center_x: float, center_z: float, width: float, length: float) -> float:
+    var highest := -INF
+    for z_side in [-0.5, 0.0, 0.5]:
+        for x_side in [-0.5, 0.0, 0.5]:
+            highest = maxf(highest, _terrain_height_at(center_x + width * x_side, center_z + length * z_side))
+    return highest + 0.12
+
+
+func _add_vertical_support(node_name: String, x: float, z: float, top_y: float, width: float, material: Material) -> void:
+    var ground_y := _terrain_height_at(x, z)
+    var height := top_y - ground_y
+    if height <= 0.08:
+        return
+    var body := StaticBody3D.new()
+    body.name = node_name
+    body.position = Vector3(x, ground_y + height * 0.5, z)
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(width, height, width)
+    var visual := MeshInstance3D.new()
+    visual.mesh = mesh
+    visual.material_override = material
+    visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    body.add_child(visual)
+    var shape := BoxShape3D.new()
+    shape.size = mesh.size
+    var collision := CollisionShape3D.new()
+    collision.shape = shape
+    body.add_child(collision)
+    add_child(body)
+
+
+func _box_at_foundation_base(pos: Vector3, size: Vector3, color: Color, base_y: float, rot_deg: Vector3 = Vector3.ZERO, collide: bool = true, footprint: bool = false, emissive: bool = false) -> Node3D:
+    var adjusted := pos
+    adjusted.y += base_y - _terrain_height_at(pos.x, pos.z)
+    return _box(adjusted, size, color, rot_deg, collide, footprint, emissive)
+
+
 func _terrain_foundation(node_name: String, center_x: float, center_z: float, width: float, length: float, thickness: float = 0.22, segments: int = 8) -> MeshInstance3D:
     var top := _terrain_patch_xz(node_name, center_x, center_z, width, length, _mat(Color(0.34, 0.33, 0.30)), 0.035, segments, segments)
     if top == null:
         return null
     top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    var base_y := _terrain_foundation_base_y(center_x, center_z, width, length)
+    top.set_meta("foundation_top_y", base_y)
+
+    # Level cap slab and terrain-cut piers support flat building footprints on slopes.
+    var slab := BoxMesh.new()
+    slab.size = Vector3(width, maxf(0.12, thickness), length)
+    var slab_body := StaticBody3D.new()
+    slab_body.name = node_name + "LevelCap"
+    slab_body.position = Vector3(center_x, base_y - slab.size.y * 0.5, center_z)
+    var slab_visual := MeshInstance3D.new()
+    slab_visual.mesh = slab
+    slab_visual.material_override = _mat(Color(0.38, 0.37, 0.34))
+    slab_body.add_child(slab_visual)
+    var slab_shape := BoxShape3D.new()
+    slab_shape.size = slab.size
+    var slab_collision := CollisionShape3D.new()
+    slab_collision.shape = slab_shape
+    slab_body.add_child(slab_collision)
+    add_child(slab_body)
+
+    var support_material := _mat(Color(0.39, 0.38, 0.35))
+    for x_side in [-1.0, 1.0]:
+        for z_side in [-1.0, 1.0]:
+            var px := center_x + x_side * (width * 0.5 - 0.35)
+            var pz := center_z + z_side * (length * 0.5 - 0.35)
+            _add_vertical_support(node_name + "Pier_%s_%s" % [str(x_side), str(z_side)], px, pz, base_y - 0.04, 0.55, support_material)
     return top
 
 
