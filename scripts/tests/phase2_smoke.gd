@@ -105,6 +105,10 @@ func _run_tests() -> void:
     _check(village_foundation != null and village_foundation.mesh != null, "village building footprint has a DEM-sampled foundation")
     _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "village foundation has a levelled structural cap")
     _check(scene.find_child("VillageHouseFoundation_-80_25PerimeterSupport_1_0", true, false) != null, "village foundation has intermediate terrain-cut perimeter supports")
+    var combat_cover := get_nodes_in_group("combat_cover")
+    _check(combat_cover.size() == 10, "market, village, industrial and tech-base combat cover props are generated")
+    for cover_piece in combat_cover:
+        _check(cover_piece is StaticBody3D and cover_piece.get_child_count() >= 2, "combat cover has visible geometry and static collision")
     _check(market_foundation != null and market_foundation.mesh != null, "market building footprint has a DEM-sampled foundation")
     _check(station_foundation != null and station_foundation.mesh != null, "station platform has a DEM-sampled foundation")
     var bridge_deck = scene.find_child("BihtaCanalBridgeDeck", true, false)
