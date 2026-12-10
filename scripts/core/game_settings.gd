@@ -7,6 +7,8 @@ const QUALITY_NAMES: Array[String] = ["Low", "Medium", "High"]
 
 var graphics_quality: int = 1
 var master_volume: float = 0.8
+var sfx_volume: float = 0.85
+var ambient_volume: float = 0.28
 var mouse_sensitivity: float = 0.15  # degrees per pixel
 var touch_sensitivity: float = 0.20  # degrees per pixel
 var force_touch_controls: bool = false
@@ -26,6 +28,8 @@ func uses_touch_controls() -> bool:
 func apply_all() -> void:
     apply_graphics()
     set_master_volume(master_volume)
+    set_sfx_volume(sfx_volume)
+    set_ambient_volume(ambient_volume)
 
 
 func set_quality(level: int) -> void:
@@ -52,14 +56,33 @@ func apply_graphics() -> void:
 
 func set_master_volume(value: float) -> void:
     master_volume = clampf(value, 0.0, 1.0)
-    AudioServer.set_bus_mute(0, master_volume <= 0.001)
-    AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master_volume, 0.001)))
+    _set_audio_bus_volume("Master", master_volume)
+
+
+func set_sfx_volume(value: float) -> void:
+    sfx_volume = clampf(value, 0.0, 1.0)
+    _set_audio_bus_volume("SFX", sfx_volume)
+    _set_audio_bus_volume("UI", sfx_volume)
+
+
+func set_ambient_volume(value: float) -> void:
+    ambient_volume = clampf(value, 0.0, 1.0)
+    _set_audio_bus_volume("Ambient", ambient_volume)
+
+
+func _set_audio_bus_volume(bus_name: String, value: float) -> void:
+    var index := AudioServer.get_bus_index(bus_name)
+    if index >= 0:
+        AudioServer.set_bus_mute(index, value <= 0.001)
+        AudioServer.set_bus_volume_db(index, linear_to_db(maxf(value, 0.001)))
 
 
 func save_settings() -> void:
     var cfg := ConfigFile.new()
     cfg.set_value("graphics", "quality", graphics_quality)
     cfg.set_value("audio", "master", master_volume)
+    cfg.set_value("audio", "sfx", sfx_volume)
+    cfg.set_value("audio", "ambient", ambient_volume)
     cfg.set_value("controls", "mouse_sens", mouse_sensitivity)
     cfg.set_value("controls", "touch_sens", touch_sensitivity)
     cfg.set_value("controls", "force_touch", force_touch_controls)
@@ -72,6 +95,8 @@ func load_settings() -> void:
         return
     graphics_quality = clampi(int(cfg.get_value("graphics", "quality", graphics_quality)), 0, 2)
     master_volume = clampf(float(cfg.get_value("audio", "master", master_volume)), 0.0, 1.0)
+    sfx_volume = clampf(float(cfg.get_value("audio", "sfx", sfx_volume)), 0.0, 1.0)
+    ambient_volume = clampf(float(cfg.get_value("audio", "ambient", ambient_volume)), 0.0, 1.0)
     mouse_sensitivity = float(cfg.get_value("controls", "mouse_sens", mouse_sensitivity))
     touch_sensitivity = float(cfg.get_value("controls", "touch_sens", touch_sensitivity))
     force_touch_controls = bool(cfg.get_value("controls", "force_touch", force_touch_controls))
