@@ -47,8 +47,8 @@ const WEAPONS: Dictionary = {
 
 var main_slots: Array[String] = ["carbine", "shotgun"]
 var selected_slot: int = 0
-var ammo_in_mag: Dictionary = {"carbine": 30, "shotgun": 8, "pistol": 15}
-var reserve_ammo: Dictionary = {"carbine": 120, "shotgun": 40, "pistol": 60}
+var ammo_in_mag: Dictionary = {"carbine": 30, "shotgun": 8, "pistol": 15, "smg": 35, "assault_rifle": 30, "dmr": 20, "sniper": 5, "lmg": 60}
+var reserve_ammo: Dictionary = {"carbine": 120, "shotgun": 40, "pistol": 60, "smg": 140, "assault_rifle": 150, "dmr": 80, "sniper": 35, "lmg": 180}
 var player
 var view_camera: Camera3D
 var cooldown: float = 0.0
@@ -128,6 +128,22 @@ func _update_weapon_motion(delta: float) -> void:
 func _on_shot_fired_visual() -> void:
     visual_recoil = minf(1.0, visual_recoil + float(_current_spec().get("recoil", 0.25)) * 0.22)
     _show_muzzle_flash()
+
+
+func equip_weapon_in_selected_slot(weapon_id: String) -> bool:
+    if not WEAPONS.has(weapon_id) or weapon_id == "pistol":
+        return false
+    var target_slot := selected_slot if selected_slot < 2 else 0
+    if main_slots[target_slot] == weapon_id:
+        return false
+    main_slots[target_slot] = weapon_id
+    selected_slot = target_slot
+    if not ammo_in_mag.has(weapon_id):
+        ammo_in_mag[weapon_id] = int(WEAPONS[weapon_id]["mag_size"])
+        reserve_ammo[weapon_id] = int(WEAPONS[weapon_id]["reserve_start"])
+    _update_weapon_visual()
+    _emit_state()
+    return true
 
 
 func current_weapon_id() -> String:
