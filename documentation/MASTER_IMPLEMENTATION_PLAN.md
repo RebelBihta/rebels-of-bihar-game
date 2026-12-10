@@ -169,3 +169,4 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Added three seeded supply-cache locations, each distributing four deterministic collectible items from the current health/armor/ammo pool.
 - Added smoke assertions for queue sizing, score math, deterministic cache contents, cache pickup population and Squad result metadata.
 - Next requirements before genuine Duo/Squad play: spawn allied teammates, team ownership/target filtering, revive and shared-team rules, team placement logic, then network-authoritative matchmaking and scoring. No fake players or matchmaking are permitted.
+- Final validation: Godot 4.3 GitHub Actions run 239 passed editor import/script parsing, main-menu startup, combat-scene startup and the Phase 2 mechanics smoke suite, including queue, score and loot-cache assertions. This remains headless code validation; Android/Windows device QA is pending.
