@@ -9,6 +9,8 @@ var safe_zone: Node3D
 var expanded := false
 var satellite_mode := false
 var satellite_texture: Texture2D
+var satellite_zoom := 1
+var satellite_center := Vector2.ZERO
 var world_extent := 100.0
 var map_rect := Rect2()
 
@@ -64,6 +66,13 @@ func _handle_map_tap(point: Vector2) -> void:
         _toggle_expanded()
     elif expanded and point.x > size.x - 245.0 and point.x < size.x - 90.0 and point.y < 90.0:
         satellite_mode = not satellite_mode
+        satellite_zoom = 1
+        queue_redraw()
+    elif expanded and satellite_mode and point.y > map_rect.end.y + 8.0 and point.y < map_rect.end.y + 64.0:
+        if point.x > size.x - 120.0:
+            satellite_zoom = mini(4, satellite_zoom * 2)
+        elif point.x > size.x - 190.0:
+            satellite_zoom = maxi(1, satellite_zoom / 2)
         queue_redraw()
     elif not expanded:
         satellite_mode = false
@@ -80,9 +89,10 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _map_point(world_x: float, world_z: float) -> Vector2:
+    var center := satellite_center if expanded and satellite_mode else Vector2.ZERO
     return Vector2(
-        map_rect.position.x + (world_x + world_extent) / (world_extent * 2.0) * map_rect.size.x,
-        map_rect.position.y + (world_z + world_extent) / (world_extent * 2.0) * map_rect.size.y
+        map_rect.position.x + (world_x - center.x + world_extent) / (world_extent * 2.0) * map_rect.size.x,
+        map_rect.position.y + (world_z - center.y + world_extent) / (world_extent * 2.0) * map_rect.size.y
     )
 
 
@@ -147,13 +157,24 @@ func _draw_satellite_map() -> void:
     draw_string(ThemeDB.fallback_font, Vector2(22, 55), "COPERNICUS SENTINEL-2  •  6 KM AREA  •  NORTH UP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
     var map_side := minf(size.x - 36.0, size.y - 145.0)
     map_rect = Rect2(Vector2((size.x - map_side) * 0.5, 70), Vector2(map_side, map_side))
-    draw_texture_rect(satellite_texture, map_rect, false)
+    # Centre the image crop on the live player and expose 1x / 2x / 4x zoom.
+    satellite_center = Vector2.ZERO
+    if is_instance_valid(player):
+        satellite_center = Vector2(player.global_position.x, player.global_position.z)
+    world_extent = 3000.0 / float(satellite_zoom)
+    var source_size := Vector2(float(satellite_texture.get_width()), float(satellite_texture.get_height())) / float(satellite_zoom)
+    var source_origin := Vector2(
+        (satellite_center.x + 3000.0) / 6000.0 * satellite_texture.get_width() - source_size.x * 0.5,
+        (satellite_center.y + 3000.0) / 6000.0 * satellite_texture.get_height() - source_size.y * 0.5
+    )
+    source_origin.x = clampf(source_origin.x, 0.0, float(satellite_texture.get_width()) - source_size.x)
+    source_origin.y = clampf(source_origin.y, 0.0, float(satellite_texture.get_height()) - source_size.y)
+    draw_texture_rect_region(satellite_texture, map_rect, Rect2(source_origin, source_size), Color.WHITE, false)
     draw_rect(map_rect, Color(0.92, 0.96, 0.92, 0.9), false, 2.0)
 
     # The imagery is the real Bihta-Amhara satellite crop. The gameplay pin is
     # deliberately marked as an approximate local start area, not a surveyed POI.
-    world_extent = 3000.0
-    var player_pos := _map_point(0.0, 0.0)
+    var player_pos := _map_point(satellite_center.x, satellite_center.y)
     draw_circle(player_pos, 8.0, Color(0.04, 0.04, 0.04, 0.9))
     draw_circle(player_pos, 5.0, ACCENT)
     draw_string(ThemeDB.fallback_font, player_pos + Vector2(10, -8), "BIHTA START AREA", HORIZONTAL_ALIGNMENT_LEFT, 140, 10, Color.WHITE)
@@ -165,7 +186,12 @@ func _draw_satellite_map() -> void:
         var tip := live_pos + Vector2(sin(heading), -cos(heading)) * 9.0
         draw_line(live_pos, tip, Color.WHITE, 2.0)
 
-    draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 48), "REAL SATELLITE BASE  •  DEM-DRIVEN 3D TERRAIN IN GAME WORLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.92, 0.95, 0.92))
+    draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 48), "SENTINEL-2  •  1x / 2x / 4x  •  PLAYER-CENTRED VIEW", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.92, 0.95, 0.92))
+    draw_rect(Rect2(size.x - 190, map_rect.end.y + 14, 58, 42), Color(0.12, 0.22, 0.18, 0.96), true)
+    draw_string(ThemeDB.fallback_font, Vector2(size.x - 175, map_rect.end.y + 41), "−", HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color.WHITE)
+    draw_rect(Rect2(size.x - 120, map_rect.end.y + 14, 58, 42), Color(0.12, 0.22, 0.18, 0.96), true)
+    draw_string(ThemeDB.fallback_font, Vector2(size.x - 103, map_rect.end.y + 41), "+", HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color.WHITE)
+    draw_string(ThemeDB.fallback_font, Vector2(size.x - 250, map_rect.end.y + 41), "%dx" % satellite_zoom, HORIZONTAL_ALIGNMENT_LEFT, 60, 12, Color.WHITE)
     draw_rect(Rect2(size.x - 236, 12, 158, 42), Color(0.12, 0.22, 0.18, 0.96), true)
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 222, 39), "BIHAR OVERVIEW", HORIZONTAL_ALIGNMENT_LEFT, 145, 14, Color.WHITE)
     draw_rect(Rect2(size.x - 62, 12, 46, 42), Color(0.55, 0.08, 0.12, 0.95), true)
