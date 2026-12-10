@@ -6,6 +6,7 @@ signal match_won
 signal match_lost
 
 const MatchRules = preload("res://scripts/battle_royale/match_rules.gd")
+const SquadmateScript = preload("res://scripts/battle_royale/squadmate.gd")
 
 const PHASE_WAITING := "WAITING"
 const PHASE_COUNTDOWN := "COUNTDOWN"
@@ -35,6 +36,11 @@ var assists := 0
 var survival_seconds := 0.0
 var local_score := 0
 var final_placement := 0
+var squadmates: Array[Node] = []
+var revive_target: Node
+var revive_progress := 0.0
+const REVIVE_DURATION := 4.0
+const REVIVE_RADIUS := 3.0
 
 
 func _ready() -> void:
@@ -83,6 +89,7 @@ func start_match(target_player: Node3D, bots: Array, selected_queue: String = "S
         return false
     player = target_player
     queue_mode = MatchRules.normalize_queue(selected_queue)
+    _clear_squadmates()
     configured_team_size = MatchRules.team_size(queue_mode)
     eliminations = 0
     assists = 0
@@ -98,6 +105,7 @@ func start_match(target_player: Node3D, bots: Array, selected_queue: String = "S
         remaining_bots += 1
         if bot.has_signal("eliminated"):
             bot.eliminated.connect(_on_bot_eliminated)
+    _spawn_squadmates()
     if player.has_signal("drop_landed"):
         player.connect("drop_landed", _on_player_landed)
     var player_stats = player.get("combat_stats")
@@ -109,6 +117,7 @@ func start_match(target_player: Node3D, bots: Array, selected_queue: String = "S
 
 
 func _process(delta: float) -> void:
+    _update_revive(delta)
     if phase == PHASE_COUNTDOWN:
         countdown_remaining = maxf(0.0, countdown_remaining - delta)
         if countdown_remaining <= 0.0:
@@ -145,7 +154,10 @@ func _on_player_landed() -> void:
     if phase != PHASE_AIRDROP:
         return
     plane_root.visible = false
-    _set_phase(PHASE_ACTIVE, "MATCH LIVE  ·  ELIMINATE ALL HOSTILES")
+    for teammate in squadmates:
+        if is_instance_valid(teammate):
+            teammate.set_combat_active(true)
+    _set_phase(PHASE_ACTIVE, "MATCH LIVE  ·  SQUAD SUPPORT ACTIVE")
     if remaining_bots <= 0:
         _declare_winner()
 
@@ -158,6 +170,101 @@ func _on_bot_eliminated() -> void:
     phase_changed.emit(phase, "HOSTILES %02d / %02d  ·  KILLS %02d" % [remaining_bots, total_bots, eliminations])
     if phase == PHASE_ACTIVE and remaining_bots <= 0:
         _declare_winner()
+
+
+func _on_teammate_downed(_teammate: Node) -> void:
+    phase_changed.emit(phase, "TEAMMATE DOWN  ·  GET CLOSE AND REVIVE")
+
+
+func _on_teammate_eliminated(_teammate: Node) -> void:
+    phase_changed.emit(phase, "SQUADMATE ELIMINATED  ·  TEAM SUPPORT REDUCED")
+
+
+func _spawn_squadmates() -> void:
+    if configured_team_size <= 1 or not is_instance_valid(player):
+        return
+    var parent_node := get_parent()
+    if parent_node == null:
+        return
+    for slot in range(1, configured_team_size):
+        var teammate = SquadmateScript.new()
+        teammate.name = "OfflineSquadmate_%02d" % slot
+        teammate.setup(player, slot)
+        teammate.position = player.position + Vector3(float(slot) * 0.7, 0.0, 1.5 + float(slot))
+        parent_node.add_child(teammate)
+        teammate.teammate_downed.connect(_on_teammate_downed)
+        teammate.teammate_eliminated.connect(_on_teammate_eliminated)
+        squadmates.append(teammate)
+
+
+func _clear_squadmates() -> void:
+    for teammate in squadmates:
+        if is_instance_valid(teammate):
+            teammate.queue_free()
+    squadmates.clear()
+    revive_target = null
+    revive_progress = 0.0
+
+
+func begin_revive_nearest() -> bool:
+    if phase != PHASE_ACTIVE or not is_instance_valid(player) or is_instance_valid(revive_target):
+        return false
+    var best_distance := REVIVE_RADIUS
+    var best_teammate: Node
+    for teammate in squadmates:
+        if not is_instance_valid(teammate) or str(teammate.get("state")) != "DOWNED":
+            continue
+        var distance: float = player.global_position.distance_to(teammate.global_position)
+        if distance <= best_distance:
+            best_distance = distance
+            best_teammate = teammate
+    if best_teammate == null:
+        return false
+    revive_target = best_teammate
+    revive_progress = 0.0
+    phase_changed.emit(phase, "REVIVING TEAMMATE  ·  HOLD POSITION")
+    return true
+
+
+func cancel_revive() -> void:
+    revive_target = null
+    revive_progress = 0.0
+
+
+func _update_revive(delta: float) -> void:
+    if not is_instance_valid(revive_target):
+        return
+    if phase != PHASE_ACTIVE or not is_instance_valid(player) or str(revive_target.get("state")) != "DOWNED":
+        cancel_revive()
+        return
+    if player.global_position.distance_to(revive_target.global_position) > REVIVE_RADIUS + 0.5:
+        cancel_revive()
+        phase_changed.emit(phase, "REVIVE CANCELLED  ·  STAY CLOSE")
+        return
+    revive_progress += delta
+    phase_changed.emit(phase, "REVIVING  ·  %d%%" % int(minf(1.0, revive_progress / REVIVE_DURATION) * 100.0))
+    if revive_progress >= REVIVE_DURATION:
+        var revived := bool(revive_target.call("revive"))
+        if revived:
+            assists += 1
+            phase_changed.emit(phase, "TEAMMATE REVIVED  ·  45 HP RESTORED")
+        cancel_revive()
+
+
+func get_squadmate_count() -> int:
+    var count := 0
+    for teammate in squadmates:
+        if is_instance_valid(teammate):
+            count += 1
+    return count
+
+
+func get_downed_squadmate_count() -> int:
+    var count := 0
+    for teammate in squadmates:
+        if is_instance_valid(teammate) and str(teammate.get("state")) == "DOWNED":
+            count += 1
+    return count
 
 
 func _on_player_eliminated() -> void:
@@ -185,7 +292,7 @@ func _set_phase(next_phase: String, detail: String) -> void:
 
 
 func get_result_summary() -> String:
-    return "%s  ·  TEAM SIZE %d  ·  KILLS %d  ·  LOCAL SCORE %d" % [queue_mode, configured_team_size, eliminations, local_score]
+    return "%s  ·  TEAM SIZE %d  ·  TEAMMATES %d  ·  KILLS %d  ·  LOCAL SCORE %d" % [queue_mode, configured_team_size, get_squadmate_count(), eliminations, local_score]
 
 
 func get_status_text() -> String:
