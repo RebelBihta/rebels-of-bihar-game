@@ -365,6 +365,7 @@ func _run_tests() -> void:
     match_flow._update_revive(4.1)
     _check(str(squadmates[0].state) == "FOLLOW" and is_equal_approx(float(squadmates[0].health), 45.0), "four-second revive restores teammate to 45 health")
     _check(match_flow.assists == 1 and match_flow.get_downed_squadmate_count() == 0, "successful teammate revive records one local assist")
+    player.global_position = squadmates[0].global_position
     _check(inventory.add_item("med_kit", 35.0), "player can store a team support med kit")
     _check(match_flow.share_medkit_nearest(), "player can transfer a med kit to a nearby squadmate")
     _check(int(squadmates[0].get("support_medkit_count")) == 1 and inventory.get_item_count("med_kit") == 0, "med kit leaves player backpack and enters teammate supply")
