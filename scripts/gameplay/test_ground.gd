@@ -35,6 +35,7 @@ var medkit_button: Button
 var armor_button: Button
 var drop_button: Button
 var parachute_button: Button
+var outfit_button: Button
 var pause_layer: CanvasLayer
 var game_over_layer: CanvasLayer
 var occupied: Array[Rect2] = []
@@ -828,6 +829,17 @@ func _build_hud() -> void:
     parachute_button.pressed.connect(_deploy_parachute)
     hud.add_child(parachute_button)
 
+    outfit_button = Button.new()
+    outfit_button.text = "OUTFIT  ·  " + player.appearance_system.get_outfit_name()
+    outfit_button.anchor_left = 1.0
+    outfit_button.anchor_right = 1.0
+    outfit_button.offset_left = -190.0
+    outfit_button.offset_right = -16.0
+    outfit_button.offset_top = 318.0
+    outfit_button.offset_bottom = 360.0
+    outfit_button.pressed.connect(_cycle_player_outfit)
+    hud.add_child(outfit_button)
+
     var weapon_system = player.weapon_system
     weapon_system.state_changed.connect(_on_weapon_state_changed)
     weapon_system.hit_confirmed.connect(_on_hit_confirmed)
@@ -1129,3 +1141,13 @@ func _build_world_signage() -> void:
     _label("NH-83  ·  BIHTA CORRIDOR",Vector3(44,5,5))
     _label("INDUSTRIAL FREIGHT YARD",Vector3(88,7,-43))
     _label("EASTERN AGRICULTURAL BELT",Vector3(82,5,42))
+
+
+func _cycle_player_outfit() -> void:
+    if player == null or player.appearance_system == null:
+        return
+    var selected := player.appearance_system.cycle_outfit()
+    if outfit_button != null:
+        outfit_button.text = "OUTFIT  ·  " + selected
+    if hit_label != null:
+        hit_label.text = "OUTFIT EQUIPPED  ·  " + selected
