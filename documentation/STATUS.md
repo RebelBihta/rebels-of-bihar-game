@@ -164,3 +164,10 @@
 - Added `tools/prepare_bihar_map.sh` for aligning an openly licensed DEM and satellite RGB raster to the same WGS84 bounds and producing the game input images. It requires GDAL and records source/provenance fields.
 - Added the Bihar map asset folder instructions and source-credit template.
 - Actual DEM and satellite raster files are still absent; therefore the running game continues to use its procedural fallback until those licensed inputs are supplied and processed. This change is a data-ready integration, not a claim that satellite imagery is already visible in-game.
+
+
+## Phase 2.17 — DEM-aware player spawn
+- Added bilinear height sampling to the terrain builder so gameplay systems can query the generated DEM surface in local X/Z coordinates.
+- When a processed Bihta DEM is installed, the player spawn and saved respawn point are raised to the sampled terrain height plus the existing one-metre clearance. The procedural-ground fallback remains unchanged.
+- This prepares terrain-following spawn placement only; existing roads, buildings, props, targets and vegetation are still authored against the flat prototype ground and need terrain-aware placement before a real DEM can safely become the default map.
+- Copernicus DEM GLO-30 is a freely downloadable global 30 m product for general public users; the official Copernicus Data Space documentation describes its access conditions. Actual raster data is still not bundled in the repository.
