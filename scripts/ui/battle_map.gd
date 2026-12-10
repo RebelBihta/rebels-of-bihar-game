@@ -79,17 +79,17 @@ func _map_point(world_x: float, world_z: float) -> Vector2:
 
 func _draw() -> void:
     var outer := Rect2(Vector2.ZERO, size)
-    draw_rect(outer, Color(0.015, 0.02, 0.025, 0.94), true)
+    draw_rect(outer, Color(0.015, 0.02, 0.025, 0.97), true)
     draw_rect(outer, Color(0.72, 0.78, 0.74, 0.9), false, 2.0)
 
     if expanded:
-        draw_string(ThemeDB.fallback_font, Vector2(22, 34), "REBELS OF BIHAR  /  TACTICAL MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
-        draw_string(ThemeDB.fallback_font, Vector2(22, 58), "LIVE POSITION  •  SAFE ZONE  •  LANDMARKS", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.72, 0.82, 0.76))
-        var map_side := minf(size.x - 36.0, size.y - 170.0)
-        map_rect = Rect2(Vector2((size.x - map_side) * 0.5, 78), Vector2(map_side, map_side))
+        _draw_bihar_overview()
     else:
-        map_rect = Rect2(Vector2(5, 5), size - Vector2(10, 10))
+        _draw_bihta_minimap()
 
+
+func _draw_bihta_minimap() -> void:
+    map_rect = Rect2(Vector2(5, 5), size - Vector2(10, 10))
     draw_rect(map_rect, BG, true)
     for i in range(1, 8):
         var p := float(i) / 8.0
@@ -98,16 +98,14 @@ func _draw() -> void:
         draw_line(Vector2(x, map_rect.position.y), Vector2(x, map_rect.end.y), GRID, 1.0)
         draw_line(Vector2(map_rect.position.x, y), Vector2(map_rect.end.x, y), GRID, 1.0)
 
-    # Main road, railway and canal match the current world layout.
-    draw_line(_map_point(-100, 0), _map_point(100, 0), ROAD, 5.0 if expanded else 2.0)
-    draw_line(_map_point(-100, -26), _map_point(100, -26), Color(0.64, 0.60, 0.48), 2.0 if expanded else 1.0)
-    draw_line(_map_point(-100, -80), _map_point(100, -80), Color(0.18, 0.52, 0.76), 4.0 if expanded else 2.0)
-
-    _draw_location("BIHTA STATION", -30, -38, Color(0.95, 0.78, 0.40))
-    _draw_location("BIHTA MARKET", -60, 68, Color(0.96, 0.68, 0.32))
-    _draw_location("VILLAGE", -66, 35, Color(0.64, 0.82, 0.52))
-    _draw_location("INDUSTRIAL YARD", 48, -56, Color(0.68, 0.76, 0.88))
-    _draw_location("TECH BASE", 60, 36, Color(0.96, 0.36, 0.40))
+    draw_line(_map_point(-100, 0), _map_point(100, 0), ROAD, 2.0)
+    draw_line(_map_point(-100, -26), _map_point(100, -26), Color(0.64, 0.60, 0.48), 1.0)
+    draw_line(_map_point(-100, -80), _map_point(100, -80), Color(0.18, 0.52, 0.76), 2.0)
+    _draw_location("BIHTA", -30, -38, Color(0.95, 0.78, 0.40))
+    _draw_location("AMHARA", -60, 68, Color(0.64, 0.82, 0.52))
+    _draw_location("IIT PATNA", -66, 35, Color(0.96, 0.68, 0.32))
+    _draw_location("NIT BIHTA", 48, -56, Color(0.68, 0.76, 0.88))
+    _draw_location("NSIT", 60, 36, Color(0.96, 0.36, 0.40))
     _draw_location("CANAL BRIDGE", 24, -80, Color(0.36, 0.72, 0.94))
 
     if is_instance_valid(safe_zone):
@@ -115,26 +113,90 @@ func _draw() -> void:
         var center := _map_point(0.0, 0.0)
         var rx := radius / (world_extent * 2.0) * map_rect.size.x
         var ry := radius / (world_extent * 2.0) * map_rect.size.y
-        draw_arc(center, (rx + ry) * 0.5, 0.0, TAU, 96, Color(0.2, 0.86, 0.48, 0.95), 2.0 if expanded else 1.5, true)
+        draw_arc(center, (rx + ry) * 0.5, 0.0, TAU, 96, Color(0.2, 0.86, 0.48, 0.95), 1.5, true)
 
     if is_instance_valid(player):
         var pos := _map_point(player.global_position.x, player.global_position.z)
-        draw_circle(pos, 7.0 if expanded else 4.0, Color.WHITE)
-        draw_circle(pos, 4.0 if expanded else 2.5, ACCENT)
+        draw_circle(pos, 4.0, Color.WHITE)
+        draw_circle(pos, 2.5, ACCENT)
         var heading := -player.global_rotation.y
-        var tip := pos + Vector2(sin(heading), -cos(heading)) * (15.0 if expanded else 8.0)
+        var tip := pos + Vector2(sin(heading), -cos(heading)) * 8.0
         draw_line(pos, tip, Color.WHITE, 2.0)
+    draw_string(ThemeDB.fallback_font, Vector2(10, 19), "BIHTA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
 
-    if expanded:
-        draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 42), "RED = YOU     GREEN RING = SAFE ZONE     TAP X TO CLOSE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.86, 0.9, 0.86))
-        draw_rect(Rect2(size.x - 62, 14, 46, 42), Color(0.55, 0.08, 0.12, 0.95), true)
-        draw_string(ThemeDB.fallback_font, Vector2(size.x - 49, 43), "X", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
-    else:
-        draw_string(ThemeDB.fallback_font, Vector2(10, 19), "MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+
+func _overview_point(nx: float, ny: float) -> Vector2:
+    return Vector2(map_rect.position.x + (nx + 1.0) * 0.5 * map_rect.size.x, map_rect.position.y + (ny + 1.0) * 0.5 * map_rect.size.y)
+
+
+func _draw_bihar_overview() -> void:
+    draw_string(ThemeDB.fallback_font, Vector2(22, 32), "BIHAR  /  BATTLEFIELD REGION MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
+    draw_string(ThemeDB.fallback_font, Vector2(22, 55), "REAL PLACES  •  BIHTA START AREA  •  NORTH UP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.72, 0.82, 0.76))
+    var map_side := minf(size.x - 36.0, size.y - 145.0)
+    map_rect = Rect2(Vector2((size.x - map_side) * 0.5, 70), Vector2(map_side, map_side))
+    draw_rect(map_rect, Color(0.075, 0.12, 0.105, 1.0), true)
+
+    # Schematic Bihar region silhouette; positions are an overview, not a survey map.
+    var state_shape := PackedVector2Array([
+        _overview_point(-0.72, -0.90), _overview_point(-0.28, -0.98),
+        _overview_point(0.28, -0.86), _overview_point(0.78, -0.65),
+        _overview_point(0.88, -0.22), _overview_point(0.72, 0.18),
+        _overview_point(0.56, 0.58), _overview_point(0.12, 0.83),
+        _overview_point(-0.35, 0.92), _overview_point(-0.78, 0.68),
+        _overview_point(-0.94, 0.20), _overview_point(-0.88, -0.40),
+        _overview_point(-0.72, -0.90)
+    ])
+    draw_polyline(state_shape, Color(0.48, 0.67, 0.48, 0.95), 2.0, true)
+
+    # Ganga river and broad road corridors are schematic orientation guides.
+    var ganga := PackedVector2Array([
+        _overview_point(-0.88, -0.04), _overview_point(-0.52, -0.12),
+        _overview_point(-0.18, -0.02), _overview_point(0.18, -0.12),
+        _overview_point(0.50, -0.02), _overview_point(0.86, -0.16)
+    ])
+    draw_polyline(ganga, Color(0.18, 0.55, 0.82, 0.95), 3.0, true)
+    draw_line(_overview_point(-0.78, 0.14), _overview_point(0.72, 0.52), Color(0.72, 0.62, 0.38, 0.65), 1.5)
+
+    _draw_bihar_place("VALMIKI NAGAR", -0.62, -0.76, Color(0.38, 0.82, 0.55))
+    _draw_bihar_place("MADHUBANI", 0.48, -0.70, Color(0.78, 0.82, 0.48))
+    _draw_bihar_place("VAISHALI", 0.06, -0.28, Color(0.92, 0.76, 0.38))
+    _draw_bihar_place("PATNA", -0.24, -0.02, Color(1.0, 0.72, 0.30))
+    _draw_bihar_place("GANDHI MAIDAN", -0.34, 0.04, Color(0.95, 0.86, 0.60))
+    _draw_bihar_place("GANGA RIVERFRONT", -0.06, 0.07, Color(0.36, 0.72, 0.94))
+    _draw_bihar_place("BIHTA", -0.55, 0.02, Color(1.0, 0.34, 0.32))
+    _draw_bihar_place("IIT PATNA / AMHARA", -0.66, 0.12, Color(0.92, 0.62, 0.34))
+    _draw_bihar_place("NIT PATNA - BIHTA", -0.70, 0.23, Color(0.72, 0.76, 0.94))
+    _draw_bihar_place("NSIT - AMHARA", -0.53, 0.31, Color(0.90, 0.56, 0.78))
+    _draw_bihar_place("NALANDA", 0.40, 0.12, Color(0.82, 0.72, 0.48))
+    _draw_bihar_place("RAJGIR", 0.54, 0.30, Color(0.76, 0.72, 0.58))
+    _draw_bihar_place("BODH GAYA", 0.50, 0.70, Color(0.70, 0.78, 0.60))
+    _draw_bihar_place("SASARAM", -0.78, 0.48, Color(0.86, 0.68, 0.42))
+    _draw_bihar_place("ROHTAS FORTRESS", -0.66, 0.59, Color(0.90, 0.54, 0.36))
+
+    # The live player belongs to the current Bihta playable training area.
+    if is_instance_valid(player):
+        var p := _overview_point(-0.55, 0.02)
+        draw_circle(p, 8.0, Color.WHITE)
+        draw_circle(p, 5.0, ACCENT)
+        draw_string(ThemeDB.fallback_font, p + Vector2(10, -9), "YOU: BIHTA", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+
+    draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 48), "BLUE = GANGA RIVER   RED = YOUR BIHTA AREA   TAP X TO CLOSE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.86, 0.9, 0.86))
+    draw_rect(Rect2(size.x - 62, 12, 46, 42), Color(0.55, 0.08, 0.12, 0.95), true)
+    draw_string(ThemeDB.fallback_font, Vector2(size.x - 49, 41), "X", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
+
+
+func _draw_bihar_place(label: String, nx: float, ny: float, color: Color) -> void:
+    var p := _overview_point(nx, ny)
+    draw_circle(p, 3.5, color)
+    var label_offset := Vector2(7, -5)
+    if label == "GANDHI MAIDAN":
+        label_offset = Vector2(-88, -8)
+    elif label == "GANGA RIVERFRONT":
+        label_offset = Vector2(8, 14)
+    draw_string(ThemeDB.fallback_font, p + label_offset, label, HORIZONTAL_ALIGNMENT_LEFT, 150, 9, Color(0.94, 0.96, 0.91))
 
 
 func _draw_location(label: String, x: float, z: float, color: Color) -> void:
     var p := _map_point(x, z)
-    draw_circle(p, 3.5 if expanded else 2.0, color)
-    if expanded:
-        draw_string(ThemeDB.fallback_font, p + Vector2(7, -5), label, HORIZONTAL_ALIGNMENT_LEFT, 150, 11, Color(0.92, 0.94, 0.88))
+    draw_circle(p, 2.0, color)
+    draw_string(ThemeDB.fallback_font, p + Vector2(3, -2), label, HORIZONTAL_ALIGNMENT_LEFT, 80, 6, Color(0.92, 0.94, 0.88))
