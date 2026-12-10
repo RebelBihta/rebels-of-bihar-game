@@ -18,14 +18,18 @@ func _run_tests() -> void:
     root.add_child(scene)
     await process_frame
 
+    # Resolve the autoload by node path: custom SceneTree scripts do not get
+    # compile-time singleton identifiers in every headless invocation mode.
+    var audio_manager: Node = root.get_node_or_null("AudioManager")
+    _check(audio_manager != null, "AudioManager autoload is registered")
     # Audio buses, generated PCM clips and live ambience must all be present.
-    var audio_report: Dictionary = AudioManager.audio_self_test()
+    var audio_report: Dictionary = audio_manager.call("audio_self_test")
     for audio_check in audio_report:
         _check(bool(audio_report[audio_check]), "audio self-test passes: " + str(audio_check))
     _check(AudioServer.get_bus_count() == 5, "Master, Music, SFX, UI and Ambient buses are loaded")
-    var ambience_stream: AudioStreamWAV = AudioManager._get_stream("ambience")
+    var ambience_stream: AudioStreamWAV = audio_manager.call("_get_stream", "ambience")
     _check(ambience_stream != null and ambience_stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, "procedural outdoor ambience is a looping WAV stream")
-    _check(AudioManager.get_node_or_null("BihtaOutdoorAmbience") != null, "practice map starts its ambient sound bed")
+    _check(audio_manager.get_node_or_null("BihtaOutdoorAmbience") != null, "practice map starts its ambient sound bed")
 
     var terrain_script = load("res://scripts/world/bihar_heightmap_terrain.gd")
     _check(terrain_script != null, "chunked Bihar terrain builder script loads")
