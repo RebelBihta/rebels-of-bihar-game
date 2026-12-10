@@ -218,3 +218,12 @@
 - Each chunk has its own mesh and optional static trimesh collision body; shared global grid-edge samples preserve continuity, and satellite UVs stay aligned across the full terrain.
 - Added a smoke check for the terrain builder script and its default chunk configuration. Full synthetic DEM collision validation remains pending after headless renderer limitations were observed.
 - Chunk nodes now carry grid-bound metadata for future streaming/LOD. Automatic streaming and reduced-resolution distant LOD meshes are not yet implemented; real DEM assets and Android profiling remain required.
+
+
+## Phase 2.25 — Terrain LOD and structural support pass
+- Added per-chunk half-resolution far terrain meshes with distance visibility ranges (near detail to 180 m; far detail to 1,000 m). Full-detail terrain collision remains enabled.
+- Re-centred chunk mesh nodes so per-chunk visibility distance is measured from each chunk rather than the terrain root.
+- Fixed DEM sampler readiness: terrain height queries become active after the terrain chunks have been built.
+- Upgraded building foundations with level cap slabs, collision and four terrain-cut support piers. Village houses, market shops, station platform elements and industrial containers now use the foundation datum for vertical seating.
+- Added four collision-enabled concrete support piers to the Bihta canal bridge.
+- Smoke checks now cover the LOD mesh builder, a level foundation cap and a bridge support pier. Actual DEM runtime, LOD transition appearance and Android profiling remain pending because the source rasters are not yet installed.
