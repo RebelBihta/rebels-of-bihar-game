@@ -1,5 +1,13 @@
 # Development status
 
+## 2026-12-10 — Procedural audio foundation
+- Added named Master, Music, SFX, UI and Ambient buses through the Godot default bus layout.
+- Added an AudioManager autoload that generates original short PCM WAV placeholders at runtime; no third-party or copyrighted sound files are bundled.
+- Wired movement footsteps, weapon fire, reload, hit impacts, pickups, safe-zone entry warning and Bihta outdoor ambience.
+- Added separate persistent Master, SFX/UI and Ambient volume controls in Settings, plus an audio self-test report.
+- Added Phase 2 smoke assertions for all five buses, generated sound streams and the looping ambience player.
+- The Music bus is reserved but no soundtrack is supplied yet. These synthesized placeholders are functional feedback cues, not final recorded/production-quality game audio. Android speaker/Bluetooth and Windows listening QA remains required.
+
 ## 2026-12-10 — Mobile touch controls hardening
 - Added responsive sizing for the virtual joystick and action buttons across compact and high-resolution landscape viewports.
 - Added explicit touch ownership so a second finger cannot steal a held button or cause premature release.
@@ -36,7 +44,7 @@
 | Drag-and-drop inventory, item dropping, attachments and expanded loot tables | Not implemented |
 | AI bots and parachute/drop phase | Not implemented |
 | Multiple vehicle types and vehicle damage | Not implemented |
-| Final Bihar map, final art, animations and audio | Not implemented |
+| Final Bihar map, production art and recorded music soundtrack | Not implemented |
 | Ranked matchmaking, seasons and real multiplayer backend | Not implemented |
 
 ## Locked rules
