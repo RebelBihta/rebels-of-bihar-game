@@ -5,6 +5,8 @@ signal phase_changed(phase: String, detail: String)
 signal match_won
 signal match_lost
 
+const MatchRules = preload("res://scripts/battle_royale/match_rules.gd")
+
 const PHASE_WAITING := "WAITING"
 const PHASE_COUNTDOWN := "COUNTDOWN"
 const PHASE_AIRDROP := "AIRDROP"
@@ -26,6 +28,13 @@ var plane_root: Node3D
 var plane_progress := 0.0
 var plane_duration := (PLANE_END_X - PLANE_START_X) / PLANE_SPEED
 var plane_material: StandardMaterial3D
+var queue_mode := MatchRules.QUEUE_SOLO
+var configured_team_size := 1
+var eliminations := 0
+var assists := 0
+var survival_seconds := 0.0
+var local_score := 0
+var final_placement := 0
 
 
 func _ready() -> void:
@@ -69,10 +78,17 @@ func _plane_box(node_name: String, size: Vector3, at: Vector3) -> void:
     plane_root.add_child(visual)
 
 
-func start_match(target_player: Node3D, bots: Array) -> bool:
+func start_match(target_player: Node3D, bots: Array, selected_queue: String = "SOLO") -> bool:
     if phase != PHASE_WAITING or not is_instance_valid(target_player):
         return false
     player = target_player
+    queue_mode = MatchRules.normalize_queue(selected_queue)
+    configured_team_size = MatchRules.team_size(queue_mode)
+    eliminations = 0
+    assists = 0
+    survival_seconds = 0.0
+    local_score = 0
+    final_placement = 0
     remaining_bots = 0
     total_bots = 0
     for bot in bots:
@@ -152,7 +168,7 @@ func _on_player_eliminated() -> void:
 func _declare_winner() -> void:
     if phase != PHASE_ACTIVE:
         return
-    _set_phase(PHASE_WON, "WINNER WINNER  ·  BIHTA SURVIVOR")
+    final_placement = 1\n    local_score = MatchRules.calculate_local_score(final_placement, eliminations, assists, survival_seconds)\n    _set_phase(PHASE_WON, "WINNER WINNER  ·  BIHTA SURVIVOR")
     match_won.emit()
 
 
@@ -161,7 +177,7 @@ func _set_phase(next_phase: String, detail: String) -> void:
     phase_changed.emit(phase, detail)
 
 
-func get_status_text() -> String:
+func get_result_summary() -> String:\n    return "%s  ·  TEAM SIZE %d  ·  KILLS %d  ·  LOCAL SCORE %d" % [queue_mode, configured_team_size, eliminations, local_score]\n\n\nfunc get_status_text() -> String:
     match phase:
         PHASE_WAITING:
             return "READY  ·  START MATCH"
@@ -170,7 +186,7 @@ func get_status_text() -> String:
         PHASE_AIRDROP:
             return "AIRBORNE  ·  DEPLOY PARACHUTE"
         PHASE_ACTIVE:
-            return "HOSTILES %02d / %02d" % [remaining_bots, total_bots]
+            return "%s  ·  HOSTILES %02d / %02d" % [queue_mode, remaining_bots, total_bots]
         PHASE_WON:
             return "WINNER WINNER  ·  BIHTA SURVIVOR"
         PHASE_LOST:
