@@ -1005,8 +1005,8 @@ func _build_loot_pickups() -> void:
         {"type": 3, "attachment": "red_dot", "amount": 1, "label": "RED DOT OPTIC", "position": Vector3(-12.0, 0.0, 3.0)},
         {"type": 3, "attachment": "compensator", "amount": 1, "label": "COMPENSATOR", "position": Vector3(12.0, 0.0, 3.0)},
         {"type": 3, "attachment": "angled_grip", "amount": 1, "label": "ANGLED GRIP", "position": Vector3(0.0, 0.0, 15.0)},
-        {"type": 4, "weapon": "smg", "slot": 0, "rarity": 1, "label": "V-9 COMPACT SMG", "position": Vector3(-7.0, 0.0, -16.0)},
-        {"type": 4, "weapon": "dmr", "slot": 1, "rarity": 2, "label": "S-14 MARKSMAN", "position": Vector3(7.0, 0.0, -16.0)}
+        {"type": 4, "weapon": "smg", "slot": 0, "rarity": 1, "amount": 1, "label": "V-9 COMPACT SMG", "position": Vector3(-7.0, 0.0, -16.0)},
+        {"type": 4, "weapon": "dmr", "slot": 1, "rarity": 2, "amount": 1, "label": "S-14 MARKSMAN", "position": Vector3(7.0, 0.0, -16.0)}
     ]
     for data in pickups:
         var pickup = LootPickupScript.new()
