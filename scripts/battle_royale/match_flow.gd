@@ -40,6 +40,11 @@ var squadmates: Array[Node] = []
 var revive_target: Node
 var revive_progress := 0.0
 var squad_command := "FOLLOW"
+var self_revive_progress := 0.0
+var self_revive_origin := Vector3.ZERO
+var self_revive_active := false
+const SELF_REVIVE_DURATION := 3.5
+const SELF_REVIVE_MOVE_LIMIT := 1.8
 const REVIVE_DURATION := 4.0
 const REVIVE_RADIUS := 3.0
 
@@ -119,6 +124,7 @@ func start_match(target_player: Node3D, bots: Array, selected_queue: String = "S
 
 func _process(delta: float) -> void:
     _update_revive(delta)
+    _update_self_revive(delta)
     if phase == PHASE_COUNTDOWN:
         countdown_remaining = maxf(0.0, countdown_remaining - delta)
         if countdown_remaining <= 0.0:
@@ -224,6 +230,7 @@ func _clear_squadmates() -> void:
     squadmates.clear()
     revive_target = null
     revive_progress = 0.0
+    cancel_player_self_revive()
 
 
 func begin_revive_nearest() -> bool:
@@ -244,6 +251,80 @@ func begin_revive_nearest() -> bool:
     revive_progress = 0.0
     phase_changed.emit(phase, "REVIVING TEAMMATE  ·  HOLD POSITION")
     return true
+
+
+func share_medkit_nearest() -> bool:
+    if phase != PHASE_ACTIVE or not is_instance_valid(player) or configured_team_size <= 1:
+        return false
+    var inventory = player.get("inventory")
+    if inventory == null or int(inventory.call("get_item_count", "med_kit")) <= 0:
+        return false
+    var best_distance := 4.0
+    var best_teammate: Node
+    for teammate in squadmates:
+        if not is_instance_valid(teammate) or str(teammate.get("state")) != "FOLLOW":
+            continue
+        var distance: float = player.global_position.distance_to(teammate.global_position)
+        if distance <= best_distance:
+            best_distance = distance
+            best_teammate = teammate
+    if best_teammate == null:
+        return false
+    var potency := float(inventory.call("take_item", "med_kit"))
+    if potency <= 0.0:
+        return false
+    if not bool(best_teammate.call("receive_medkit", potency)):
+        inventory.call("add_item", "med_kit", potency)
+        return false
+    phase_changed.emit(phase, "MED KIT SHARED  ·  TEAMMATE CAN AUTO-HEAL")
+    return true
+
+
+func begin_player_self_revive() -> bool:
+    if phase != PHASE_ACTIVE or self_revive_active or not is_instance_valid(player):
+        return false
+    var stats = player.get("combat_stats")
+    var inventory = player.get("inventory")
+    if stats == null or inventory == null or not bool(stats.get("is_downed")):
+        return false
+    if int(inventory.call("get_item_count", "med_kit")) <= 0:
+        return false
+    self_revive_active = true
+    self_revive_progress = 0.0
+    self_revive_origin = player.global_position
+    phase_changed.emit(phase, "SELF REVIVE  ·  HOLD POSITION")
+    return true
+
+
+func cancel_player_self_revive() -> void:
+    self_revive_active = false
+    self_revive_progress = 0.0
+
+
+func _update_self_revive(delta: float) -> void:
+    if not self_revive_active:
+        return
+    if phase != PHASE_ACTIVE or not is_instance_valid(player):
+        cancel_player_self_revive()
+        return
+    if player.global_position.distance_to(self_revive_origin) > SELF_REVIVE_MOVE_LIMIT:
+        cancel_player_self_revive()
+        phase_changed.emit(phase, "SELF REVIVE CANCELLED  ·  STAY STILL")
+        return
+    var stats = player.get("combat_stats")
+    var inventory = player.get("inventory")
+    if stats == null or inventory == null or not bool(stats.get("is_downed")):
+        cancel_player_self_revive()
+        return
+    self_revive_progress += delta
+    phase_changed.emit(phase, "SELF REVIVE  ·  %d%%" % int(minf(1.0, self_revive_progress / SELF_REVIVE_DURATION) * 100.0))
+    if self_revive_progress >= SELF_REVIVE_DURATION:
+        var potency := float(inventory.call("take_item", "med_kit"))
+        var revived := potency > 0.0 and bool(stats.call("self_revive", potency))
+        cancel_player_self_revive()
+        if revived:
+            assists += 1
+            phase_changed.emit(phase, "SELF REVIVED  ·  %d HP RESTORED" % int(stats.get("health")))
 
 
 func cancel_revive() -> void:
@@ -292,6 +373,7 @@ func _on_player_eliminated() -> void:
     if phase == PHASE_WON or phase == PHASE_LOST:
         return
     plane_root.visible = false
+    cancel_player_self_revive()
     final_placement = 2 if phase == PHASE_ACTIVE else 0
     local_score = MatchRules.calculate_local_score(final_placement, eliminations, assists, survival_seconds)
     _set_phase(PHASE_LOST, "ELIMINATED  ·  MATCH OVER")
