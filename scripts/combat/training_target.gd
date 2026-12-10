@@ -16,6 +16,13 @@ func _ready() -> void:
     add_to_group("damageable")
 
 
+func apply_hit(amount: float, world_hit_position: Vector3) -> bool:
+    var local_hit := to_local(world_hit_position)
+    var is_headshot := local_hit.y >= 1.58
+    apply_damage(amount * (2.0 if is_headshot else 1.0))
+    return is_headshot
+
+
 func apply_damage(amount: float) -> void:
     if health <= 0.0:
         return
