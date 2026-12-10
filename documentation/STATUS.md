@@ -446,3 +446,10 @@
 - Added physical practice-range loot for red-dot, compensator and angled grip; attachment pickup has its own purple visual identity.
 - Added attachment bag summary to loadout text and smoke assertions for pickup, storage, equip and consumption.
 - Applied a restrained prototype balance pass: carbine 23 damage / 0.35 recoil, shotgun 9 damage per pellet / 0.95 recoil, pistol 20 damage. Values remain subject to playtesting and are not competitive ranked tuning.
+
+
+## 2026-12-10 — rarity loot crates and equip UI
+- Supply-cache loot table now includes red-dot, compensator, angled grip and 2x scope with weighted rarity metadata (rare/epic/legendary); deterministic four-item cache rolls remain stable for QA.
+- Attachment pickups show tier labels and rarity-coded visuals; common/rare/epic/legendary use distinct colors.
+- Weapon Loadout panel now has direct Equip buttons for each supported attachment. Buttons consume from the attachment bag and equip to the currently selected weapon; missing loot gives feedback.
+- Smoke checks cover rarity labels and deterministic cache roll count. This remains offline prototype loot, not persistent or server-authoritative ranked loot.
