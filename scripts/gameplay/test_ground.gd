@@ -38,6 +38,7 @@ var revive_button: Button
 var squad_command_option: OptionButton
 var share_medkit_button: Button
 var self_revive_button: Button
+var aim_button: Button
 var game_over_title: Label
 var game_over_subtitle: Label
 var vehicle
@@ -1246,6 +1247,19 @@ func _build_hud() -> void:
     info_label.add_theme_constant_override("shadow_offset_y", 1)
     hud.add_child(info_label)
 
+    aim_button = Button.new()
+    aim_button.name = "AimToggleButton"
+    aim_button.text = "AIM  ·  OFF"
+    aim_button.toggle_mode = true
+    aim_button.anchor_left = 1.0
+    aim_button.anchor_right = 1.0
+    aim_button.offset_left = -190.0
+    aim_button.offset_right = -16.0
+    aim_button.offset_top = 366.0
+    aim_button.offset_bottom = 410.0
+    aim_button.toggled.connect(_on_aim_toggled)
+    hud.add_child(aim_button)
+
     weapon_label = UIStyle.make_label("", 18, UIStyle.RED)
     weapon_label.position = Vector2(16, 68)
     hud.add_child(weapon_label)
@@ -1571,6 +1585,14 @@ func _process(_delta: float) -> void:
     var hint := "Left stick move · drag look · FIRE · RELOAD · SWAP · DROP" if GameSettings.uses_touch_controls() else "WASD move · Shift sprint · Space jump · LMB fire · R reload · 1/2/3 weapons · F drop · G chute"
     info_label.text = "REBELS OF BIHAR - OFFLINE PRACTICE RANGE\nFPS %d | Speed %.1f m/s | Graphics: %s\n%s" % [
         Engine.get_frames_per_second(), speed, GameSettings.QUALITY_NAMES[GameSettings.graphics_quality], hint]
+
+
+func _on_aim_toggled(enabled: bool) -> void:
+    if player != null and player.weapon_system != null:
+        player.weapon_system.touch_aim_enabled = enabled
+        player.weapon_system.set_aiming(enabled)
+    if aim_button != null:
+        aim_button.text = "AIM  ·  ON" if enabled else "AIM  ·  OFF"
 
 
 func _on_weapon_state_changed(text: String) -> void:
