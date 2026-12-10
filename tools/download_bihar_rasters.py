@@ -90,7 +90,8 @@ def read_band(href):
             with WarpedVRT(src, crs="EPSG:4326", transform=transform,
                            width=RGB_SIZE, height=RGB_SIZE,
                            resampling=Resampling.bilinear) as vrt:
-                return vrt.read(1, masked=True).filled(np.nan).astype(np.float32)
+                band = vrt.read(1, masked=True).astype(np.float32)
+                return band.filled(np.nan)
 
 def main():
     dem_min, dem_max = fetch_dem()
