@@ -122,3 +122,9 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - The first house adds an exterior eight-step roof route, a landing and a rooftop pistol-ammo pickup.
 - Each house remains aligned to its DEM-derived foundation datum and is tagged enterable_building.
 - Loot positions are currently authored in the scene; a randomized loot director, animated doors and multi-storey stairwells remain future work.
+
+
+## Village combat movement route
+- Four staggered static sandbag barriers form short cover-to-cover movement hops between village house approaches.
+- Route props sample DEM elevation through the existing terrain-aware placement helper, have collision, and expose village_combat_route group membership plus route_order metadata.
+- This provides authored player cover lanes only; bots, navigation meshes, pathfinding and live multiplayer movement are not implemented by this batch.
