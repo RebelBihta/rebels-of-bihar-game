@@ -117,6 +117,8 @@ func _process(delta: float) -> void:
             phase_changed.emit(PHASE_COUNTDOWN, "MATCH STARTS IN %02d" % int(ceil(countdown_remaining)))
     elif phase == PHASE_AIRDROP:
         _update_plane(delta)
+    elif phase == PHASE_ACTIVE:
+        survival_seconds += delta
 
 
 func begin_airdrop() -> bool:
@@ -152,7 +154,8 @@ func _on_bot_eliminated() -> void:
     if phase == PHASE_WON or phase == PHASE_LOST:
         return
     remaining_bots = maxi(0, remaining_bots - 1)
-    phase_changed.emit(phase, "HOSTILES %02d / %02d" % [remaining_bots, total_bots])
+    eliminations += 1
+    phase_changed.emit(phase, "HOSTILES %02d / %02d  ·  KILLS %02d" % [remaining_bots, total_bots, eliminations])
     if phase == PHASE_ACTIVE and remaining_bots <= 0:
         _declare_winner()
 
