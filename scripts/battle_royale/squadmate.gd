@@ -19,6 +19,7 @@ var formation_index := 0
 var formation_offset := Vector3.ZERO
 var health := MAX_HEALTH
 var state := "FOLLOW"
+var command_mode := "FOLLOW"
 var downed_remaining := 0.0
 var fire_cooldown := 0.8
 var combat_enabled := false
@@ -96,6 +97,14 @@ func set_combat_active(enabled: bool) -> void:
     combat_enabled = enabled
 
 
+func set_command(mode: String) -> void:
+    if mode not in ["FOLLOW", "HOLD", "AGGRESSIVE"]:
+        return
+    command_mode = mode
+    if status_label != null and state != "DOWNED":
+        status_label.text = mode
+
+
 func _physics_process(delta: float) -> void:
     if state == "ELIMINATED":
         return
@@ -109,7 +118,6 @@ func _physics_process(delta: float) -> void:
             queue_free()
         return
 
-    fire_cooldown = maxf(0.0, fire_cooldown - delta)
     if not is_instance_valid(player):
         velocity = Vector3.ZERO
         return
@@ -118,19 +126,25 @@ func _physics_process(delta: float) -> void:
     else:
         velocity.y = 0.0
 
-    var enemy := _nearest_enemy()
-    if combat_enabled and enemy != null:
-        var enemy_distance := global_position.distance_to(enemy.global_position)
-        if enemy_distance <= FIRE_RANGE and fire_cooldown <= 0.0 and enemy.has_method("apply_damage"):
-            enemy.call("apply_damage", SHOT_DAMAGE)
-            fire_cooldown = FIRE_INTERVAL
-            status_label.text = "COVER FIRE"
-        else:
-            status_label.text = "REBEL TEAM"
+    fire_cooldown = maxf(0.0, fire_cooldown - delta)
+    var range_limit := 28.0 if command_mode == "AGGRESSIVE" else FIRE_RANGE
+    var damage := 8.0 if command_mode == "AGGRESSIVE" else SHOT_DAMAGE
+    var interval := 1.2 if command_mode == "AGGRESSIVE" else FIRE_INTERVAL
+    var enemy := _nearest_enemy(range_limit)
+    if combat_enabled and enemy != null and fire_cooldown <= 0.0 and enemy.has_method("apply_damage"):
+        enemy.call("apply_damage", damage)
+        fire_cooldown = interval
+        status_label.text = "COVER FIRE"
+    elif command_mode == "HOLD":
+        status_label.text = "HOLD POSITION"
     else:
-        status_label.text = "REBEL TEAM"
+        status_label.text = command_mode
 
-    var destination := player.global_position + player.global_transform.basis * formation_offset
+    var destination := global_position
+    if command_mode == "FOLLOW":
+        destination = player.global_position + player.global_transform.basis * formation_offset
+    elif command_mode == "AGGRESSIVE" and enemy != null:
+        destination = enemy.global_position - (enemy.global_position - global_position).normalized() * 8.0
     var offset := destination - global_position
     offset.y = 0.0
     var direction := Vector3.ZERO
@@ -144,9 +158,9 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
 
 
-func _nearest_enemy() -> Node3D:
+func _nearest_enemy(max_range: float = FIRE_RANGE) -> Node3D:
     var best: Node3D
-    var best_distance := FIRE_RANGE
+    var best_distance := max_range
     for candidate in get_tree().get_nodes_in_group("enemy_bot"):
         if not is_instance_valid(candidate) or not candidate is Node3D:
             continue
@@ -176,7 +190,7 @@ func revive() -> bool:
     health = REVIVE_HEALTH
     downed_remaining = 0.0
     state = "FOLLOW"
-    status_label.text = "REBEL TEAM"
+    status_label.text = command_mode
     status_label.modulate = Color(0.25, 1.0, 0.65)
     teammate_revived.emit(self)
     return true
