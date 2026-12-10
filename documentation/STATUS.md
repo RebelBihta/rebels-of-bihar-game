@@ -418,3 +418,12 @@
 - Added a short procedural scale pulse when an enemy takes damage and when a squadmate is revived to improve combat/recovery feedback without requiring new animation assets.
 - Added Phase 2 smoke assertions for squad survival counts, player-out continuation, hit reaction timing and teammate revive feedback.
 - Limitations: AI roles and visual reactions are offline prototypes; no networked team state, animation clips, server-authoritative placement or online ranked points are implemented.
+
+
+## 2026-12-10 — Aim, recoil control and combat HUD
+- Added aim-down-sights state with gradual camera FOV transition (75° to 58°), tighter reticle/spread and reduced recoil while aiming.
+- Added accumulated shot bloom that recovers over time; movement, airborne state, crouch and weapon type continue to influence reticle spread.
+- Added an on-screen AIM toggle for touch/mobile controls; desktop can hold right mouse button to aim.
+- Enemy difficulty now includes accuracy variance: EASY bots are less accurate, NORMAL retains baseline, HARD bots are more accurate as well as more damaging.
+- Extended Phase 2 smoke checks for ADS recoil reduction, mobile aim HUD and difficulty accuracy values.
+- Limitations: weapon meshes/reload are procedural placeholders; no authored hand IK, per-weapon animation clips, ballistic projectile simulation or online hit validation is claimed.
