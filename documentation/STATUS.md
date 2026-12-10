@@ -401,3 +401,11 @@
 - Lethal player damage now enters a 25-second DOWNED state rather than immediately eliminating the player. A player carrying a med kit can channel a 3.5-second self-revive while staying within 1.8 m of the start position; successful revive consumes one med kit and restores its potency as health.
 - Added HUD controls for team med-kit sharing and self-revive, plus Phase 2 smoke coverage for item transfer, teammate healing, timed self-revive, and HUD availability.
 - Limitations: local/offline only; no network synchronization, teammate-to-teammate trading, revive animation, server anti-cheat, or final balancing. Normal med-kit healing is blocked while downed so the self-revive path cannot be bypassed.
+
+
+## 2026-12-10 — Downed crawling, AI rescue and basic cover
+- Added a dedicated low-speed crawling movement state while the player is downed; sprint/jump controls are bypassed and the character visual lowers into a crawl posture.
+- Active local squad AI can automatically approach and rescue a downed player when a teammate is within the rescue radius and no hostile bot is within the immediate threat radius. Rescue takes four seconds and restores 45 HP; nearby hostiles pause/cancel the rescue attempt.
+- Squad companions now seek nearby tagged combat-cover props while engaging enemies (except when ordered AGGRESSIVE), using the existing authored cover objects as simple destinations.
+- Added headless smoke assertions for crawl/rescue APIs and recovery-state behavior.
+- Limitations: crawling uses the existing movement input and capsule; no prone animation, navmesh pathfinding, occlusion/line-of-sight cover scoring, or online replication is claimed. Rescue is an offline prototype behavior.
