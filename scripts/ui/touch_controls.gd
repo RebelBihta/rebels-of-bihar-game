@@ -19,7 +19,8 @@ var buttons: Array[Dictionary] = [
     {"name": "SPRINT", "action": "sprint", "rel": Vector2(1, 1), "off": Vector2(-95, -270), "radius": 38.0, "sticky": true, "touch": -1, "on": false},
     {"name": "FIRE", "action": "fire", "rel": Vector2(1, 1), "off": Vector2(-235, -210), "radius": 50.0, "sticky": false, "touch": -1, "on": false},
     {"name": "SWAP", "action": "weapon_next", "rel": Vector2(1, 1), "off": Vector2(-290, -205), "radius": 34.0, "sticky": false, "touch": -1, "on": false},
-    {"name": "RELOAD", "action": "reload", "rel": Vector2(1, 1), "off": Vector2(-290, -320), "radius": 34.0, "sticky": false, "touch": -1, "on": false}
+    {"name": "RELOAD", "action": "reload", "rel": Vector2(1, 1), "off": Vector2(-290, -320), "radius": 34.0, "sticky": false, "touch": -1, "on": false},
+    {"name": "PRONE", "action": "prone", "rel": Vector2(1, 1), "off": Vector2(-405, -95), "radius": 34.0, "sticky": false, "touch": -1, "on": false}
 ]
 
 var stick_touch: int = -1
