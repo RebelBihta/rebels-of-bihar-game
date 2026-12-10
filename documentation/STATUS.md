@@ -285,3 +285,11 @@
 - Each route barrier belongs to combat_cover and village_combat_route groups and stores a stable route_order index for future navigation work.
 - Barriers are positioned in the gaps/flanks so authored house entrances remain clear; this is cover placement, not AI navigation or multiplayer pathfinding.
 - Smoke checks expect 14 total combat-cover pieces and exactly four ordered village-route barriers.
+
+
+## Offline enemy bot foundation
+- Added two DEM-aligned hostile patrol bots to the Bihta practice scene, with a lightweight tactical soldier silhouette and visible PATROL / ALERT / ENGAGE state label.
+- Bots patrol near their authored home points, detect the player within 30 m, chase when line-of-sight is clear, hold a short engagement distance and fire hitscan shots with spread and a cooldown.
+- Bot shots use physics ray checks against terrain/cover and the player collision layer; player weapon rays can hit bots through the existing damageable group.
+- Added smoke assertions for bot count, combat methods, damage registration and health reduction.
+- This is an offline AI prototype using direct steering (no NavigationServer mesh yet). It does not claim ranked bots, online opponents or matchmaking. Patrol obstacle avoidance, advanced cover selection, animations, Android combat balance and device profiling remain follow-up work.
