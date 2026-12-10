@@ -6,6 +6,7 @@
 - Wired movement footsteps, weapon fire, reload, hit impacts, pickups, safe-zone entry warning and Bihta outdoor ambience.
 - Added separate persistent Master, SFX/UI and Ambient volume controls in Settings, plus an audio self-test report.
 - Added Phase 2 smoke assertions for all five buses, generated sound streams and the looping ambience player.
+- Godot 4.3 GitHub Actions run 227 passed editor import/script parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests, including the audio checks.
 - The Music bus is reserved but no soundtrack is supplied yet. These synthesized placeholders are functional feedback cues, not final recorded/production-quality game audio. Android speaker/Bluetooth and Windows listening QA remains required.
 
 ## 2026-12-10 — Mobile touch controls hardening
