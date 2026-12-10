@@ -177,3 +177,11 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - HUD includes a revive control, and queue selection is locked once a match begins.
 - Remaining work for a production team system: navigation/pathfinding, teammate weapon/inventory/loadout, robust team target filtering and cover behavior, teammate revive of a downed player, team wipe/placement rules, and network-authoritative parties/matchmaking. These local AI systems are not online multiplayer.
 - Validation: Godot 4.3 GitHub Actions run 245 passed editor import/script parsing, main scene, combat scene and the Phase 2 smoke suite, including squad spawn, downed-state, four-second revive and assist-score checks. Android/Windows device QA is still pending.
+
+
+## Offline squad tactical command milestone
+- [x] Add FOLLOW, HOLD and AGGRESSIVE orders to local squad AI.
+- [x] Expose orders through the Duo/Squad HUD and propagate them through match flow.
+- [x] Add smoke coverage for order validation and propagation.
+- [ ] Tune navigation, cover selection, line-of-sight, revive prioritization and weapon behavior against real play sessions.
+- [ ] Design secure server-authoritative teammate commands before any online ranked implementation.
