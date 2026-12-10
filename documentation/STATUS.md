@@ -131,3 +131,11 @@
 - This is source implementation only. Godot parser/scene tests and physical Android touch, sensor, landscape-layout and FPS validation must pass before calling it device-tested; no APK has been built in this change.
 
 - Added a dedicated PISTOL touch button mapped to the existing `weapon_pistol` action, completing direct touchscreen access to both main slots and the sidearm.
+
+
+## Phase 2.12 — Automated Godot validation foundation
+- Added `.github/workflows/godot-validation.yml`, triggered for pull requests targeting `main`, pushes to `main` and `feature/**`, and manual dispatch.
+- CI installs Godot 4.3 and runs headless resource import/script parsing, main-menu startup, combat-scene startup and the existing Phase 2 regression smoke suite.
+- CI is a source-validation gate only; it does not claim Android export, physical-device testing, or measured FPS results.
+- Android performance work remains measurement-led: profile Low/Medium/High graphics on physical devices, check thermal stability and frame pacing, then tune foliage/prop counts, shadow distance, glow/fog and draw calls without reducing gameplay visibility.
+- Latest CI workflow commit: `a9f54593b9b9019a2c83db6e67ceee0cff88046f`. Workflow run has not yet appeared in the Actions API at documentation time.
