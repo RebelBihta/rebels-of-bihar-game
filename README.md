@@ -123,3 +123,9 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 - Expanded tactical map now includes a toggle between the named Bihar regional overview and the real Bihta-Amhara Sentinel-2 satellite view; the satellite view marks the approximate Bihta start area and live player position. The 3D world uses the DEM-driven terrain mesh and the same satellite RGB texture as its albedo.
 
 - Satellite tactical map now supports player-centred 1x / 2x / 4x zoom, a north arrow and a zoom-aware 1 km scale bar. The displayed imagery crop follows the player's location; the Bihar schematic overview remains available as a separate view.
+
+
+## Latest terrain structure and mobile collision pass
+- Large-area DEM terrain keeps full-resolution visual chunks but builds static terrain collision from the existing half-resolution LOD mesh (sample step 2), reducing collision triangle workload. Gameplay buildings, bridge decks and other authored structures retain their own collision meshes.
+- Building/station/market foundation supports now run around the perimeter at roughly 4 m spacing instead of only at four corners, with each pier cut to the local DEM and meeting the level cap datum.
+- Automated smoke tests assert reduced terrain collision sampling and an intermediate village-foundation support. This is a source-level optimization; actual Android frame time, memory use and collision feel still require device profiling.
