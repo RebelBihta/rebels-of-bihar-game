@@ -208,6 +208,52 @@ func _terrain_strip_x(node_name: String, center_x: float, center_z: float, lengt
     return strip
 
 
+## Builds a terrain-conforming rectangular surface and matching static collision.
+## The returned visual and collision share the same generated triangle mesh.
+func _terrain_patch_xz(node_name: String, center_x: float, center_z: float, width: float, length: float, material: Material, y_offset: float = 0.05, segments_x: int = 12, segments_z: int = 18) -> MeshInstance3D:
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var sx := maxi(2, segments_x)
+    var sz := maxi(2, segments_z)
+    for iz in range(sz + 1):
+        var tz := float(iz) / float(sz)
+        var z := center_z - length * 0.5 + tz * length
+        for ix in range(sx + 1):
+            var tx := float(ix) / float(sx)
+            var x := center_x - width * 0.5 + tx * width
+            surface.add_vertex(Vector3(x, _terrain_height_at(x, z) + y_offset, z))
+    for iz in range(sz):
+        for ix in range(sx):
+            var a := iz * (sx + 1) + ix
+            var b := a + 1
+            var c := a + sx + 1
+            var d := c + 1
+            surface.add_index(a)
+            surface.add_index(c)
+            surface.add_index(b)
+            surface.add_index(b)
+            surface.add_index(c)
+            surface.add_index(d)
+    surface.generate_normals()
+    var patch_mesh := surface.commit()
+    if patch_mesh == null:
+        return null
+    var visual := MeshInstance3D.new()
+    visual.name = node_name
+    visual.mesh = patch_mesh
+    visual.material_override = material
+    visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    add_child(visual)
+
+    var collision_body := StaticBody3D.new()
+    collision_body.name = node_name + "Collision"
+    var collision := CollisionShape3D.new()
+    collision.shape = patch_mesh.create_trimesh_shape()
+    collision_body.add_child(collision)
+    add_child(collision_body)
+    return visual
+
+
 func _build_world() -> void:
     # Ground (200 x 200 m) + invisible boundary walls.
     # World-space procedural shader adds layered grass/soil variation without texture downloads.
@@ -328,12 +374,13 @@ func _build_canal_bridge() -> void:
     _terrain_strip_x("BihtaCanalWater", 0.0, -80.0, 200.0, 7.0, _mat(Color(0.08, 0.28, 0.42)), 0.045, 128)
     _terrain_strip_x("BihtaCanalNorthBank", 0.0, -84.1, 200.0, 0.8, _mat(Color(0.42, 0.43, 0.42)), 0.23, 128)
     _terrain_strip_x("BihtaCanalSouthBank", 0.0, -75.9, 200.0, 0.8, _mat(Color(0.42, 0.43, 0.42)), 0.23, 128)
-    # Raised concrete crossing with guard rails and visible approach markings.
-    _box(Vector3(24, 0.18, -80), Vector3(12, 0.36, 18), Color(0.34, 0.36, 0.39), Vector3.ZERO, true, true)
-    _box(Vector3(17.9, 0.95, -80), Vector3(0.35, 1.25, 18), Color(0.58, 0.6, 0.62), Vector3.ZERO, true)
-    _box(Vector3(30.1, 0.95, -80), Vector3(0.35, 1.25, 18), Color(0.58, 0.6, 0.62), Vector3.ZERO, true)
+    # Raised deck follows the DEM and uses the exact same mesh for collision.
+    _terrain_patch_xz("BihtaCanalBridgeDeck", 24.0, -80.0, 12.0, 18.0, _mat(Color(0.34, 0.36, 0.39)), 1.0, 16, 24)
+    # Guardrails and reflective deck markings remain lightweight visual details.
+    _box(Vector3(17.9, 1.65, -80), Vector3(0.35, 1.25, 18), Color(0.58, 0.6, 0.62), Vector3.ZERO, true)
+    _box(Vector3(30.1, 1.65, -80), Vector3(0.35, 1.25, 18), Color(0.58, 0.6, 0.62), Vector3.ZERO, true)
     for z in [-87, -83, -77, -73]:
-        _box(Vector3(24, 0.38, z), Vector3(9.5, 0.035, 0.12), Color(0.9, 0.82, 0.55), Vector3.ZERO, false, false, true)
+        _box(Vector3(24, 1.06, z), Vector3(9.5, 0.035, 0.12), Color(0.9, 0.82, 0.55), Vector3.ZERO, false, false, true)
     _label("CANAL BRIDGE  ·  PLACEHOLDER", Vector3(24, 5, -68))
 
 
