@@ -25,6 +25,7 @@ var hit_label: Label
 var stats_label: Label
 var zone_label: Label
 var battle_map
+var terrain_instance
 var safe_zone
 var vehicle
 var drive_button: Button
@@ -174,6 +175,7 @@ func _build_world() -> void:
         terrain.grid_resolution = 257
         terrain.generate_collision = true
         add_child(terrain)
+        terrain_instance = terrain
         # A real DEM controls the ground when the processed raster is present.
     else:
         ground = _box(Vector3(0, -0.5, 0), Vector3(200, 1, 200), Color(0.36, 0.45, 0.22))
@@ -652,8 +654,11 @@ func _build_loot_pickups() -> void:
 
 func _spawn_player() -> void:
     player = PlayerScript.new()
-    player.position = SPAWN
-    player.spawn_point = SPAWN
+    var spawn_position := SPAWN
+    if terrain_instance != null and terrain_instance.has_method("get_height_at_local_position"):
+        spawn_position.y = terrain_instance.get_height_at_local_position(SPAWN.x, SPAWN.z) + 1.0
+    player.position = spawn_position
+    player.spawn_point = spawn_position
     add_child(player)
 
 
