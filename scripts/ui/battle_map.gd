@@ -155,7 +155,7 @@ func _overview_point(nx: float, ny: float) -> Vector2:
 func _draw_satellite_map() -> void:
     draw_string(ThemeDB.fallback_font, Vector2(22, 32), "BIHTA / AMHARA  •  SATELLITE MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
     draw_string(ThemeDB.fallback_font, Vector2(22, 55), "COPERNICUS SENTINEL-2  •  6 KM AREA  •  NORTH UP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
-    var map_side := minf(size.x - 36.0, size.y - 145.0)
+    var map_side := minf(size.x - 36.0, size.y - 210.0)
     map_rect = Rect2(Vector2((size.x - map_side) * 0.5, 70), Vector2(map_side, map_side))
     # Centre the image crop on the live player and expose 1x / 2x / 4x zoom.
     satellite_center = Vector2.ZERO
@@ -171,6 +171,16 @@ func _draw_satellite_map() -> void:
     source_origin.y = clampf(source_origin.y, 0.0, float(satellite_texture.get_height()) - source_size.y)
     draw_texture_rect_region(satellite_texture, map_rect, Rect2(source_origin, source_size), Color.WHITE, false)
     draw_rect(map_rect, Color(0.92, 0.96, 0.92, 0.9), false, 2.0)
+    # North arrow and a scale bar are tied to the current zoom level.
+    draw_string(ThemeDB.fallback_font, map_rect.position + Vector2(12, 24), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+    draw_line(map_rect.position + Vector2(19, 32), map_rect.position + Vector2(19, 53), Color.WHITE, 2.0)
+    draw_colored_polygon(PackedVector2Array([map_rect.position + Vector2(19, 27), map_rect.position + Vector2(13, 38), map_rect.position + Vector2(25, 38)]), Color.WHITE)
+    var scale_width := map_rect.size.x * 1000.0 / (world_extent * 2.0)
+    var scale_start := map_rect.position + Vector2(12, map_rect.size.y - 14)
+    draw_line(scale_start, scale_start + Vector2(scale_width, 0), Color.WHITE, 3.0)
+    draw_line(scale_start + Vector2(0, -5), scale_start + Vector2(0, 5), Color.WHITE, 2.0)
+    draw_line(scale_start + Vector2(scale_width, -5), scale_start + Vector2(scale_width, 5), Color.WHITE, 2.0)
+    draw_string(ThemeDB.fallback_font, scale_start + Vector2(0, -8), "1 KM", HORIZONTAL_ALIGNMENT_LEFT, 50, 10, Color.WHITE)
 
     # The imagery is the real Bihta-Amhara satellite crop. The gameplay pin is
     # deliberately marked as an approximate local start area, not a surveyed POI.
