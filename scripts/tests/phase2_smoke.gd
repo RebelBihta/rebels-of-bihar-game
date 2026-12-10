@@ -343,7 +343,6 @@ func _run_tests() -> void:
     _check(player.has_method("_process_downed_crawl"), "player has a dedicated downed crawling movement state")
     _check(stats.has_method("revive_from_teammate"), "combat stats exposes teammate rescue recovery")
     _check(match_flow.has_method("_update_teammate_rescue") and match_flow.has_method("_hostile_near_position"), "match flow exposes safe AI teammate rescue logic")
-    _check(squadmates[0].has_method("_should_rescue_player") and squadmates[0].has_method("_nearest_cover"), "squad AI exposes player rescue approach and cover selection")
     _check(scene.get("revive_button") != null, "HUD exposes a teammate revive control")
     _check(scene.get("squad_command_option") != null, "HUD exposes squad tactical commands")
     _check(scene.get("share_medkit_button") != null, "HUD exposes teammate medkit sharing")
@@ -353,6 +352,7 @@ func _run_tests() -> void:
     _check(match_flow.issue_squad_command("AGGRESSIVE") and str(match_flow.squadmates[1].command_mode) == "AGGRESSIVE", "aggressive command propagates to squad AI")
     _check(match_flow.issue_squad_command("FOLLOW"), "squad can return to follow formation")
     var squadmates: Array = match_flow.squadmates
+    _check(squadmates[0].has_method("_should_rescue_player") and squadmates[0].has_method("_nearest_cover"), "squad AI exposes player rescue approach and cover selection")
     _check(squadmates.size() == 3, "match flow owns the full four-member local squad")
     _check(match_flow.phase == "COUNTDOWN", "match enters the pre-drop countdown")
     _check(match_flow.begin_airdrop(), "countdown can transition into the aircraft drop")
