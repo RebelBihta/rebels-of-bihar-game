@@ -314,12 +314,31 @@ func _run_tests() -> void:
     _check(bool(player.deploy_parachute()), "parachute can be deployed")
     _check(bool(player.get("parachute_deployed")), "parachute state becomes active")
 
+    # Queue sizing, local-only scoring and seeded loot-table regression checks.
+    var match_rules = load("res://scripts/battle_royale/match_rules.gd")
+    _check(match_rules != null, "offline match rules script loads")
+    _check(match_rules.team_size("SOLO") == 1, "Solo queue configures one player per team")
+    _check(match_rules.team_size("DUO") == 2, "Duo queue configures two players per team")
+    _check(match_rules.team_size("SQUAD") == 4, "Squad queue configures four players per team")
+    _check(match_rules.normalize_queue("invalid") == "SOLO", "unknown queue names safely fall back to Solo")
+    _check(match_rules.calculate_local_score(1, 2, 1, 120.0) == 137, "local score combines placement, eliminations, assists and capped survival")
+    var cache_roll_a: Array[Dictionary] = match_rules.roll_supply_cache(12345)
+    var cache_roll_b: Array[Dictionary] = match_rules.roll_supply_cache(12345)
+    _check(cache_roll_a.size() == 4 and cache_roll_a == cache_roll_b, "supply cache loot is four-item and deterministic for QA")
+    _check(scene.get("queue_mode_option") != null and scene.get("queue_mode_option").item_count == 3, "HUD exposes Solo, Duo and Squad local queue sizes")
+    var spawned_cache_pickups := 0
+    for child in scene.get_children():
+        if str(child.name).begins_with("Cache"):
+            spawned_cache_pickups += 1
+    _check(spawned_cache_pickups == 12, "three supply caches distribute twelve collectible items")
+
     # Exercise the offline match lifecycle without waiting through real-time flight.
     var match_flow = scene.get("match_flow")
     _check(match_flow != null, "offline match flow controller is attached")
     _check(match_flow.phase == "WAITING", "match starts in a waiting state")
     _check(scene.get("match_button") != null, "HUD exposes a start match control")
-    _check(match_flow.start_match(player, enemy_bots), "match accepts the local player and offline bots")
+    _check(match_flow.start_match(player, enemy_bots, "SQUAD"), "match accepts the local player, offline bots and Squad queue config")
+    _check(match_flow.queue_mode == "SQUAD" and match_flow.configured_team_size == 4, "match flow records the four-player Squad team-size rule")
     _check(match_flow.phase == "COUNTDOWN", "match enters the pre-drop countdown")
     _check(match_flow.begin_airdrop(), "countdown can transition into the aircraft drop")
     _check(match_flow.phase == "AIRDROP" and bool(player.get("drop_active")), "airdrop starts player freefall")
@@ -331,6 +350,9 @@ func _run_tests() -> void:
         match_bot.apply_damage(500.0)
     _check(match_flow.phase == "WON", "eliminating every offline hostile declares the player champion")
     _check(scene.get("game_over_title").text == "CHAMPION", "winner screen displays the champion result")
+    _check(match_flow.final_placement == 1 and match_flow.eliminations == 2, "local match result records first place and two offline bot eliminations")
+    _check(match_flow.local_score == 120, "winner receives local-only placement and elimination score")
+    _check(match_flow.get_result_summary().contains("SQUAD") and match_flow.get_result_summary().contains("LOCAL SCORE 120"), "result summary reports queue size and local test score")
 
     var game_over_layer = scene.get("game_over_layer")
     stats.apply_damage(500.0)
