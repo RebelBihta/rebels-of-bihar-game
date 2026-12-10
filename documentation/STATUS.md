@@ -247,3 +247,5 @@
 - LOD visibility ranges are scaled to the installed 6 km AOI: full-detail terrain to 1,800 m from each chunk origin and reduced far terrain from 1,800 m to 5,000 m, so central gameplay and distant map chunks are not accidentally culled.
 
 - Expanded tactical map now includes a toggle between the named Bihar regional overview and the real Bihta-Amhara Sentinel-2 satellite view; the satellite view marks the approximate Bihta start area and live player position. The 3D world uses the DEM-driven terrain mesh and the same satellite RGB texture as its albedo.
+
+- Satellite tactical map now supports player-centred 1x / 2x / 4x zoom, a north arrow and a zoom-aware 1 km scale bar. The displayed imagery crop follows the player's location; the Bihar schematic overview remains available as a separate view.
