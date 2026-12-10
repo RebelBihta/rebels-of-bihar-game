@@ -129,3 +129,9 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Expanded map uses square world proportions and does not pause the match. Mobile touch movement is released/disabled while the map is open.
 - Added procedural firearm detail geometry while preserving existing combat tuning and weapon slot limits.
 - Godot 4.3 automated validation passed in GitHub Actions run 134. Real Android screen-layout, tap-target, frame-rate and soldier/weapon grip checks remain outstanding.
+
+
+### Current execution update (2026-12-10 — Bihar place labels)
+- Expanded map now displays the previously specified Bihar locations: Patna, Bodh Gaya, Rajgir, Nalanda, Vaishali, Sasaram, Madhubani and Valmiki Nagar.
+- Added Gandhi Maidan, Ganga Riverfront and Rohtas Fortress, plus Bihta / IIT Patna (Amhara) / NIT Patna - Bihta / NSIT (Amhara).
+- Statewide map is explicitly schematic; the current playable world remains the smaller Bihta prototype. A larger geographically grounded Bihar battleground is a separate world-building milestone.
