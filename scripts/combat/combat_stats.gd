@@ -3,6 +3,7 @@ extends Node
 
 signal stats_changed(health: float, armor: float)
 signal eliminated
+signal downed
 
 const MAX_HEALTH := 100.0
 const MAX_ARMOR := 100.0
@@ -10,9 +11,23 @@ const ARMOR_ABSORPTION := 0.65
 
 var health: float = MAX_HEALTH
 var armor: float = 0.0
+var is_downed := false
+var downed_remaining := 25.0
+const DOWNED_DURATION := 25.0
+
+
+func _process(delta: float) -> void:
+    if not is_downed:
+        return
+    downed_remaining = maxf(0.0, downed_remaining - delta)
+    if downed_remaining <= 0.0:
+        is_downed = false
+        eliminated.emit()
 
 
 func apply_damage(amount: float) -> void:
+    if is_downed:
+        return
     var incoming := maxf(0.0, amount)
     if incoming <= 0.0 or health <= 0.0:
         return
@@ -21,7 +36,9 @@ func apply_damage(amount: float) -> void:
     health = maxf(0.0, health - (incoming - absorbed))
     stats_changed.emit(health, armor)
     if health <= 0.0:
-        eliminated.emit()
+        is_downed = true
+        downed_remaining = DOWNED_DURATION
+        downed.emit()
 
 
 func heal(amount: float) -> bool:
@@ -31,6 +48,16 @@ func heal(amount: float) -> bool:
     health = minf(MAX_HEALTH, health + amount)
     stats_changed.emit(health, armor)
     return health > before
+
+
+func self_revive(heal_amount: float = 40.0) -> bool:
+    if not is_downed or heal_amount <= 0.0:
+        return false
+    is_downed = false
+    downed_remaining = DOWNED_DURATION
+    health = clampf(heal_amount, 1.0, MAX_HEALTH)
+    stats_changed.emit(health, armor)
+    return true
 
 
 func add_armor(amount: float) -> bool:
@@ -45,4 +72,6 @@ func add_armor(amount: float) -> bool:
 func reset() -> void:
     health = MAX_HEALTH
     armor = 0.0
+    is_downed = false
+    downed_remaining = DOWNED_DURATION
     stats_changed.emit(health, armor)
