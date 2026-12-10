@@ -278,3 +278,10 @@
 - Added an exterior stepped route and a small rooftop landing on the first house, plus a rooftop pistol-ammo pickup.
 - Smoke checks assert three enterable-building group members and distinct interior/rooftop loot nodes.
 - These are fixed authored prototype placements, not a randomized loot director or reusable procedural building kit. Stair traversal, player capsule clearance and roof access still require runtime/device QA.
+
+
+## Village building-to-building combat route
+- Added four terrain-sampled, collision-enabled sandbag barriers in a staggered line around the three enterable houses.
+- Each route barrier belongs to combat_cover and village_combat_route groups and stores a stable route_order index for future navigation work.
+- Barriers are positioned in the gaps/flanks so authored house entrances remain clear; this is cover placement, not AI navigation or multiplayer pathfinding.
+- Smoke checks expect 14 total combat-cover pieces and exactly four ordered village-route barriers.
