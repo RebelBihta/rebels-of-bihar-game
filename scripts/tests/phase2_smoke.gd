@@ -56,8 +56,10 @@ func _run_tests() -> void:
     _check(vehicle.get("wheels").size() == 8, "vehicle tyres and hubs are included in wheel animation")
     _check(vehicle.get("front_wheel_mounts").size() == 2, "front wheels have independent steering mounts")
     _check(vehicle.get("vehicle_visual") != null, "vehicle body visual supports responsive suspension motion")
-    var dem_image := Image.load_from_file("res://assets/maps/bihar/bihta_dem.png")
-    var satellite_image := Image.load_from_file("res://assets/maps/bihar/bihta_satellite.png")
+    var dem_texture := load("res://assets/maps/bihar/bihta_dem.png") as Texture2D
+    var satellite_texture := load("res://assets/maps/bihar/bihta_satellite.png") as Texture2D
+    var dem_image: Image = dem_texture.get_image() if dem_texture != null else null
+    var satellite_image: Image = satellite_texture.get_image() if satellite_texture != null else null
     var dem_metadata = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/bihar/bihta_dem_metadata.json"))
     _check(dem_image != null and dem_image.get_width() == 257 and dem_image.get_height() == 257, "real Bihta Copernicus DEM raster is installed at 257x257")
     _check(satellite_image != null and satellite_image.get_width() == 2048 and satellite_image.get_height() == 2048, "real Bihta Sentinel-2 RGB texture is installed at 2048x2048")
