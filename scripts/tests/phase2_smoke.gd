@@ -121,6 +121,11 @@ func _run_tests() -> void:
     await process_frame
     weapon_pickup.call("_on_body_entered", player)
     _check(weapons.main_slots[1] == "sniper", "sniper loot replaces the selected second main slot")
+    weapons.select_slot(0)
+    _check(weapons.add_attachment("red_dot"), "red-dot optic can be fitted")
+    _check(not weapons.add_attachment("4x_scope"), "only one optic can occupy the weapon rail")
+    _check(weapons.add_attachment("vertical_grip"), "vertical grip can be fitted")
+    _check(weapons.weapon_attachments["smg"].has("red_dot"), "weapon attachments are stored on the equipped weapon")
 
     var med_pickup = pickup_script.new()
     med_pickup.pickup_type = 0
