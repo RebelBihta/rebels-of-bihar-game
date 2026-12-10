@@ -341,6 +341,11 @@ func _run_tests() -> void:
     _check(match_flow.queue_mode == "SQUAD" and match_flow.configured_team_size == 4, "match flow records the four-player Squad team-size rule")
     _check(match_flow.get_squadmate_count() == 3, "Squad queue spawns three offline AI teammates alongside the player")
     _check(scene.get("revive_button") != null, "HUD exposes a teammate revive control")
+    _check(scene.get("squad_command_option") != null, "HUD exposes squad tactical commands")
+    _check(match_flow.issue_squad_command("HOLD"), "active squad accepts hold-position command")
+    _check(match_flow.get_squad_command() == "HOLD" and str(match_flow.squadmates[0].command_mode) == "HOLD", "hold command propagates to every local teammate")
+    _check(match_flow.issue_squad_command("AGGRESSIVE") and str(match_flow.squadmates[1].command_mode) == "AGGRESSIVE", "aggressive command propagates to squad AI")
+    _check(match_flow.issue_squad_command("FOLLOW"), "squad can return to follow formation")
     var squadmates: Array = match_flow.squadmates
     _check(squadmates.size() == 3, "match flow owns the full four-member local squad")
     _check(match_flow.phase == "COUNTDOWN", "match enters the pre-drop countdown")
