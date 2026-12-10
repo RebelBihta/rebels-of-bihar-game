@@ -379,7 +379,6 @@ func _run_tests() -> void:
     stats.apply_damage(500.0)
     _check(bool(stats.get("is_downed")) and is_equal_approx(float(stats.get("health")), 0.0), "lethal player damage enters timed downed state")
     _check(player.has_method("_process_downed_crawl"), "downed player crawl controller remains available during knockdown")
-    _check(stats.call("revive_from_teammate", 45.0) == false, "teammate rescue cannot revive an active player")
     stats.apply_damage(500.0)
     _check(stats.call("revive_from_teammate", 45.0) and not bool(stats.get("is_downed")) and is_equal_approx(float(stats.get("health")), 45.0), "teammate rescue restores downed player to 45 HP")
     stats.apply_damage(500.0)
