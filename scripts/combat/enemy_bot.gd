@@ -31,6 +31,14 @@ func _ready() -> void:
     add_to_group("damageable")
     collision_layer = 1
     collision_mask = 1
+    var body_shape := CapsuleShape3D.new()
+    body_shape.radius = 0.32
+    body_shape.height = 1.8
+    var body_collision := CollisionShape3D.new()
+    body_collision.name = "EnemyBodyCollision"
+    body_collision.shape = body_shape
+    body_collision.position.y = 0.9
+    add_child(body_collision)
     home_position = global_position
     _build_visual()
     var players := get_tree().get_nodes_in_group("player")
