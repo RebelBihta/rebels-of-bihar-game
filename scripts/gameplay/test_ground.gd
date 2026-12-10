@@ -362,9 +362,10 @@ func _build_world() -> void:
             ground.get_child(1).material_override = ground_material
     var invisible := Color(0, 0, 0)
     for s in [-1, 1]:
-        var wall_x := _box(Vector3(100.5 * s, 5, 0), Vector3(1, 10, 201), invisible)
+        var world_edge := 2990.0
+        var wall_x := _box(Vector3(world_edge * s, 12, 0), Vector3(20, 24, 6000), invisible)
         wall_x.get_child(1).visible = false
-        var wall_z := _box(Vector3(0, 5, 100.5 * s), Vector3(201, 10, 1), invisible)
+        var wall_z := _box(Vector3(0, 12, world_edge * s), Vector3(6000, 24, 20), invisible)
         wall_z.get_child(1).visible = false
 
     # Field patches (cosmetic)
@@ -385,6 +386,7 @@ func _build_world() -> void:
     _build_test_obstacles()
     _build_trees()
     _build_environment_details()
+    _build_bihta_outskirts()
 
 
 func _build_road() -> void:
@@ -1440,3 +1442,145 @@ func _on_player_eliminated() -> void:
 func _retry_practice() -> void:
     get_tree().paused = false
     get_tree().reload_current_scene()
+
+
+# ---------------------------------------------------------------- expanded Bihta district
+
+func _add_bihta_road(node_name: String, points: PackedVector2Array, width: float, material: Material) -> void:
+    if points.size() < 2:
+        return
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for i in range(points.size()):
+        var previous := points[maxi(0, i - 1)]
+        var following := points[mini(points.size() - 1, i + 1)]
+        var direction := (following - previous).normalized()
+        var perpendicular := Vector2(-direction.y, direction.x) * width * 0.5
+        var point := points[i]
+        var left := point + perpendicular
+        var right := point - perpendicular
+        surface.set_uv(Vector2(0.0, float(i) / float(points.size() - 1)))
+        surface.add_vertex(Vector3(left.x, _terrain_height_at(left.x, left.y) + 0.045, left.y))
+        surface.set_uv(Vector2(1.0, float(i) / float(points.size() - 1)))
+        surface.add_vertex(Vector3(right.x, _terrain_height_at(right.x, right.y) + 0.045, right.y))
+    for i in range(points.size() - 1):
+        var a := i * 2
+        var b := a + 1
+        var c := a + 2
+        var d := a + 3
+        surface.add_index(a)
+        surface.add_index(c)
+        surface.add_index(b)
+        surface.add_index(b)
+        surface.add_index(c)
+        surface.add_index(d)
+    surface.generate_normals()
+    var road_mesh := surface.commit()
+    if road_mesh == null:
+        return
+    var road := MeshInstance3D.new()
+    road.name = node_name
+    road.mesh = road_mesh
+    road.material_override = material
+    road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(road)
+
+
+func _build_outskirts_house(center: Vector2, variant: int) -> void:
+    var palettes := [
+        Color(0.76, 0.62, 0.43),
+        Color(0.69, 0.48, 0.34),
+        Color(0.82, 0.76, 0.62),
+        Color(0.58, 0.57, 0.49)
+    ]
+    var wall_color: Color = palettes[variant % palettes.size()]
+    var width := 8.0 if variant % 3 == 0 else 6.5
+    var depth := 7.0 if variant % 2 == 0 else 8.5
+    _box(Vector3(center.x, 2.0, center.y), Vector3(width, 4.0, depth), wall_color, Vector3.ZERO, true, true)
+    _box(Vector3(center.x, 4.25, center.y), Vector3(width + 0.7, 0.55, depth + 0.7), Color(0.42, 0.22, 0.16), Vector3(0, 0, 0), true)
+    _box(Vector3(center.x, 1.25, center.y - depth * 0.5 - 0.035), Vector3(1.2, 2.5, 0.12), Color(0.22, 0.14, 0.10), Vector3.ZERO, false)
+    for side in [-1.0, 1.0]:
+        _box(Vector3(center.x + side * width * 0.27, 2.45, center.y - depth * 0.5 - 0.045), Vector3(1.0, 0.9, 0.08), Color(0.20, 0.31, 0.34), Vector3.ZERO, false)
+
+
+func _build_bihta_outskirts() -> void:
+    # The installed 6 km Bihta-Amhara DEM is the ground reference. These
+    # authored districts expand gameplay coverage; they are not survey-accurate
+    # cadastral building footprints.
+    var asphalt := _mat(Color(0.105, 0.11, 0.12))
+    var road_edge := _mat(Color(0.72, 0.68, 0.56))
+    var road_lines := _mat(Color(0.88, 0.84, 0.68))
+    var village_points := PackedVector2Array([
+        Vector2(-2600, -1700), Vector2(-1900, -1700), Vector2(-1200, -1700),
+        Vector2(-500, -1700), Vector2(250, -1700), Vector2(950, -1700),
+        Vector2(1650, -1700), Vector2(2350, -1700), Vector2(2700, -1100),
+        Vector2(2700, -350), Vector2(2700, 400), Vector2(2700, 1150),
+        Vector2(2700, 1900), Vector2(2700, 2600)
+    ])
+    _add_bihta_road("BihtaOuterEastWestRoad", PackedVector2Array([Vector2(-2850, -900), Vector2(-1800, -880), Vector2(-700, -920), Vector2(450, -860), Vector2(1600, -900), Vector2(2850, -850)]), 12.0, asphalt)
+    _add_bihta_road("BihtaOuterNorthSouthRoad", PackedVector2Array([Vector2(900, -2850), Vector2(880, -1800), Vector2(940, -700), Vector2(900, 450), Vector2(920, 1600), Vector2(900, 2850)]), 10.0, asphalt)
+    _add_bihta_road("AmharaVillageConnector", PackedVector2Array([Vector2(-2600, -1700), Vector2(-1900, -1550), Vector2(-1200, -1450), Vector2(-500, -1300), Vector2(250, -1120)]), 7.0, road_edge)
+    _add_bihta_road("EducationCorridorConnector", PackedVector2Array([Vector2(900, 450), Vector2(1250, 900), Vector2(1650, 1400), Vector2(2150, 1900), Vector2(2700, 2350)]), 9.0, road_edge)
+    for x in range(-2600, 2701, 100):
+        _terrain_strip_x("OuterRoadCentreMarking", float(x), -900.0, 3.5, 0.18, road_lines, 0.065, 2)
+    for x in range(-2500, 2501, 500):
+        _label("BIHTA OUTER CONNECTOR", Vector3(float(x), 5.0, -875.0))
+
+    # Four compact village clusters with collision-enabled low-rise houses.
+    var village_centres := [
+        Vector2(-2200, -1450), Vector2(-1150, -1250),
+        Vector2(350, -1050), Vector2(2050, 1250)
+    ]
+    for village_index in range(village_centres.size()):
+        var origin: Vector2 = village_centres[village_index]
+        for house_index in range(6):
+            var row := house_index / 3
+            var column := house_index % 3
+            var offset := Vector2(float(column) * 22.0 - 22.0, float(row) * 24.0 - 12.0)
+            _build_outskirts_house(origin + offset, village_index + house_index)
+        _label("BIHTA VILLAGE SECTOR %02d" % [village_index + 1], Vector3(origin.x, 11.0, origin.y - 42.0))
+
+    # Industrial/logistics yards: large readable sheds, fenced perimeters,
+    # container stacks and internal service lanes.
+    var industrial_centres := [Vector2(-1450, 1050), Vector2(1550, -1750)]
+    for yard_index in range(industrial_centres.size()):
+        var yard: Vector2 = industrial_centres[yard_index]
+        _box(Vector3(yard.x, 0.18, yard.y), Vector3(190, 0.35, 135), Color(0.30, 0.31, 0.29), Vector3.ZERO, true, true)
+        for shed_index in range(4):
+            var sx := yard.x - 62.0 + float(shed_index % 2) * 124.0
+            var sz := yard.y - 34.0 + float(shed_index / 2) * 68.0
+            _box(Vector3(sx, 7.0, sz), Vector3(48, 14, 38), Color(0.43, 0.47, 0.48), Vector3.ZERO, true, true)
+            _box(Vector3(sx, 14.25, sz), Vector3(50, 0.5, 40), Color(0.22, 0.25, 0.28), Vector3.ZERO, true)
+        for container_index in range(8):
+            var cx := yard.x - 72.0 + float(container_index % 4) * 42.0
+            var cz := yard.y + 54.0 + float(container_index / 4) * 18.0
+            _box(Vector3(cx, 2.5, cz), Vector3(34, 5, 12), Color(0.48, 0.22 + float(container_index % 3) * 0.06, 0.14), Vector3.ZERO, true)
+        _label("BIHTA INDUSTRIAL / LOGISTICS", Vector3(yard.x, 25.0, yard.y - 92.0))
+
+    # A clearly marked education/technology gameplay corridor inspired by
+    # the approved Bihta campus district plan.
+    var campus := Vector2(2050, 2200)
+    _box(Vector3(campus.x, 0.25, campus.y), Vector3(300, 0.5, 220), Color(0.30, 0.39, 0.32), Vector3.ZERO, true, true)
+    var campus_names := ["IIT PATNA DISTRICT", "NIT PATNA BIHTA CAMPUS", "NSIT DISTRICT"]
+    for campus_index in range(campus_names.size()):
+        var cx := campus.x - 92.0 + float(campus_index) * 92.0
+        _box(Vector3(cx, 10.0, campus.y), Vector3(70, 20, 48), Color(0.68, 0.68, 0.62), Vector3.ZERO, true, true)
+        _box(Vector3(cx, 20.25, campus.y), Vector3(74, 0.5, 52), Color(0.24, 0.29, 0.34), Vector3.ZERO, true)
+        _label(campus_names[campus_index], Vector3(cx, 27.0, campus.y - 34.0))
+    _label("BIHTA EDUCATION & TECH CORRIDOR", Vector3(campus.x, 34.0, campus.y + 135.0))
+
+    # Sparse farm plots and tree belts keep the expanded map legible on mobile.
+    var field_materials := [Color(0.39, 0.46, 0.20), Color(0.48, 0.45, 0.22), Color(0.34, 0.42, 0.18)]
+    for field_index in range(18):
+        var fx := -2500.0 + float((field_index % 6) * 820)
+        var fz := 350.0 + float((field_index / 6) * 720)
+        var field := _box(Vector3(fx, 0.015, fz), Vector3(250, 0.03, 180), field_materials[field_index % field_materials.size()], Vector3.ZERO, false)
+        field.name = "BihtaAgriculturalField_%02d" % field_index
+    for tree_index in range(90):
+        var tx := rng.randf_range(-2750.0, 2750.0)
+        var tz := rng.randf_range(-2700.0, 2700.0)
+        if absf(tx) < 260.0 and absf(tz) < 260.0:
+            continue
+        var trunk_height := rng.randf_range(3.5, 6.0)
+        _box(Vector3(tx, trunk_height * 0.5, tz), Vector3(0.55, trunk_height, 0.55), Color(0.25, 0.16, 0.10), Vector3.ZERO, false)
+        _box(Vector3(tx, trunk_height + 2.0, tz), Vector3(3.8, 4.2, 3.8), Color(0.16, 0.30, 0.14), Vector3.ZERO, false)
