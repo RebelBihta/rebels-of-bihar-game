@@ -255,3 +255,10 @@
 - Large-area DEM terrain keeps full-resolution visual chunks but builds static terrain collision from the existing half-resolution LOD mesh (sample step 2), reducing collision triangle workload. Gameplay buildings, bridge decks and other authored structures retain their own collision meshes.
 - Building/station/market foundation supports now run around the perimeter at roughly 4 m spacing instead of only at four corners, with each pier cut to the local DEM and meeting the level cap datum.
 - Automated smoke tests assert reduced terrain collision sampling and an intermediate village-foundation support. This is a source-level optimization; actual Android frame time, memory use and collision feel still require device profiling.
+
+
+## Latest combat-lane cover pass
+- Added ten collision-enabled low-cover props across the Bihta market approach, village lane, industrial yard and fictional tech-base approach.
+- Cover is grouped under `combat_cover` for later encounter/AI authoring and uses the existing terrain-aware placement helper, so the pieces follow the installed DEM datum.
+- Added smoke assertions for the cover count and static collision bodies.
+- These are authored environmental cover props, not destructible objects, AI combatants or a complete battle-royale map. Android touch/gameplay feel and cover-height balance still require device playtesting.
