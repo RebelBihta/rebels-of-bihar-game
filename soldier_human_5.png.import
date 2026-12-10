@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bnlx1bqf17vib"
+path="res://.godot/imported/soldier_human_5.png-c077e8f3ca04e373f7fd2865d02c4031.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "31c50413dd716229aec4a793341ed4c9"
+}
+
+[deps]
+
+source_file="res://soldier_human_5.png"
+dest_files=["res://.godot/imported/soldier_human_5.png-c077e8f3ca04e373f7fd2865d02c4031.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
