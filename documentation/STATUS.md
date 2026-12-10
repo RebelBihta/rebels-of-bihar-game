@@ -409,3 +409,12 @@
 - Squad companions now seek nearby tagged combat-cover props while engaging enemies (except when ordered AGGRESSIVE), using the existing authored cover objects as simple destinations.
 - Added headless smoke assertions for crawl/rescue APIs and recovery-state behavior.
 - Limitations: crawling uses the existing movement input and capsule; no prone animation, navmesh pathfinding, occlusion/line-of-sight cover scoring, or online replication is claimed. Rescue is an offline prototype behavior.
+
+
+## 2026-12-10 — Squad survival, enemy tactics and combat feedback
+- Added team-survival handling to the offline match controller: if the player bleeds out while one or more squadmates remain active, the match continues under the surviving squad instead of immediately declaring a loss.
+- A team wipe is declared only after the player is out and every local squadmate has been eliminated; winner/placement results remain local test data.
+- Enemy AI now distinguishes SUPPORT positioning from FLANKER movement, while retaining existing cover seeking, reload and obstacle steering.
+- Added a short procedural scale pulse when an enemy takes damage and when a squadmate is revived to improve combat/recovery feedback without requiring new animation assets.
+- Added Phase 2 smoke assertions for squad survival counts, player-out continuation, hit reaction timing and teammate revive feedback.
+- Limitations: AI roles and visual reactions are offline prototypes; no networked team state, animation clips, server-authoritative placement or online ranked points are implemented.
