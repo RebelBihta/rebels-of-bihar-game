@@ -46,6 +46,13 @@ func _run_tests() -> void:
     _check(safe_zone != null, "safe zone is spawned")
     _check(player.is_in_group("player"), "player group is registered")
     _check(player.get("camera") != null, "third-person camera is attached for stance and sprint FOV")
+    _check(InputMap.has_action("prone"), "prone stance input action is registered")
+    _check(player.has_method("_set_prone") and player.has_method("_set_stance"), "player exposes safe prone/crouch stance transitions")
+    player.call("_set_prone", true)
+    _check(bool(player.get("prone")) and not bool(player.get("crouching")), "prone stance is mutually exclusive with crouch")
+    _check(is_equal_approx(float(player.get("capsule").height), 0.72), "prone stance lowers the collision capsule")
+    player.call("_set_prone", false)
+    _check(not bool(player.get("prone")), "player can return from prone stance")
 
     # Exercise the same virtual InputMap actions used by the Android touch HUD.
     var touch_script = load("res://scripts/ui/touch_controls.gd")
@@ -74,6 +81,7 @@ func _run_tests() -> void:
     _check(Input.is_action_pressed("crouch"), "sticky crouch remains enabled after tap release")
     touch_test.call("release_all")
     _check(not Input.is_action_pressed("crouch"), "release_all clears sticky mobile actions")
+    _check(touch_test.get("buttons").size() >= 7 and str(touch_test.get("buttons")[6]["action"]) == "prone", "mobile HUD exposes a dedicated prone control")
 
     touch_test.size = Vector2(640.0, 360.0)
     _check(float(touch_test.call("_ui_scale")) >= 0.72, "mobile control scale has a safe lower bound")
