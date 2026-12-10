@@ -25,6 +25,9 @@ var fire_cooldown := 0.8
 var combat_enabled := false
 var visual_root: Node3D
 var status_label: Label3D
+var support_medkit_count := 0
+var support_medkit_potency := 35.0
+var support_heal_cooldown := 0.0
 
 
 func setup(owner_player: Node3D, slot: int) -> void:
@@ -127,6 +130,9 @@ func _physics_process(delta: float) -> void:
         velocity.y = 0.0
 
     fire_cooldown = maxf(0.0, fire_cooldown - delta)
+    support_heal_cooldown = maxf(0.0, support_heal_cooldown - delta)
+    if health <= 45.0 and support_medkit_count > 0 and support_heal_cooldown <= 0.0:
+        use_support_medkit()
     var range_limit := 28.0 if command_mode == "AGGRESSIVE" else FIRE_RANGE
     var damage := 8.0 if command_mode == "AGGRESSIVE" else SHOT_DAMAGE
     var interval := 1.2 if command_mode == "AGGRESSIVE" else FIRE_INTERVAL
@@ -169,6 +175,27 @@ func _nearest_enemy(max_range: float = FIRE_RANGE) -> Node3D:
             best_distance = distance
             best = candidate as Node3D
     return best
+
+
+func receive_medkit(potency: float = 35.0) -> bool:
+    if state != "FOLLOW" or potency <= 0.0 or support_medkit_count >= 3:
+        return false
+    support_medkit_count += 1
+    support_medkit_potency = maxf(support_medkit_potency, potency)
+    if status_label != null:
+        status_label.text = "MED KIT RECEIVED"
+    return true
+
+
+func use_support_medkit() -> bool:
+    if state != "FOLLOW" or support_medkit_count <= 0 or health >= MAX_HEALTH:
+        return false
+    health = minf(MAX_HEALTH, health + support_medkit_potency)
+    support_medkit_count -= 1
+    support_heal_cooldown = 2.0
+    if status_label != null:
+        status_label.text = "SELF HEAL  ·  %d HP" % int(health)
+    return true
 
 
 func apply_damage(amount: float) -> void:
