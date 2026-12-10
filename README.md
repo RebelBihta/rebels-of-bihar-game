@@ -119,3 +119,5 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 - Terrain is divided into 16 chunks with a near high-resolution mesh and reduced far LOD; full-detail collision is retained. Near LOD range is 1,800 m and far LOD range is 1,800–5,000 m from each chunk origin.
 - Grass is batched into three MultiMesh groups; road shoulders/edge paint, roadside props, rocks and grass sample DEM height. Buildings use level foundation caps and support piers.
 - Limitations: GLO-30 has approximately 30 m source spacing and is not building-level survey data. The named Bihar map overview remains schematic; the playable local area is still a prototype. Android device visual/performance testing remains outstanding.
+
+- Expanded tactical map now includes a toggle between the named Bihar regional overview and the real Bihta-Amhara Sentinel-2 satellite view; the satellite view marks the approximate Bihta start area and live player position. The 3D world uses the DEM-driven terrain mesh and the same satellite RGB texture as its albedo.
