@@ -39,7 +39,8 @@ func build_terrain() -> void:
     var interval_count := grid_resolution - 1
     var chunk_count := mini(chunks_per_axis, interval_count)
 
-    # Adjacent chunks share identical global edge samples, preventing cracks.
+    # High-detail chunks cover the playable near field; a half-resolution mesh
+    # takes over beyond the visibility threshold. Collision stays full detail.
     for chunk_z in range(chunk_count):
         var z_start := int(floor(float(chunk_z * interval_count) / float(chunk_count)))
         var z_end := int(floor(float((chunk_z + 1) * interval_count) / float(chunk_count)))
@@ -48,63 +49,93 @@ func build_terrain() -> void:
             var x_end := int(floor(float((chunk_x + 1) * interval_count) / float(chunk_count)))
             _build_terrain_chunk(chunk_x, chunk_z, x_start, x_end, z_start, z_end, half, material)
 
+    _terrain_ready = true
+
 
 func _build_terrain_chunk(chunk_x: int, chunk_z: int, x_start: int, x_end: int, z_start: int, z_end: int, half: float, material: Material) -> void:
-    var surface := SurfaceTool.new()
-    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var chunk_width := x_end - x_start
-    var chunk_depth := z_end - z_start
-    var vertex_columns := chunk_width + 1
-
-    for grid_z in range(z_start, z_end + 1):
-        var v := float(grid_z) / float(grid_resolution - 1)
-        var image_y := int(round(v * float(_height_image.get_height() - 1)))
-        for grid_x in range(x_start, x_end + 1):
-            var u := float(grid_x) / float(grid_resolution - 1)
-            var image_x := int(round(u * float(_height_image.get_width() - 1)))
-            var elevation := _height_image.get_pixel(image_x, image_y).r * vertical_scale_m
-            surface.set_uv(Vector2(u, v))
-            surface.add_vertex(Vector3(u * world_size_m - half, elevation, v * world_size_m - half))
-
-    for local_z in range(chunk_depth):
-        for local_x in range(chunk_width):
-            var a := local_z * vertex_columns + local_x
-            var b := a + 1
-            var c := a + vertex_columns
-            var d := c + 1
-            surface.add_index(a)
-            surface.add_index(c)
-            surface.add_index(b)
-            surface.add_index(b)
-            surface.add_index(c)
-            surface.add_index(d)
-
-    surface.generate_normals()
-    var chunk_mesh := surface.commit()
-    if chunk_mesh == null:
+    var center_x := (float(x_start + x_end) / float(grid_resolution - 1)) * world_size_m - half
+    var center_z := (float(z_start + z_end) / float(grid_resolution - 1)) * world_size_m - half
+    var high_mesh := _create_chunk_mesh(x_start, x_end, z_start, z_end, half, center_x, center_z, 1)
+    if high_mesh == null:
         push_error("Failed to build Bihar terrain chunk %d,%d" % [chunk_x, chunk_z])
         return
-    chunk_mesh.surface_set_material(0, material)
+    high_mesh.surface_set_material(0, material)
 
     var visual := MeshInstance3D.new()
     visual.name = "BiharTerrainChunk_%d_%d" % [chunk_x, chunk_z]
-    visual.mesh = chunk_mesh
+    visual.mesh = high_mesh
+    visual.position = Vector3(center_x, 0.0, center_z)
     visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    visual.visibility_range_end = 180.0
     add_child(visual)
+
+    var low_mesh := _create_chunk_mesh(x_start, x_end, z_start, z_end, half, center_x, center_z, 2)
+    if low_mesh != null:
+        low_mesh.surface_set_material(0, material)
+        var low_visual := MeshInstance3D.new()
+        low_visual.name = "BiharTerrainChunkLOD_%d_%d" % [chunk_x, chunk_z]
+        low_visual.mesh = low_mesh
+        low_visual.position = Vector3(center_x, 0.0, center_z)
+        low_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        low_visual.visibility_range_begin = 180.0
+        low_visual.visibility_range_end = 1000.0
+        add_child(low_visual)
 
     if generate_collision:
         var body := StaticBody3D.new()
         body.name = "BiharTerrainChunkCollision_%d_%d" % [chunk_x, chunk_z]
+        body.position = Vector3(center_x, 0.0, center_z)
         var collision := CollisionShape3D.new()
-        collision.shape = chunk_mesh.create_trimesh_shape()
+        collision.shape = high_mesh.create_trimesh_shape()
         body.add_child(collision)
         add_child(body)
 
-    # Independent nodes are the basis for later chunk streaming and LOD.
     visual.set_meta("terrain_chunk_x", chunk_x)
     visual.set_meta("terrain_chunk_z", chunk_z)
     visual.set_meta("terrain_grid_start", Vector2i(x_start, z_start))
     visual.set_meta("terrain_grid_end", Vector2i(x_end, z_end))
+
+
+func _create_chunk_mesh(x_start: int, x_end: int, z_start: int, z_end: int, half: float, center_x: float, center_z: float, sample_step: int) -> ArrayMesh:
+    var x_indices: Array[int] = []
+    var z_indices: Array[int] = []
+    for grid_x in range(x_start, x_end + 1, sample_step):
+        x_indices.append(grid_x)
+    if x_indices.is_empty() or x_indices[x_indices.size() - 1] != x_end:
+        x_indices.append(x_end)
+    for grid_z in range(z_start, z_end + 1, sample_step):
+        z_indices.append(grid_z)
+    if z_indices.is_empty() or z_indices[z_indices.size() - 1] != z_end:
+        z_indices.append(z_end)
+
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var columns := x_indices.size()
+    for grid_z in z_indices:
+        var v := float(grid_z) / float(grid_resolution - 1)
+        var image_y := int(round(v * float(_height_image.get_height() - 1)))
+        for grid_x in x_indices:
+            var u := float(grid_x) / float(grid_resolution - 1)
+            var image_x := int(round(u * float(_height_image.get_width() - 1)))
+            var elevation := _height_image.get_pixel(image_x, image_y).r * vertical_scale_m
+            surface.set_uv(Vector2(u, v))
+            surface.add_vertex(Vector3(u * world_size_m - half - center_x, elevation, v * world_size_m - half - center_z))
+
+    for row in range(z_indices.size() - 1):
+        for column in range(columns - 1):
+            var a := row * columns + column
+            var b := a + 1
+            var d := a + columns
+            var e := d + 1
+            surface.add_index(a)
+            surface.add_index(d)
+            surface.add_index(b)
+            surface.add_index(b)
+            surface.add_index(d)
+            surface.add_index(e)
+
+    surface.generate_normals()
+    return surface.commit()
 
 
 ## Returns the sampled terrain surface height for a point in this node's local X/Z space.
