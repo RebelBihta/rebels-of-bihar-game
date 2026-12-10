@@ -191,7 +191,8 @@ func _build_world() -> void:
     _build_tech_base()
     _build_test_obstacles()
     _build_trees()
-    _build_environment_details()\n    _build_world_expansion()
+    _build_environment_details()
+    _build_world_expansion()
 
 
 func _build_road() -> void:
