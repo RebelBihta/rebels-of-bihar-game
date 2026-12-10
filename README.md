@@ -108,3 +108,13 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 ## Combat HUD update
 - Replaced the static crosshair with a responsive four-prong reticle: it opens with movement, airborne movement, weapon spread and recoil, and tightens slightly while crouched.
 - Confirmed practice-target hits briefly trigger a brighter hit marker. The feature is visual feedback only; weapon balance and damage remain unchanged.
+
+
+## Realistic soldier model (Phase 3.1)
+- The licensed Infantry Soldier GLB is committed at `assets/characters/infantry_soldier.glb` on the realistic-human-visuals development branch.
+- The player controller loads the skinned 17-bone human model instead of the procedural placeholder when the GLB imports successfully.
+- Imported Idle, Walk and Run clips are selected automatically from movement state.
+- The procedural character remains as a safe fallback if the model cannot be imported.
+- Smoke tests validate the model resource, rig loading and all three animation clips.
+- The source asset is licensed CC BY 4.0; retain the attribution in `documentation/ASSET_CREDITS.md`.
+- Right-hand weapon socket/grip calibration, aim/fire/reload/crouch/jump/landing animations and physical Android visual/performance QA remain open. This is an integrated realistic human base model, not yet a complete production character.
