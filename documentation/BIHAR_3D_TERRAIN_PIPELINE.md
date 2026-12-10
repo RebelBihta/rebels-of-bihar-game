@@ -1,0 +1,45 @@
+# Bihar 3D terrain and satellite-data pipeline
+
+## Goal
+Replace the current schematic Bihar overview and the 200 x 200 m placeholder ground with a large, terrain-following Bihar battleground. This pipeline is designed for Godot 4.3 / GL Compatibility and Android.
+
+## Data sources and licensing
+- **Elevation / 3D shape:** NASA SRTM or NASADEM at approximately 30 m posting. NASA elevation products are openly accessible; cite NASA/JPL/USGS in the game credits. NASADEM requires a free Earthdata account for some download routes.
+- **Alternative elevation:** Copernicus DEM GLO-30. Free public access under Copernicus terms; retain required attribution.
+- **Satellite / ground appearance:** Sentinel-2 imagery from Copernicus Data Space. Use an appropriate cloud-free scene, process it into a game-ready albedo texture, and retain Copernicus attribution and source/date metadata.
+- Do not scrape Google Maps / Google Earth imagery or redistribute their tiles. Do not assume a public web map tile endpoint permits bundling tiles into a game.
+
+## Current implementation
+- `scripts/world/bihar_heightmap_terrain.gd` builds an indexed 3D terrain mesh from a grayscale heightmap PNG.
+- An optional same-bounds satellite/land-cover texture is applied as the terrain albedo.
+- Optional static trimesh collision is generated from the same mesh.
+- The script deliberately does not download data at runtime. This avoids network dependence, API keys, tile-server terms, and mobile loading stalls.
+
+## Required source assets (not yet committed)
+Place processed files at:
+- `assets/maps/bihar/bihta_dem.png` — grayscale heightmap, black=lowest, white=highest.
+- `assets/maps/bihar/bihta_satellite.png` — satellite/land-cover albedo with exactly the same geographic bounds and orientation.
+
+The images must cover a documented geographic bounding box. Keep the DEM and imagery aligned, north-up, and resampled to compatible dimensions. Convert elevation values into normalized 8-bit grayscale only after recording the minimum/maximum elevation used; set `vertical_scale_m` to that elevation range. For large maps, split the world into streamed terrain chunks rather than creating one giant collision mesh.
+
+## Bihar world layout target
+- Bihta / Amhara: initial playable region and spawn zone.
+- Patna / Gandhi Maidan / Ganga Riverfront: dense urban and riverfront region.
+- Rajgir: hill and rocky terrain.
+- Nalanda: historic ruin/archaeological-style combat area.
+- Bodh Gaya: urban / temple-district-inspired region.
+- Vaishali and Madhubani: plains, villages, fields and roads.
+- Sasaram / Rohtas Fortress: elevated fort and rocky terrain.
+- Valmiki Nagar: forest / river / wildlife-reserve-inspired region.
+
+The current tactical overview remains schematic until real georeferenced data and a larger playable world are installed. Do not describe the current prototype as a satellite map or geographically accurate 3D Bihar map yet.
+
+## Android performance requirements
+- Use 257 x 257 or lower terrain grids per chunk initially.
+- Keep satellite textures compressed and use mipmaps.
+- Use multiple chunks with distance-based visibility/LOD for a statewide world.
+- Avoid a single statewide concave collision mesh on mobile.
+- Profile on the target Android device before increasing resolution, texture size, shadow distance or view distance.
+
+## Attribution checklist
+Record dataset name, provider, product/version, download date, processing steps, geographic bounds, and license/attribution text in `assets/maps/bihar/SOURCE_CREDITS.md` before shipping any raster assets.
