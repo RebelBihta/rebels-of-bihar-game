@@ -83,9 +83,10 @@ func start_match(target_player: Node3D, bots: Array) -> bool:
         if bot.has_signal("eliminated"):
             bot.eliminated.connect(_on_bot_eliminated)
     if player.has_signal("drop_landed"):
-        player.drop_landed.connect(_on_player_landed)
-    if player.combat_stats != null:
-        player.combat_stats.eliminated.connect(_on_player_eliminated)
+        player.connect("drop_landed", _on_player_landed)
+    var player_stats = player.get("combat_stats")
+    if player_stats != null and player_stats.has_signal("eliminated"):
+        player_stats.connect("eliminated", _on_player_eliminated)
     countdown_remaining = COUNTDOWN_SECONDS
     _set_phase(PHASE_COUNTDOWN, "MATCH STARTS IN %02d" % int(ceil(countdown_remaining)))
     return true
