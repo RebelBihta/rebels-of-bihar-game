@@ -55,14 +55,15 @@ func build_terrain() -> void:
             var d := c + 1
             indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
 
-    var arrays := []
-    arrays.resize(Mesh.ARRAY_MAX)
-    arrays[Mesh.ARRAY_VERTEX] = vertices
-    arrays[Mesh.ARRAY_TEX_UV] = uvs
-    arrays[Mesh.ARRAY_INDEX] = indices
-
-    var terrain_mesh := ArrayMesh.new()
-    terrain_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for i in range(vertices.size()):
+        surface.set_uv(uvs[i])
+        surface.add_vertex(vertices[i])
+    for index in indices:
+        surface.add_index(index)
+    surface.generate_normals()
+    var terrain_mesh := surface.commit()
     terrain_mesh.surface_set_material(0, _make_material(albedo))
 
     var terrain_visual := MeshInstance3D.new()
@@ -86,7 +87,6 @@ func _make_material(albedo: Texture2D) -> StandardMaterial3D:
     material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     if albedo != null:
         material.albedo_texture = albedo
-        material.texture_repeat = false
     else:
         material.albedo_color = fallback_ground_color
     return material
