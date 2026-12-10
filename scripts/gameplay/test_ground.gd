@@ -35,6 +35,7 @@ var match_status_label: Label
 var match_button: Button
 var queue_mode_option: OptionButton
 var revive_button: Button
+var squad_command_option: OptionButton
 var game_over_title: Label
 var game_over_subtitle: Label
 var vehicle
@@ -1151,6 +1152,15 @@ func _on_match_phase_changed(_phase: String, detail: String) -> void:
     _refresh_revive_button()
 
 
+func _on_squad_command_selected(index: int) -> void:
+    if match_flow == null:
+        return
+    var commands := ["FOLLOW", "HOLD", "AGGRESSIVE"]
+    if index >= 0 and index < commands.size():
+        if not match_flow.issue_squad_command(commands[index]) and hit_label != null:
+            hit_label.text = "SQUAD ORDERS AVAILABLE AFTER MATCH START"
+
+
 func _begin_teammate_revive() -> void:
     if match_flow != null and match_flow.begin_revive_nearest():
         if revive_button != null:
@@ -1165,6 +1175,9 @@ func _refresh_revive_button() -> void:
         return
     var has_squad: bool = match_flow.configured_team_size > 1
     revive_button.visible = has_squad
+    if squad_command_option != null:
+        squad_command_option.visible = has_squad
+        squad_command_option.disabled = match_flow.phase not in [MatchFlowScript.PHASE_COUNTDOWN, MatchFlowScript.PHASE_AIRDROP, MatchFlowScript.PHASE_ACTIVE]
     var reviving := is_instance_valid(match_flow.revive_target)
     revive_button.disabled = not has_squad or match_flow.phase != MatchFlowScript.PHASE_ACTIVE or match_flow.get_downed_squadmate_count() <= 0 or reviving
     revive_button.text = "REVIVING..." if reviving else "REVIVE TEAMMATE"
@@ -1242,6 +1255,17 @@ func _build_hud() -> void:
     revive_button.disabled = true
     revive_button.pressed.connect(_begin_teammate_revive)
     hud.add_child(revive_button)
+    squad_command_option = OptionButton.new()
+    squad_command_option.name = "SquadCommandSelector"
+    squad_command_option.add_item("FOLLOW")
+    squad_command_option.add_item("HOLD POSITION")
+    squad_command_option.add_item("AGGRESSIVE")
+    squad_command_option.position = Vector2(16, 282)
+    squad_command_option.custom_minimum_size = Vector2(174, 38)
+    squad_command_option.visible = false
+    squad_command_option.tooltip_text = "Offline AI orders: Follow, hold position or advance and engage nearby hostiles."
+    squad_command_option.item_selected.connect(_on_squad_command_selected)
+    hud.add_child(squad_command_option)
     player.combat_stats.stats_changed.connect(_on_stats_changed)
     player.combat_stats.eliminated.connect(_on_player_eliminated)
     _on_stats_changed(player.combat_stats.health, player.combat_stats.armor)
