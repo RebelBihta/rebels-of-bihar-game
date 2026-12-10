@@ -16,3 +16,33 @@
 - Run the Godot 4.3 GitHub Actions validation and inspect its result before merging to `main`.
 
 The current integration is a real skinned human soldier with three animations, not a finished full-combat animation set. Do not claim photorealistic final quality until the remaining integration and device QA gates pass.
+
+## Full-game development pass — active
+
+- Dedicated branch: `feature/full-game-world-weapons-characters`.
+
+- Map: added procedural Bihar-inspired floodplain fields, two rural compounds, a logistics depot, roadside checkpoint, cover lanes and location signage.
+
+- Weapons: added five new profiles (SMG, assault rifle, DMR, precision rifle, LMG) alongside carbine, shotgun and pistol. Main-slot weapon pickups replace only the selected main slot; exactly two main slots plus pistol remain.
+
+- Cosmetics: added five locally saved outfit colorway presets and an in-game outfit cycle button. These are tint presets, not separate wearable mesh parts.
+
+- Loot: placed alternate weapon pickups across the expanded map.
+
+- Automated smoke coverage now includes weapon catalogue, main-slot replacement, outfit switching and map expansion hooks.
+
+
+## Still required for full production quality
+
+- Distinct original Blender weapon meshes, PBR material/texture sets, optics/attachments, weapon hand socket, ADS/aim/fire/reload animations and weapon audio.
+
+- Modular sculpted terrain, detailed buildings/interiors, bridges, roads, foliage, environmental props, optimized collision and LODs.
+
+- Modular character customization with separate helmets, vests, backpacks, gloves, boots and skin parts; current presets only tint the rigged model.
+
+- Complete loot tables, attachment inventory, drop/swap UI, match flow, plane/drop sequence, elimination/spectating and final winner screen.
+
+- Original/licensed sound effects, ambience, footsteps, weapon audio, music and audio bus setup.
+
+- Online Ranked Solo/Duo/Squad remains disabled until a genuinely free, secure, server-authoritative backend is proven. No fake opponents or matchmaking.
+
