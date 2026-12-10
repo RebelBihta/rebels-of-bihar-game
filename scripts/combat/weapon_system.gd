@@ -102,6 +102,9 @@ var installed_attachments: Dictionary = {"carbine": {}, "shotgun": {}, "pistol":
 var attachment_inventory: Dictionary = {}
 var weapon_switch_time: float = 0.0
 var previous_weapon_slot: int = 0
+var ejected_casings: Array[Node3D] = []
+var muzzle_light: OmniLight3D
+var weapon_detail_nodes: Dictionary = {}
 
 
 func _ready() -> void:
@@ -180,6 +183,7 @@ func _update_weapon_motion(delta: float) -> void:
 func _on_shot_fired_visual() -> void:
     visual_recoil = minf(1.0, visual_recoil + float(_current_spec().get("recoil", 0.25)) * 0.22)
     _show_muzzle_flash()
+    _eject_casing()
 
 
 func set_aiming(enabled: bool) -> void:
@@ -666,6 +670,15 @@ func _build_weapon_visual() -> void:
     muzzle_flash.material_override = flash_material
     muzzle_flash.visible = false
     weapon_visual.add_child(muzzle_flash)
+    muzzle_light = OmniLight3D.new()
+    muzzle_light.name = "MuzzleFlashLight"
+    muzzle_light.light_color = Color(1.0, 0.36, 0.12)
+    muzzle_light.light_energy = 1.8
+    muzzle_light.omni_range = 3.2
+    muzzle_light.visible = false
+    muzzle_flash.add_child(muzzle_light)
+
+    _build_weapon_variant_details()
 
     muzzle_flash_timer = Timer.new()
     muzzle_flash_timer.one_shot = true
@@ -680,12 +693,17 @@ func _show_muzzle_flash() -> void:
         return
     muzzle_flash.visible = true
     muzzle_flash.scale = Vector3.ONE * randf_range(0.8, 1.25)
+    if muzzle_light != null:
+        muzzle_light.visible = true
+        muzzle_light.light_energy = randf_range(1.1, 2.0)
     muzzle_flash_timer.start()
 
 
 func _hide_muzzle_flash() -> void:
     if muzzle_flash != null and is_instance_valid(muzzle_flash):
         muzzle_flash.visible = false
+    if muzzle_light != null and is_instance_valid(muzzle_light):
+        muzzle_light.visible = false
 
 
 func _weapon_material(color: Color, metal: bool = false) -> StandardMaterial3D:
@@ -700,6 +718,9 @@ func _update_weapon_visual() -> void:
     if weapon_visual == null:
         return
     var id := current_weapon_id()
+    for weapon_id in weapon_detail_nodes.keys():
+        var detail: Node3D = weapon_detail_nodes[weapon_id]
+        detail.visible = str(weapon_id) == id
     if id == "pistol":
         weapon_visual.scale = Vector3(0.62, 0.62, 0.62)
     elif id == "shotgun":
@@ -735,3 +756,98 @@ func get_loadout_text() -> String:
         var tier_label := get_weapon_rarity_label(id)
         lines.append("%s  ·  %s  ·  %s\nMAG %02d  /  RESERVE %03d" % [slot_name, str(spec["label"]), tier_label, int(ammo_in_mag.get(id, 0)), int(reserve_ammo.get(id, 0))])
     return "\n\n".join(lines) + "\n\n" + get_attachment_inventory_text()
+
+
+
+func _build_weapon_variant_details() -> void:
+    var dark := Color(0.035, 0.045, 0.052)
+    var metal := Color(0.16, 0.18, 0.19)
+    var polymer := Color(0.075, 0.085, 0.09)
+    var variants := {
+        "carbine": [
+            {"name": "Gas Block", "size": Vector3(0.16, 0.11, 0.12), "at": Vector3(0.0, 0.0, -0.48), "color": metal},
+            {"name": "Buffer Tube", "size": Vector3(0.085, 0.085, 0.25), "at": Vector3(0.0, 0.015, 0.39), "color": metal}
+        ],
+        "shotgun": [
+            {"name": "Pump Grip", "size": Vector3(0.14, 0.13, 0.25), "at": Vector3(0.0, -0.105, -0.30), "color": polymer},
+            {"name": "Shell Tube", "size": Vector3(0.075, 0.075, 0.48), "at": Vector3(0.0, -0.09, -0.43), "color": metal},
+            {"name": "Shell Port", "size": Vector3(0.018, 0.09, 0.16), "at": Vector3(0.075, 0.0, 0.04), "color": metal}
+        ],
+        "smg": [
+            {"name": "Compact Stock", "size": Vector3(0.13, 0.09, 0.14), "at": Vector3(0.0, 0.015, 0.37), "color": polymer},
+            {"name": "Extended Handguard", "size": Vector3(0.15, 0.12, 0.24), "at": Vector3(0.0, -0.005, -0.32), "color": dark},
+            {"name": "Side Rail", "size": Vector3(0.025, 0.055, 0.25), "at": Vector3(0.085, 0.015, -0.30), "color": metal}
+        ],
+        "dmr": [
+            {"name": "Long Scope Body", "size": Vector3(0.095, 0.105, 0.34), "at": Vector3(0.0, 0.205, -0.15), "color": dark},
+            {"name": "Scope Lens", "size": Vector3(0.10, 0.10, 0.025), "at": Vector3(0.0, 0.205, -0.335), "color": Color(0.12, 0.34, 0.40)},
+            {"name": "Precision Stock", "size": Vector3(0.13, 0.13, 0.30), "at": Vector3(0.0, -0.005, 0.39), "color": polymer},
+            {"name": "Bipod Leg L", "size": Vector3(0.025, 0.24, 0.035), "at": Vector3(-0.055, -0.22, -0.42), "color": metal},
+            {"name": "Bipod Leg R", "size": Vector3(0.025, 0.24, 0.035), "at": Vector3(0.055, -0.22, -0.42), "color": metal}
+        ],
+        "pistol": [
+            {"name": "Slide", "size": Vector3(0.11, 0.10, 0.32), "at": Vector3(0.0, 0.075, -0.20), "color": metal},
+            {"name": "Grip Texture", "size": Vector3(0.12, 0.12, 0.09), "at": Vector3(0.0, -0.17, 0.12), "color": dark}
+        ]
+    }
+    for weapon_id in variants.keys():
+        var group := Node3D.new()
+        group.name = "WeaponDetail_" + str(weapon_id).to_upper()
+        weapon_visual.add_child(group)
+        weapon_detail_nodes[weapon_id] = group
+        for part_data in variants[weapon_id]:
+            var part := MeshInstance3D.new()
+            var mesh := BoxMesh.new()
+            mesh.size = part_data["size"]
+            part.mesh = mesh
+            part.name = str(part_data["name"]).replace(" ", "")
+            part.position = part_data["at"]
+            part.material_override = _weapon_material(part_data["color"], true)
+            group.add_child(part)
+    _update_weapon_visual()
+
+
+func _eject_casing() -> void:
+    if weapon_visual == null or not is_instance_valid(weapon_visual):
+        return
+    while ejected_casings.size() >= 7:
+        var oldest: Node3D = ejected_casings.pop_front()
+        if is_instance_valid(oldest):
+            oldest.queue_free()
+    var casing := MeshInstance3D.new()
+    casing.name = "EjectedBrass"
+    var casing_mesh := CylinderMesh.new()
+    casing_mesh.top_radius = 0.012 if current_weapon_id() != "shotgun" else 0.018
+    casing_mesh.bottom_radius = casing_mesh.top_radius
+    casing_mesh.height = 0.055 if current_weapon_id() != "shotgun" else 0.075
+    casing.mesh = casing_mesh
+    casing.rotation.z = PI * 0.5
+    var brass := StandardMaterial3D.new()
+    brass.albedo_color = Color(0.68, 0.43, 0.16) if current_weapon_id() != "shotgun" else Color(0.55, 0.12, 0.075)
+    brass.metallic = 0.72
+    brass.roughness = 0.28
+    casing.material_override = brass
+    var world := get_tree().current_scene
+    if world == null:
+        return
+    world.add_child(casing)
+    casing.global_position = weapon_visual.to_global(Vector3(0.12, 0.015, 0.045))
+    ejected_casings.append(casing)
+    var start := casing.global_position
+    var side := randf_range(0.20, 0.34)
+    var lift := randf_range(0.12, 0.23)
+    var tween := create_tween()
+    tween.set_parallel(true)
+    tween.tween_property(casing, "global_position", start + Vector3(side, lift, 0.10), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+    tween.tween_property(casing, "rotation", casing.rotation + Vector3(randf_range(2.0, 4.0), 0.0, randf_range(3.0, 6.0)), 0.42)
+    tween.set_parallel(false)
+    tween.tween_property(casing, "global_position", start + Vector3(side * 1.4, -0.36, 0.24), 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+    tween.tween_callback(func() -> void:
+        ejected_casings.erase(casing)
+        if is_instance_valid(casing):
+            casing.queue_free()
+    )
+
+
+func get_weapon_visual_variant(weapon_id: String) -> Node3D:
+    return weapon_detail_nodes.get(weapon_id) as Node3D
