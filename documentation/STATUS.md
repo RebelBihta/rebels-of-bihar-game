@@ -302,3 +302,13 @@
 - Added subtle procedural idle/body movement and tactical state labels (PATROL, ALERT, FLANK, TAKE COVER, RELOAD, ENGAGE).
 - Smoke tests cover difficulty values, reload transfer, cover/reload API presence and existing damage handling.
 - Limitations: direct steering is still used, so this is not full obstacle-aware navigation; cover selection is a geometric heuristic, not a guaranteed ballistic occlusion solution. The soldier still uses a procedural placeholder visual rather than verified animation clips. Real Android aiming, hit feedback, AI balance and frame-time QA remain pending.
+
+
+## Soldier rig, squad roles and obstacle steering pass
+- Enemy bots now instantiate the repository's `soldier_human.glb` asset when it imports as a Node3D scene; the lightweight tactical silhouette remains the fallback if the asset cannot load.
+- Added AnimationPlayer discovery and safe name-based selection for idle, walk, run, jump/fall, aim/combat and reload clips. The selector only plays a clip when an imported animation name matches; exact clip coverage depends on the GLB's embedded animation library.
+- Bots receive deterministic SUPPORT / FLANKER roles within the current practice squad and show the role alongside their tactical state and ammo.
+- Added short last-known-player-position memory so bots investigate the last seen location instead of immediately forgetting the player when line-of-sight breaks.
+- Added short forward/left/right collision-ray steering to bias movement around nearby static obstacles. This is local reactive steering, not a baked NavigationServer3D navmesh or guaranteed pathfinding.
+- Smoke tests verify the GLB instance, animation/steering APIs and squad-role assignment.
+- Pending: verify imported GLB scale/orientation/rig and actual clip names in-game; aim/fire/reload animation-to-weapon grip alignment; squad coordination with more than two bots; runtime obstacle navigation and Android performance.
