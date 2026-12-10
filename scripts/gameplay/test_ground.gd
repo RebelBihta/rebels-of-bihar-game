@@ -629,7 +629,11 @@ func _build_loot_pickups() -> void:
         {"type": 3, "weapon_pickup": "assault_rifle", "amount": 0, "label": "AR-24 ASSAULT RIFLE", "position": Vector3(32.0, 0.0, -52.0)},
         {"type": 3, "weapon_pickup": "dmr", "amount": 0, "label": "MK-14 DMR", "position": Vector3(78.0, 0.0, -72.0)},
         {"type": 3, "weapon_pickup": "sniper", "amount": 0, "label": "SR-50 PRECISION RIFLE", "position": Vector3(-84.0, 0.0, -48.0)},
-        {"type": 3, "weapon_pickup": "lmg", "amount": 0, "label": "LMG-60 SUPPORT GUN", "position": Vector3(88.0, 0.0, 64.0)}
+        {"type": 3, "weapon_pickup": "lmg", "amount": 0, "label": "LMG-60 SUPPORT GUN", "position": Vector3(88.0, 0.0, 64.0)},
+        {"type": 4, "attachment": "red_dot", "amount": 0, "label": "RED DOT OPTIC", "position": Vector3(-20.0, 0.0, -38.0)},
+        {"type": 4, "attachment": "vertical_grip", "amount": 0, "label": "VERTICAL GRIP", "position": Vector3(34.0, 0.0, -46.0)},
+        {"type": 4, "attachment": "extended_mag", "amount": 0, "label": "EXTENDED MAG", "position": Vector3(78.0, 0.0, -68.0)},
+        {"type": 4, "attachment": "suppressor", "amount": 0, "label": "SUPPRESSOR", "position": Vector3(-84.0, 0.0, -42.0)}
     ]
     for data in pickups:
         var pickup = LootPickupScript.new()
@@ -639,6 +643,7 @@ func _build_loot_pickups() -> void:
         pickup.label_text = str(data["label"])
         pickup.ammo_weapon_id = str(data.get("weapon", "carbine"))
         pickup.weapon_pickup_id = str(data.get("weapon_pickup", "assault_rifle"))
+        pickup.attachment_id = str(data.get("attachment", "red_dot"))
         pickup.position = data["position"]
         pickup.pickup_collected.connect(_on_pickup_collected)
         add_child(pickup)
