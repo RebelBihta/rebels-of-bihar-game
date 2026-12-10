@@ -329,7 +329,7 @@ func get_weapon_rarity_label(weapon_id: String) -> String:
 
 func get_current_damage() -> float:
     var tier := clampi(int(weapon_rarity.get(current_weapon_id(), 0)), 0, 3)
-    var tier_bonus := [0.0, 0.01, 0.025, 0.04][tier]
+    var tier_bonus: float = float([0.0, 0.01, 0.025, 0.04][tier])
     return float(_current_spec().get("damage", 20.0)) * (1.0 + tier_bonus)
 
 
