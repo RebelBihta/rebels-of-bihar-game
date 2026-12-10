@@ -453,3 +453,13 @@
 - Attachment pickups show tier labels and rarity-coded visuals; common/rare/epic/legendary use distinct colors.
 - Weapon Loadout panel now has direct Equip buttons for each supported attachment. Buttons consume from the attachment bag and equip to the currently selected weapon; missing loot gives feedback.
 - Smoke checks cover rarity labels and deterministic cache roll count. This remains offline prototype loot, not persistent or server-authoritative ranked loot.
+
+
+## 2026-12-10 — Ground weapon pickups and two-slot swapping
+- Added two additional offline weapon archetypes: V-9 Compact SMG (automatic, high fire rate) and S-14 Marksman (semi-automatic, higher damage and slower cadence).
+- Added physical weapon pickups with rarity labels/visual tiers. Picking up a weapon replaces only its assigned main slot; the displaced weapon is spawned back into the world with its magazine, reserve ammo and rarity preserved.
+- Enforced the two-main-slot limit, rejected invalid slots, sidearm replacement and duplicate carried weapons. The pistol remains a separate sidearm.
+- Weapon rarity applies a restrained damage modifier only (Common 0%, Rare +1%, Epic +2.5%, Legendary +4%).
+- Reload generation tokens prevent a pending reload coroutine from transferring ammo into a weapon after it has been swapped out.
+- Added smoke coverage for pickup, swap, drop/return, ammo preservation, duplicate rejection, sidearm protection, invalid slot rejection and rarity effects.
+- Limitations: weapon pickups and rarity state are local/offline and not persistent or server-authoritative. Weapon visuals remain procedural and real Android/Windows playtesting is still required.
