@@ -147,7 +147,11 @@ func _physics_process(delta: float) -> void:
         status_label.text = command_mode
 
     var destination := global_position
-    if command_mode == "FOLLOW":
+    var cover_target := _nearest_cover(20.0) if combat_enabled and enemy != null else null
+    if cover_target != null and command_mode != "AGGRESSIVE":
+        destination = cover_target.global_position
+        status_label.text = "TAKING COVER"
+    elif command_mode == "FOLLOW":
         destination = player.global_position + player.global_transform.basis * formation_offset
     elif command_mode == "AGGRESSIVE" and enemy != null:
         destination = enemy.global_position - (enemy.global_position - global_position).normalized() * 8.0
@@ -174,6 +178,19 @@ func _nearest_enemy(max_range: float = FIRE_RANGE) -> Node3D:
         if distance < best_distance:
             best_distance = distance
             best = candidate as Node3D
+    return best
+
+
+func _nearest_cover(max_range: float) -> Node3D:
+    var best: Node3D
+    var best_distance := max_range
+    for cover in get_tree().get_nodes_in_group("combat_cover"):
+        if not is_instance_valid(cover) or not cover is Node3D:
+            continue
+        var distance := global_position.distance_to(cover.global_position)
+        if distance < best_distance:
+            best_distance = distance
+            best = cover as Node3D
     return best
 
 
