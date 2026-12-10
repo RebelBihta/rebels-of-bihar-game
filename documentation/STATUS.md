@@ -152,4 +152,4 @@
 - Patna landmarks include Gandhi Maidan and Ganga Riverfront; Sasaram includes Rohtas Fortress.
 - Bihta area is called out with Bihta, IIT Patna / Amhara, NIT Patna - Bihta and NSIT - Amhara.
 - The current playable 200 x 200 metre area remains the Bihta prototype; the statewide view is a schematic regional overview, not a surveyed/georeferenced map. The live player is marked in the Bihta area.
-- Automated Godot 4.3 validation is pending for this update. Device visual QA and exact geographic/landmark layout remain to be checked.
+- Godot 4.3 GitHub Actions run 135 passed editor import/script parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests. Device visual QA and exact geographic/landmark layout remain to be checked.
