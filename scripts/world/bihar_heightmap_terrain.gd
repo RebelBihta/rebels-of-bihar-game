@@ -74,7 +74,7 @@ func _build_terrain_chunk(chunk_x: int, chunk_z: int, x_start: int, x_end: int, 
     visual.mesh = high_mesh
     visual.position = Vector3(center_x, 0.0, center_z)
     visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-    visual.visibility_range_end = 180.0
+    visual.visibility_range_end = 1800.0
     add_child(visual)
 
     var low_mesh := _create_chunk_mesh(x_start, x_end, z_start, z_end, half, center_x, center_z, 2)
@@ -85,8 +85,8 @@ func _build_terrain_chunk(chunk_x: int, chunk_z: int, x_start: int, x_end: int, 
         low_visual.mesh = low_mesh
         low_visual.position = Vector3(center_x, 0.0, center_z)
         low_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        low_visual.visibility_range_begin = 180.0
-        low_visual.visibility_range_end = 1000.0
+        low_visual.visibility_range_begin = 1800.0
+        low_visual.visibility_range_end = 5000.0
         add_child(low_visual)
 
     if generate_collision:
