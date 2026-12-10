@@ -68,3 +68,11 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - The height sampler remains global and unchanged; each collision mesh covers only its own chunk.
 - Chunk nodes expose grid-bound metadata for future distance-based streaming and LOD selection. Automatic streaming, lower-resolution distant meshes and real DEM performance profiling are not yet implemented.
 - Phase 2 smoke tests verify that the chunked terrain builder loads and exposes the default 4 × 4 chunk configuration. Actual DEM mesh/collision runtime validation remains pending.
+
+
+## Distance-based terrain LOD and structure supports
+- Each terrain chunk now has a full-resolution near mesh and a half-resolution far mesh. The near mesh is visible to 180 m; the reduced mesh takes over from 180 m to 1,000 m. Full-resolution static collision remains active so visual LOD does not change gameplay collision.
+- Chunk meshes are positioned around their own centres, making visibility-range distance checks meaningful per chunk. The global bilinear height sampler is marked ready only after the chunk build completes.
+- Building foundations now include a level cap slab with collision and four terrain-sampled concrete support piers. Village houses, market shops, station platform elements and industrial containers are seated against the calculated foundation datum.
+- The canal bridge now has four static concrete support piers at the deck approaches. Pier height is derived from the terrain sampler.
+- These systems are code-ready for an installed DEM; the repository still does not contain the processed Bihta DEM or satellite raster, so the current prototype fallback is flat. Mobile visual/performance profiling remains pending.
