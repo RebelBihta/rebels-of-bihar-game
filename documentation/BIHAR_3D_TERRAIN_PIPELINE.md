@@ -60,3 +60,11 @@ This is point-based vertical placement, not full terrain conformation: long road
 
 ## Terrain-following road surface
 The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west mesh. Each edge vertex samples `get_height_at_local_position()`, and the lane dashes are generated from the same strip helper. The asphalt shader is retained. The road mesh is visual-only and does not add collision; railway tracks, canal edges, long structures and building foundations still need their own slope-aware geometry. Smoke tests inspect the generated road vertices against the terrain sampler. With no DEM raster installed, all sampled heights are zero and the current flat prototype appearance is preserved.
+
+
+## Chunked terrain implementation
+- The heightmap builder now splits the configured grid into independently named visual chunks and independent static collision bodies (default 4 × 4).
+- Adjacent chunks calculate their borders from the same global grid indices, avoiding cracks or mismatched heights. UVs remain in global 0–1 terrain coordinates so one satellite texture aligns across all chunks.
+- The height sampler remains global and unchanged; each collision mesh covers only its own chunk.
+- Chunk nodes expose grid-bound metadata for future distance-based streaming and LOD selection. Automatic streaming, lower-resolution distant meshes and real DEM performance profiling are not yet implemented.
+- The Phase 2 smoke test builds a synthetic DEM and checks chunk count, collision count, exact grid coverage and edge-height sampling.
