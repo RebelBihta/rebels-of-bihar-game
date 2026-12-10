@@ -93,6 +93,8 @@ func _run_tests() -> void:
     _check(weapons.get("weapon_visual") != null, "detailed weapon visual is attached")
     _check(player.has_method("get_weapon_socket") and player.get_weapon_socket() != null, "third-person weapon grip socket is available")
     _check(weapons.weapon_visual.get_parent() == player.get_weapon_socket(), "weapon is attached to the character grip socket")
+    _check(player.has_method("get_weapon_socket_mode") and player.get_weapon_socket_mode() in ["SKELETON_RIGHT_HAND", "MODEL_FALLBACK"], "weapon socket selects a safe rig-aware attachment mode")
+    _check(player.has_method("get_weapon_hand_bone_name") and player.has_method("get_imported_animation_names"), "soldier exposes discovered hand-bone and imported animation metadata")
     _check(player.has_method("set_combat_pose") and player.has_method("notify_combat_shot"), "player exposes aim/reload/fire pose hooks")
     _check(weapons.get("bolt_visual") != null, "weapon reload bolt visual is attached")
     _check(weapons.get("muzzle_flash") != null, "muzzle flash visual is attached")
