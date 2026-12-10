@@ -92,6 +92,13 @@ func _run_tests() -> void:
     _check(weapons != null, "weapon controller is attached")
     _check(weapons.get("weapon_visual") != null, "detailed weapon visual is attached")
     _check(weapons.get("muzzle_flash") != null, "muzzle flash visual is attached")
+    _check(weapons.get("muzzle_light") != null, "muzzle flash has a short-range light source")
+    _check(weapons.has_method("get_weapon_visual_variant"), "weapon-specific procedural model variants are available")
+    for weapon_id in ["carbine", "shotgun", "smg", "dmr", "pistol"]:
+        var weapon_variant = weapons.get_weapon_visual_variant(weapon_id)
+        _check(weapon_variant != null and weapon_variant.get_child_count() >= 2, "weapon has distinct model detail geometry: " + weapon_id)
+    _check(weapons.has_method("_eject_casing"), "weapon shell ejection effect is available")
+    _check(weapons.get("ejected_casings") is Array, "shell casing pool is tracked and capped")
     _check(weapons.get("magazine_visual") != null, "animated magazine visual is attached")
     _check(weapons.has_method("_update_weapon_motion"), "weapon recoil and sway animation is available")
     _check(weapons.has_method("get_reticle_gap"), "dynamic reticle spread calculation is available")
