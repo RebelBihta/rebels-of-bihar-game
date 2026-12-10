@@ -44,6 +44,17 @@ func _exit_tree() -> void:
     release_all()
 
 
+func release_all() -> void:
+    stick_touch = -1
+    look_touch = -1
+    _set_move(Vector2.ZERO)
+    for b in buttons:
+        b["touch"] = -1
+        b["on"] = false
+        _set_action(b["action"], 0.0)
+    queue_redraw()
+
+
 func _ui_scale() -> float:
     if size.x <= 0.0 or size.y <= 0.0:
         return 1.0
