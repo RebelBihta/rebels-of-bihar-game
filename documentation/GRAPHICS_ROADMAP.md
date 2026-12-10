@@ -59,3 +59,11 @@ The current procedural soldier is a temporary gameplay placeholder and must not 
 - Do not import ripped BGMI/PUBG/other proprietary models, textures, sounds or animations.
 - Do not call the game realistic until a rigged human model, PBR materials, animation set and physical Android visual/performance QA are complete.
 - Rebuild the Android APK only after the model and asset pipeline are integrated and CI passes.
+
+
+## Phase 3.1 — Rigged human soldier integration update
+- Committed `assets/characters/infantry_soldier.glb` on `feature/realistic-human-visuals` and verified its embedded metadata: 17 humanoid joints, 13 mesh primitives, and Idle/Walk/Run clips.
+- Existing player loader now uses the rigged model in place of the procedural placeholder when import succeeds; procedural fallback remains for safety.
+- Smoke test coverage now checks GLB availability, rig activation, AnimationPlayer discovery, and all three animation clips.
+- Still open: right-hand weapon socket/grip alignment, aim/fire/reload/crouch/jump/landing animation retargeting, material/LOD optimization, and physical Android QA.
+- Do not label the character production-ready or photorealistic until those gates pass.
