@@ -49,6 +49,8 @@ var imported_soldier: Node3D
 var imported_animation_player: AnimationPlayer
 var imported_animation_name: String = ""
 var weapon_socket: Node3D
+var weapon_socket_mode: String = "MODEL_FALLBACK"
+var weapon_hand_bone_name: String = ""
 var combat_aim_pose: bool = false
 var combat_reload_pose: bool = false
 var combat_fire_pose_time: float = 0.0
@@ -204,12 +206,49 @@ func _build_model() -> void:
     else:
         push_warning("soldier_human.glb unavailable; using fallback soldier.")
 
-    # Shared third-person grip socket. The GLB's bone names are intentionally
-    # not guessed; this stable model-space socket also works with the fallback rig.
-    weapon_socket = Node3D.new()
-    weapon_socket.name = "RightHandWeaponSocket"
-    weapon_socket.position = Vector3(0.34, 1.22, -0.32)
-    model.add_child(weapon_socket)
+    # Prefer a real right-hand bone when the imported GLB exposes one. Bone
+    # names are discovered at runtime instead of assuming a particular rig.
+    var soldier_skeleton := _find_skeleton(imported_soldier) if imported_soldier != null else null
+    var right_hand_index := _find_right_hand_bone(soldier_skeleton) if soldier_skeleton != null else -1
+    if right_hand_index >= 0:
+        var hand_attachment := BoneAttachment3D.new()
+        hand_attachment.name = "RightHandWeaponSocket"
+        weapon_hand_bone_name = soldier_skeleton.get_bone_name(right_hand_index)
+        hand_attachment.bone_name = weapon_hand_bone_name
+        soldier_skeleton.add_child(hand_attachment)
+        hand_attachment.position = Vector3(0.02, 0.0, -0.06)
+        weapon_socket = hand_attachment
+        weapon_socket_mode = "SKELETON_RIGHT_HAND"
+    else:
+        # Safe fallback for rigs without a discoverable right-hand bone.
+        weapon_socket = Node3D.new()
+        weapon_socket.name = "RightHandWeaponSocket"
+        weapon_socket.position = Vector3(0.34, 1.22, -0.32)
+        model.add_child(weapon_socket)
+        weapon_socket_mode = "MODEL_FALLBACK"
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+    if node == null:
+        return null
+    if node is Skeleton3D:
+        return node as Skeleton3D
+    for child in node.get_children():
+        var found := _find_skeleton(child)
+        if found != null:
+            return found
+    return null
+
+
+func _find_right_hand_bone(skeleton: Skeleton3D) -> int:
+    if skeleton == null:
+        return -1
+    for bone_index in range(skeleton.get_bone_count()):
+        var bone_name := skeleton.get_bone_name(bone_index).to_lower()
+        var normalized := bone_name.replace("_", "").replace(".", "").replace(":", "").replace("-", "")
+        if normalized.ends_with("righthand") or normalized == "handr" or normalized.ends_with("hand_r"):
+            return bone_index
+    return -1
 
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
@@ -222,9 +261,9 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
     return null
 
 
-func _play_soldier_animation(candidates: Array) -> void:
+func _play_soldier_animation(candidates: Array) -> bool:
     if imported_animation_player == null:
-        return
+        return false
     var animations := imported_animation_player.get_animation_list()
     for candidate in candidates:
         var wanted := str(candidate).to_lower()
@@ -233,7 +272,9 @@ func _play_soldier_animation(candidates: Array) -> void:
                 if imported_animation_name != str(animation_name):
                     imported_animation_player.play(str(animation_name), 0.18)
                     imported_animation_name = str(animation_name)
-                return
+                return true
+    return false
+
 
 func _build_camera() -> void:
     cam_rig = Node3D.new()
@@ -404,14 +445,22 @@ func _process(delta: float) -> void:
     var target_scale := CROUCH_HEIGHT / STAND_HEIGHT if crouching else 1.0
     model.scale.y = lerpf(model.scale.y, target_scale, minf(1.0, 12.0 * delta))
     if imported_animation_player != null and imported_soldier != null:
-        if not is_on_floor():
-            _play_soldier_animation(["jump", "fall", "air"])
-        elif speed > WALK_SPEED * 1.35:
-            _play_soldier_animation(["run", "sprint", "jog"])
-        elif speed > 0.25:
-            _play_soldier_animation(["walk", "locomotion"])
-        else:
-            _play_soldier_animation(["idle", "Idle", "mixamo.com"])
+        var combat_animation_playing := false
+        if combat_reload_pose:
+            combat_animation_playing = _play_soldier_animation(["reload", "reloading", "rifle_reload"])
+        elif combat_aim_pose:
+            combat_animation_playing = _play_soldier_animation(["aim", "aim_rifle", "rifle_aim", "armed_idle"])
+        elif combat_fire_pose_time > 0.0:
+            combat_animation_playing = _play_soldier_animation(["fire", "shoot", "rifle_shoot"])
+        if not combat_animation_playing:
+            if not is_on_floor():
+                _play_soldier_animation(["jump", "fall", "air"])
+            elif speed > WALK_SPEED * 1.35:
+                _play_soldier_animation(["run", "sprint", "jog"])
+            elif speed > 0.25:
+                _play_soldier_animation(["walk", "locomotion"])
+            else:
+                _play_soldier_animation(["idle", "Idle", "mixamo.com"])
     var target_cam := 1.1 if crouching else 1.55
     cam_rig.position.y = lerpf(cam_rig.position.y, target_cam, minf(1.0, 10.0 * delta))
     if camera != null:
@@ -432,6 +481,20 @@ func notify_combat_shot() -> void:
 
 func get_weapon_socket() -> Node3D:
     return weapon_socket
+
+
+func get_weapon_socket_mode() -> String:
+    return weapon_socket_mode
+
+
+func get_weapon_hand_bone_name() -> String:
+    return weapon_hand_bone_name
+
+
+func get_imported_animation_names() -> PackedStringArray:
+    if imported_animation_player == null:
+        return PackedStringArray()
+    return imported_animation_player.get_animation_list()
 
 
 func apply_damage(amount: float) -> void:
