@@ -158,3 +158,9 @@
 - Added a Godot 4.3 terrain builder that converts a grayscale elevation raster into a lit 3D mesh, applies an optional aligned satellite/land-cover albedo texture, and can generate static terrain collision.
 - Added a documented open-data pipeline using NASA SRTM/NASADEM or Copernicus DEM for elevation and Copernicus Sentinel-2 for imagery, including licensing/attribution and Android performance constraints.
 - The raster datasets are not yet committed, and the current playable map has not yet been replaced. The Bihar overview remains schematic until georeferenced DEM and imagery files are processed and installed. Do not claim satellite-map integration or geographic accuracy yet.
+
+## Phase 2.16 — DEM terrain hook and raster preparation
+- Connected the gameplay test ground to the DEM terrain builder when `assets/maps/bihar/bihta_dem.png` is present; the procedural ground remains the safe fallback when no raster is installed.
+- Added `tools/prepare_bihar_map.sh` for aligning an openly licensed DEM and satellite RGB raster to the same WGS84 bounds and producing the game input images. It requires GDAL and records source/provenance fields.
+- Added the Bihar map asset folder instructions and source-credit template.
+- Actual DEM and satellite raster files are still absent; therefore the running game continues to use its procedural fallback until those licensed inputs are supplied and processed. This change is a data-ready integration, not a claim that satellite imagery is already visible in-game.
