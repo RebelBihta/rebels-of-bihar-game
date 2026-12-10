@@ -50,6 +50,7 @@ func _ready() -> void:
     # This node keeps running while paused so Esc can resume; the player is PAUSABLE.
     process_mode = Node.PROCESS_MODE_ALWAYS
     rng.seed = 801103
+    AudioManager.start_ambience()
     _build_environment()
     _build_world()
     _build_training_targets()
@@ -1296,7 +1297,10 @@ func _pause_button(text: String, handler: Callable) -> Button:
     b.text = text
     b.custom_minimum_size = Vector2(320, 56)
     UIStyle.style_button(b, 20)
-    b.pressed.connect(handler)
+    b.pressed.connect(func() -> void:
+        AudioManager.play_sfx("ui_click")
+        handler.call()
+    )
     return b
 
 
@@ -1410,11 +1414,14 @@ func _on_stats_changed(health: float, armor: float) -> void:
 
 
 func _on_pickup_collected(label_text: String) -> void:
+    AudioManager.play_sfx("pickup")
     if hit_label != null:
         hit_label.text = "PICKED UP  ·  " + label_text
 
 
 func _on_zone_status_changed(text: String) -> void:
+    if text.begins_with("OUTSIDE SAFE ZONE"):
+        AudioManager.play_sfx("zone_warning")
     if zone_label != null:
         zone_label.text = text
 
