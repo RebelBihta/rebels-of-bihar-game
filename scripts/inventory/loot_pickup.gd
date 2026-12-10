@@ -134,7 +134,9 @@ func _on_body_entered(body: Node3D) -> void:
                 var swap_result: Dictionary = weapons.call("pickup_ground_weapon", weapon_id, weapon_slot_index, rarity, weapon_magazine, weapon_reserve)
                 collected = bool(swap_result.get("accepted", false))
                 if collected:
-                    var world := get_tree().current_scene
+                    var world: Node = get_tree().current_scene
+                    if world == null:
+                        world = body.get_parent()
                     if world != null and world.has_method("spawn_ground_weapon"):
                         world.call_deferred("spawn_ground_weapon", swap_result, global_position + Vector3(0.9, 0.0, 0.0))
                     else:
