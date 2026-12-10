@@ -53,7 +53,11 @@ static func roll_supply_cache(seed_value: int) -> Array[Dictionary]:
         {"type": 1, "amount": 50, "label": "ARMOR PLATE", "weight": 18},
         {"type": 2, "weapon": "carbine", "amount": 40, "label": "CARBINE AMMO", "weight": 25},
         {"type": 2, "weapon": "shotgun", "amount": 16, "label": "SHOTGUN AMMO", "weight": 15},
-        {"type": 2, "weapon": "pistol", "amount": 30, "label": "PISTOL AMMO", "weight": 20}
+        {"type": 2, "weapon": "pistol", "amount": 30, "label": "PISTOL AMMO", "weight": 18},
+        {"type": 3, "attachment": "red_dot", "amount": 1, "label": "RED DOT OPTIC", "rarity": 1, "weight": 8},
+        {"type": 3, "attachment": "compensator", "amount": 1, "label": "COMPENSATOR", "rarity": 1, "weight": 7},
+        {"type": 3, "attachment": "angled_grip", "amount": 1, "label": "ANGLED GRIP", "rarity": 2, "weight": 5},
+        {"type": 3, "attachment": "scope_2x", "amount": 1, "label": "2X SCOPE", "rarity": 3, "weight": 2}
     ]
     var results: Array[Dictionary] = []
     for roll_index in range(4):
