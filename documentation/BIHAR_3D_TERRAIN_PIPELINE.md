@@ -76,3 +76,12 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - Building foundations now include a level cap slab with collision and four terrain-sampled concrete support piers. Village houses, market shops, station platform elements and industrial containers are seated against the calculated foundation datum.
 - The canal bridge now has four static concrete support piers at the deck approaches. Pier height is derived from the terrain sampler.
 - These systems are code-ready for an installed DEM; the repository still does not contain the processed Bihta DEM or satellite raster, so the current prototype fallback is flat. Mobile visual/performance profiling remains pending.
+
+
+## Automated Bihta source-raster acquisition
+- Run the GitHub Actions workflow "Prepare Bihta DEM and Sentinel-2 rasters" (it also runs automatically when its workflow file changes).
+- The workflow uses Copernicus DEM GLO-30 Public from the AWS Open Data bucket and Sentinel-2 Level-2A Collection 1 COG assets discovered through the public Earth Search STAC API. It selects a low-cloud scene covering the Bihta-Amhara AOI.
+- The crop is a 6 km square in WGS84 (84.84, 25.53, 84.90, 25.584), centred near Bihta/Amhara. Outputs are 257x257 DEM grayscale and 2048x2048 RGB satellite PNG, plus JSON metadata and source credits. The game reads map span and vertical relief from the metadata automatically.
+- Raw COGs are read remotely and are not committed; only compact processed PNGs and provenance records are added to the repository.
+- Source data: Copernicus DEM GLO-30 Public and Copernicus Sentinel-2 Level-2A. See assets/maps/bihar/bihta_dem_metadata.json and SOURCE_CREDITS.md for selected scene, acquisition date, bounds and attribution.
+- The workflow must complete successfully and generated assets must exist before claiming the satellite/DEM map is installed. If no suitable scene or data tile is available, the workflow fails rather than generating fake raster data.
