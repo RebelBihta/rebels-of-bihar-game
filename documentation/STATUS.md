@@ -439,3 +439,10 @@
 - Added a 2x optic attachment with tighter ADS FOV and a dedicated scoped reticle overlay; red-dot attachment uses a compact dot/ring reticle while aiming.
 - Added a short procedural weapon-switch dip/tilt and restrained spread reset. Existing weapon slot count and ammo ownership remain unchanged.
 - Automated smoke assertions cover optic install, 2x ADS FOV, optic reticle activation and switch feedback. These are procedural UI/visual effects, not authored scope assets or animation clips.
+
+
+## 2026-12-10 — lootable attachment inventory and weapon balance pass
+- Added a separate attachment bag to the local weapon controller; loot pickups can store compatible attachment IDs and players can equip one from the bag, consuming exactly one item.
+- Added physical practice-range loot for red-dot, compensator and angled grip; attachment pickup has its own purple visual identity.
+- Added attachment bag summary to loadout text and smoke assertions for pickup, storage, equip and consumption.
+- Applied a restrained prototype balance pass: carbine 23 damage / 0.35 recoil, shotgun 9 damage per pellet / 0.95 recoil, pistol 20 damage. Values remain subject to playtesting and are not competitive ranked tuning.
