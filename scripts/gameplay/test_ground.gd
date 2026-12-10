@@ -1001,7 +1001,10 @@ func _build_loot_pickups() -> void:
         {"type": 1, "amount": 50, "label": "ARMOR PLATE", "position": Vector3(4.0, 0.0, 9.0)},
         {"type": 2, "weapon": "carbine", "amount": 40, "label": "CARBINE AMMO", "position": Vector3(0.0, 0.0, -9.0)},
         {"type": 2, "weapon": "shotgun", "amount": 16, "label": "SHOTGUN AMMO", "position": Vector3(-10.0, 0.0, -12.0)},
-        {"type": 2, "weapon": "pistol", "amount": 30, "label": "PISTOL AMMO", "position": Vector3(10.0, 0.0, -12.0)}
+        {"type": 2, "weapon": "pistol", "amount": 30, "label": "PISTOL AMMO", "position": Vector3(10.0, 0.0, -12.0)},
+        {"type": 3, "attachment": "red_dot", "amount": 1, "label": "RED DOT OPTIC", "position": Vector3(-12.0, 0.0, 3.0)},
+        {"type": 3, "attachment": "compensator", "amount": 1, "label": "COMPENSATOR", "position": Vector3(12.0, 0.0, 3.0)},
+        {"type": 3, "attachment": "angled_grip", "amount": 1, "label": "ANGLED GRIP", "position": Vector3(0.0, 0.0, 15.0)}
     ]
     for data in pickups:
         var pickup = LootPickupScript.new()
@@ -1010,6 +1013,7 @@ func _build_loot_pickups() -> void:
         pickup.amount = int(data["amount"])
         pickup.label_text = str(data["label"])
         pickup.ammo_weapon_id = str(data.get("weapon", "carbine"))
+        pickup.attachment_id = str(data.get("attachment", "red_dot"))
         var pickup_position: Vector3 = data["position"]
         pickup_position.y += _terrain_height_at(pickup_position.x, pickup_position.z)
         pickup.position = pickup_position
@@ -1039,6 +1043,7 @@ func _build_loot_pickups() -> void:
             cache_pickup.amount = int(item_data["amount"])
             cache_pickup.label_text = str(item_data["label"])
             cache_pickup.ammo_weapon_id = str(item_data.get("weapon", "carbine"))
+            cache_pickup.attachment_id = str(item_data.get("attachment", "red_dot"))
             var cache_position: Vector3 = center + cache_offsets[item_index]
             cache_position.y += _terrain_height_at(cache_position.x, cache_position.z)
             cache_pickup.position = cache_position
