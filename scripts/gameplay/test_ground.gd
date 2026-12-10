@@ -140,7 +140,9 @@ func _box(pos: Vector3, size: Vector3, color: Color, rot_deg: Vector3 = Vector3.
     else:
         root = Node3D.new()
     root.add_child(mi)
-    root.position = pos
+    var placed_position := pos
+    placed_position.y += _terrain_height_at(pos.x, pos.z)
+    root.position = placed_position
     root.rotation_degrees = rot_deg
     add_child(root)
     if footprint:
@@ -151,7 +153,9 @@ func _box(pos: Vector3, size: Vector3, color: Color, rot_deg: Vector3 = Vector3.
 func _label(text: String, pos: Vector3) -> void:
     var l := Label3D.new()
     l.text = text
-    l.position = pos
+    var label_position := pos
+    label_position.y += _terrain_height_at(pos.x, pos.z)
+    l.position = label_position
     l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     l.font_size = 64
     l.pixel_size = 0.01
@@ -161,6 +165,12 @@ func _label(text: String, pos: Vector3) -> void:
 
 
 # ---------------------------------------------------------------- world
+
+func _terrain_height_at(x: float, z: float) -> float:
+    if terrain_instance != null and terrain_instance.has_method("get_height_at_local_position"):
+        return terrain_instance.get_height_at_local_position(x, z)
+    return 0.0
+
 
 func _build_world() -> void:
     # Ground (200 x 200 m) + invisible boundary walls.
@@ -365,7 +375,7 @@ func _build_trees() -> void:
 func _add_tree(x: float, z: float) -> void:
     var s := rng.randf_range(0.8, 1.4)
     var body := StaticBody3D.new()
-    body.position = Vector3(x, 0, z)
+    body.position = Vector3(x, _terrain_height_at(x, z), z)
 
     var cs := CollisionShape3D.new()
     var shape := CylinderShape3D.new()
@@ -428,7 +438,7 @@ func _build_training_targets() -> void:
     for i in positions.size():
         var target = TrainingTargetScript.new()
         target.name = "PracticeTarget_%02d" % (i + 1)
-        target.position = positions[i]
+        target.position = positions[i] + Vector3.UP * _terrain_height_at(positions[i].x, positions[i].z)
 
         var collision := CollisionShape3D.new()
         var capsule := CapsuleShape3D.new()
@@ -648,7 +658,9 @@ func _build_loot_pickups() -> void:
         pickup.amount = int(data["amount"])
         pickup.label_text = str(data["label"])
         pickup.ammo_weapon_id = str(data.get("weapon", "carbine"))
-        pickup.position = data["position"]
+        var pickup_position: Vector3 = data["position"]
+        pickup_position.y += _terrain_height_at(pickup_position.x, pickup_position.z)
+        pickup.position = pickup_position
         pickup.pickup_collected.connect(_on_pickup_collected)
         add_child(pickup)
 
@@ -688,7 +700,7 @@ func _deploy_parachute() -> void:
 func _build_vehicle() -> void:
     vehicle = VehicleControllerScript.new()
     vehicle.name = "PracticeSUV"
-    vehicle.position = Vector3(6.0, 0.0, 12.0)
+    vehicle.position = Vector3(6.0, _terrain_height_at(6.0, 12.0), 12.0)
     add_child(vehicle)
 
 
