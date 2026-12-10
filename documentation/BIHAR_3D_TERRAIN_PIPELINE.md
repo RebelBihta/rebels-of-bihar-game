@@ -150,3 +150,10 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - Current practice bots receive SUPPORT and FLANKER squad roles, retain a five-second last-seen target memory, and use local forward/side collision rays to steer around nearby static geometry.
 - The avoidance layer is deliberately lightweight and mobile-conscious. It does not replace a NavigationServer3D navigation mesh, dynamic obstacle avoidance, squad cover planning, or online authoritative AI.
 - Smoke tests validate the imported soldier scene instance, animation/steering method availability and role assignment. Actual model proportions, clip names, animation retargeting, weapon grip and Android frame cost still need runtime validation.
+
+
+## Expanded Bihta district on installed DEM (2026-12-10)
+- The real Bihta-Amhara DEM and Sentinel-2 image remain the terrain base; the authored gameplay area now extends toward the full 6 km terrain boundary instead of stopping at the original 200 m prototype walls.
+- Added DEM-sampled outer connector road ribbons, four village sectors (24 houses), two industrial/logistics yards, agricultural fields, sparse tree belts, and an education/technology corridor landmark area.
+- Campus names are represented as gameplay signage only; their building positions and shapes are not claimed to be geodetically accurate. Roads are sampled visual meshes; terrain collision remains the underlying collision surface.
+- This is a larger offline Bihta gameplay blockout, not a statewide Bihar map or a survey-grade representation. Confirm Android frame time, building traversal and collision feel on target devices before production tuning.
