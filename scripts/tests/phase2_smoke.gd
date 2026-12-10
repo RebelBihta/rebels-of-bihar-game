@@ -22,6 +22,7 @@ func _run_tests() -> void:
     _check(terrain_script != null, "chunked Bihar terrain builder script loads")
     var terrain_config = terrain_script.new()
     _check(int(terrain_config.get("chunks_per_axis")) == 4, "terrain defaults to four chunks per axis")
+    _check(terrain_config.has_method("_create_chunk_mesh"), "terrain builder exposes low-resolution chunk mesh generation")
     terrain_config.free()
 
     var player = scene.get("player")
@@ -79,12 +80,14 @@ func _run_tests() -> void:
     var market_foundation = scene.find_child("MarketShopFoundation_-78", true, false)
     var station_foundation = scene.find_child("BihtaStationPlatformFoundation", true, false)
     _check(village_foundation != null and village_foundation.mesh != null, "village building footprint has a DEM-sampled foundation")
+    _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "village foundation has a levelled structural cap")
     _check(market_foundation != null and market_foundation.mesh != null, "market building footprint has a DEM-sampled foundation")
     _check(station_foundation != null and station_foundation.mesh != null, "station platform has a DEM-sampled foundation")
     var bridge_deck = scene.find_child("BihtaCanalBridgeDeck", true, false)
     var bridge_collision = scene.find_child("BihtaCanalBridgeDeckCollision", true, false)
     _check(bridge_deck != null and bridge_deck.mesh != null, "canal bridge deck conforms to sampled terrain")
     _check(bridge_collision != null and bridge_collision is StaticBody3D, "bridge deck has a static collision body")
+    _check(scene.find_child("BihtaCanalBridgePier_19_-86", true, false) != null, "canal bridge has a terrain support pier")
     if bridge_deck != null and bridge_deck.mesh != null:
         var deck_vertices: PackedVector3Array = bridge_deck.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
         _check(deck_vertices.size() >= 400, "bridge deck is subdivided across both axes")
