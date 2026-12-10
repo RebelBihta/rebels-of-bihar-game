@@ -119,6 +119,7 @@ This is the implementation contract. It is a plan, not a claim that these system
 - Wired footstep cadence to player movement; weapon firing, reload, impact confirmation, pickup feedback, safe-zone warning and looping Bihta ambience.
 - Settings now persist independent Master, SFX/UI and Ambient levels and expose an audio self-test.
 - Phase 2 smoke test now checks all five buses, procedural clip creation and ambience playback.
+- Godot 4.3 GitHub Actions run 227 passed editor import/script parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests, including the audio checks.
 - The Music bus is reserved but intentionally has no soundtrack yet. These are functional placeholders, not final recorded audio; Android speaker/Bluetooth and Windows listening QA remain required.
 
 ## Current execution update (2026-12-10 — mobile controls hardening)
