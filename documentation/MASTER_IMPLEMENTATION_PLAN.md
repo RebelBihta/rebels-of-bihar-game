@@ -176,4 +176,4 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Companions can be damaged, enter a 30-second downed state and be revived by the player through a four-second close-range channel. Leaving the interaction radius cancels the revive; successful revival restores 45 HP and adds one local assist to the practice score.
 - HUD includes a revive control, and queue selection is locked once a match begins.
 - Remaining work for a production team system: navigation/pathfinding, teammate weapon/inventory/loadout, robust team target filtering and cover behavior, teammate revive of a downed player, team wipe/placement rules, and network-authoritative parties/matchmaking. These local AI systems are not online multiplayer.
-
+- Validation: Godot 4.3 GitHub Actions run 245 passed editor import/script parsing, main scene, combat scene and the Phase 2 smoke suite, including squad spawn, downed-state, four-second revive and assist-score checks. Android/Windows device QA is still pending.
