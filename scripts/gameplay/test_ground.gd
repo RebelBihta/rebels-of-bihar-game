@@ -11,6 +11,7 @@ const TrainingTargetScript := preload("res://scripts/combat/training_target.gd")
 const EnemyBotScript := preload("res://scripts/combat/enemy_bot.gd")
 const LootPickupScript := preload("res://scripts/inventory/loot_pickup.gd")
 const SafeZoneScript := preload("res://scripts/battle_royale/safe_zone.gd")
+const MatchFlowScript := preload("res://scripts/battle_royale/match_flow.gd")
 const VehicleControllerScript := preload("res://scripts/vehicles/vehicle_controller.gd")
 const CombatReticleScript := preload("res://scripts/ui/combat_reticle.gd")
 const BattleMapScript := preload("res://scripts/ui/battle_map.gd")
@@ -28,6 +29,11 @@ var zone_label: Label
 var battle_map
 var terrain_instance
 var safe_zone
+var match_flow
+var match_status_label: Label
+var match_button: Button
+var game_over_title: Label
+var game_over_subtitle: Label
 var vehicle
 var drive_button: Button
 var loadout_button: Button
@@ -59,6 +65,7 @@ func _ready() -> void:
     _build_enemy_bots()
     _build_vehicle()
     _build_safe_zone()
+    _build_match_flow()
     _build_hud()
     _build_pause_menu()
     _apply_mouse_mode()
@@ -1078,6 +1085,46 @@ func _toggle_vehicle() -> void:
     elif hit_label != null:
         hit_label.text = "MOVE CLOSER TO THE VEHICLE  ·  PRESS E"
 
+func _build_match_flow() -> void:
+    match_flow = MatchFlowScript.new()
+    match_flow.name = "OfflineMatchFlow"
+    add_child(match_flow)
+    match_flow.phase_changed.connect(_on_match_phase_changed)
+    match_flow.match_won.connect(func() -> void: _show_match_result(true))
+    match_flow.match_lost.connect(func() -> void: _show_match_result(false))
+
+
+func _start_offline_match() -> void:
+    if match_flow == null or match_flow.phase != MatchFlowScript.PHASE_WAITING:
+        return
+    var bots: Array = get_tree().get_nodes_in_group("enemy_bot")
+    if match_flow.start_match(player, bots):
+        if match_button != null:
+            match_button.disabled = true
+            match_button.text = "MATCH STARTING..."
+        if hit_label != null:
+            hit_label.text = "MATCH COUNTDOWN  ·  GET READY"
+
+
+func _on_match_phase_changed(_phase: String, detail: String) -> void:
+    if match_status_label != null:
+        match_status_label.text = detail
+    if hit_label != null and _phase in [MatchFlowScript.PHASE_AIRDROP, MatchFlowScript.PHASE_ACTIVE]:
+        hit_label.text = detail
+
+
+func _show_match_result(won: bool) -> void:
+    if game_over_layer == null:
+        return
+    game_over_title.text = "CHAMPION" if won else "ELIMINATED"
+    game_over_subtitle.text = "BIHTA SURVIVOR  ·  OFFLINE TEST MATCH" if won else "MATCH OVER  ·  OFFLINE TEST MATCH"
+    game_over_layer.visible = true
+    if match_button != null:
+        match_button.disabled = true
+    get_tree().paused = true
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
 func _build_safe_zone() -> void:
     safe_zone = SafeZoneScript.new()
     safe_zone.name = "OfflineSafeZone"
@@ -1111,6 +1158,9 @@ func _build_hud() -> void:
     zone_label = UIStyle.make_label("", 12, Color(1.0, 0.35, 0.45))
     zone_label.position = Vector2(16, 146)
     hud.add_child(zone_label)
+    match_status_label = UIStyle.make_label("MATCH  ·  WAITING", 13, Color(0.95, 0.72, 0.28))
+    match_status_label.position = Vector2(16, 170)
+    hud.add_child(match_status_label)
     player.combat_stats.stats_changed.connect(_on_stats_changed)
     player.combat_stats.eliminated.connect(_on_player_eliminated)
     _on_stats_changed(player.combat_stats.health, player.combat_stats.armor)
@@ -1163,6 +1213,17 @@ func _build_hud() -> void:
     backpack_button.offset_bottom = 310.0
     backpack_button.pressed.connect(_toggle_backpack)
     hud.add_child(backpack_button)
+
+    match_button = Button.new()
+    match_button.text = "START MATCH"
+    match_button.anchor_left = 1.0
+    match_button.anchor_right = 1.0
+    match_button.offset_left = -190.0
+    match_button.offset_right = -16.0
+    match_button.offset_top = 318.0
+    match_button.offset_bottom = 360.0
+    match_button.pressed.connect(_start_offline_match)
+    hud.add_child(match_button)
 
     backpack_panel = PanelContainer.new()
     backpack_panel.position = Vector2(16, 176)
@@ -1258,9 +1319,11 @@ func _build_hud() -> void:
     game_over_box.add_theme_constant_override("separation", 12)
     game_over_box.custom_minimum_size.x = 340
     game_over_center.add_child(game_over_box)
-    game_over_box.add_child(UIStyle.make_label("ELIMINATED", 38, UIStyle.RED))
-    game_over_box.add_child(UIStyle.make_label("PRACTICE RUN ENDED  ·  NO ONLINE RANK AFFECTED", 12, Color(0.82, 0.84, 0.9)))
-    game_over_box.add_child(_pause_button("RETRY PRACTICE", _retry_practice))
+    game_over_title = UIStyle.make_label("ELIMINATED", 38, UIStyle.RED)
+    game_over_box.add_child(game_over_title)
+    game_over_subtitle = UIStyle.make_label("OFFLINE TEST MATCH  ·  NO ONLINE RANK AFFECTED", 12, Color(0.82, 0.84, 0.9))
+    game_over_box.add_child(game_over_subtitle)
+    game_over_box.add_child(_pause_button("RETRY MATCH", _retry_practice))
     game_over_box.add_child(_pause_button("MAIN MENU", _go_menu))
 
 
