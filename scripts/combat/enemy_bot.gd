@@ -33,6 +33,7 @@ var difficulty_level := "NORMAL"
 var detection_range := 30.0
 var fire_interval := BASE_FIRE_INTERVAL
 var shot_damage := BASE_SHOT_DAMAGE
+var shot_inaccuracy := 0.035
 var tactical_cooldown := 0.0
 var cover_target := Vector3.ZERO
 var flank_side := 1.0
@@ -213,15 +214,18 @@ func configure_difficulty(level: String) -> void:
             detection_range = 22.0
             fire_interval = 1.8
             shot_damage = 4.0
+            shot_inaccuracy = 0.075
         "HARD":
             detection_range = 38.0
             fire_interval = 0.85
             shot_damage = 10.0
+            shot_inaccuracy = 0.018
         _:
             difficulty_level = "NORMAL"
             detection_range = 30.0
             fire_interval = BASE_FIRE_INTERVAL
             shot_damage = BASE_SHOT_DAMAGE
+            shot_inaccuracy = 0.035
 
 
 func _begin_reload() -> void:
@@ -417,7 +421,7 @@ func _fire_at_target() -> void:
     var origin := global_position + Vector3.UP * 1.48
     var destination := target.global_position + Vector3.UP * 0.95
     var direction := (destination - origin).normalized()
-    direction += Vector3(randf_range(-0.035, 0.035), randf_range(-0.025, 0.025), randf_range(-0.035, 0.035))
+    direction += Vector3(randf_range(-shot_inaccuracy, shot_inaccuracy), randf_range(-shot_inaccuracy * 0.7, shot_inaccuracy * 0.7), randf_range(-shot_inaccuracy, shot_inaccuracy))
     var query := PhysicsRayQueryParameters3D.create(origin, origin + direction.normalized() * FIRE_RANGE)
     query.collision_mask = 3
     query.exclude = [get_rid()]
