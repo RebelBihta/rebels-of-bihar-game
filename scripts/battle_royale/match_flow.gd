@@ -39,6 +39,7 @@ var final_placement := 0
 var squadmates: Array[Node] = []
 var revive_target: Node
 var revive_progress := 0.0
+var squad_command := "FOLLOW"
 const REVIVE_DURATION := 4.0
 const REVIVE_RADIUS := 3.0
 
@@ -190,6 +191,7 @@ func _spawn_squadmates() -> void:
         var teammate = SquadmateScript.new()
         teammate.name = "OfflineSquadmate_%02d" % slot
         teammate.setup(player, slot)
+        teammate.set_command(squad_command)
         teammate.position = player.position + Vector3(float(slot) * 0.7, 0.0, 1.5 + float(slot))
         parent_node.add_child(teammate)
         teammate.teammate_downed.connect(_on_teammate_downed)
@@ -197,7 +199,25 @@ func _spawn_squadmates() -> void:
         squadmates.append(teammate)
 
 
+func issue_squad_command(command: String) -> bool:
+    if phase not in [PHASE_COUNTDOWN, PHASE_AIRDROP, PHASE_ACTIVE]:
+        return false
+    if command not in ["FOLLOW", "HOLD", "AGGRESSIVE"]:
+        return false
+    squad_command = command
+    for teammate in squadmates:
+        if is_instance_valid(teammate):
+            teammate.set_command(command)
+    phase_changed.emit(phase, "SQUAD ORDER  ·  " + command)
+    return true
+
+
+func get_squad_command() -> String:
+    return squad_command
+
+
 func _clear_squadmates() -> void:
+    squad_command = "FOLLOW"
     for teammate in squadmates:
         if is_instance_valid(teammate):
             teammate.queue_free()
