@@ -232,3 +232,10 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Added red-dot and 2x optic reticle modes when aiming; 2x optic narrows camera FOV to 42 degrees.
 - Added a short procedural dip/tilt when switching weapons without changing the two-main-slot plus sidearm rule.
 - Phase 2 smoke assertions cover optic selection, scoped reticle activation and switch feedback. Automated CI and real-device visual QA remain required.
+
+
+## Current execution update (2026-12-10 — attachment loot and weapon balancing)
+- Added an attachment bag, loot pickup type, pickup-to-bag flow and equip-from-bag flow with one-item consumption.
+- Added red-dot, compensator and angled-grip loot pickups to the Bihta practice range. The loadout summary displays collected attachment inventory.
+- Tuned prototype damage/recoil slightly across carbine, shotgun and pistol; final balance needs real playtesting.
+- Phase 2 smoke tests cover attachment loot pickup, storage and equip consumption. Godot CI must pass before marking verified; online inventory persistence and multiplayer authority are not implemented.
