@@ -56,3 +56,7 @@ The grayscale PNG stores normalized relative height, not absolute metres. Set `v
 When the processed DEM exists, the practice scene samples its height at each procedural placement point. The sampled elevation offsets boxes/structures, 3D labels, trees, static practice targets, loot pickups and the parked SUV. The player spawn/respawn uses the same sampling API. With no DEM file, the helper returns zero and the existing flat procedural ground behaves as before.
 
 This is point-based vertical placement, not full terrain conformation: long road/rail meshes and building footprints remain flat at their centre sample, and the existing vehicle physics/navigation have not yet been validated on slopes. Do not enable a highly uneven raster as a production map until those systems are adapted and tested.
+
+
+## Terrain-following road surface
+The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west mesh. Each edge vertex samples `get_height_at_local_position()`, and the lane dashes are generated from the same strip helper. The asphalt shader is retained. The road mesh is visual-only and does not add collision; railway tracks, canal edges, long structures and building foundations still need their own slope-aware geometry. Smoke tests inspect the generated road vertices against the terrain sampler. With no DEM raster installed, all sampled heights are zero and the current flat prototype appearance is preserved.
