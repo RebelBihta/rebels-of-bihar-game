@@ -471,3 +471,12 @@
 - Muzzle flash now briefly illuminates nearby surfaces through a short-range OmniLight; the existing flash mesh remains time-limited.
 - Existing hitscan impact sparks remain the impact feedback. Added smoke checks for all five weapon detail groups, casing effect API and muzzle light.
 - These are original low-poly procedural visuals, not downloaded production gun models, hand-authored animation clips or physical ballistic casings. Android GPU/performance and visual QA remain required.
+
+
+## Phase 2.12 — Third-person weapon grip and combat pose
+- Added a stable model-space right-hand weapon socket and parented the visible weapon model to it rather than leaving it as an unrelated child transform.
+- Added smooth procedural upper-arm aim, firing and reload poses for the fallback soldier rig.
+- Expanded the magazine reload presentation into a staged drop / pause / reseat motion and added a small bolt-pull visual near the end of the reload.
+- Existing imported soldier animation clips remain best-effort locomotion; unknown GLB bone names are not guessed, so skeletal hand retargeting is not claimed.
+- Added smoke assertions for the weapon socket, weapon parenting, combat-pose hooks and reload bolt.
+- These are lightweight procedural presentation improvements, not authored mocap or a full AnimationTree combat set. Real-device grip alignment, imported soldier scale/orientation and Android frame-time QA remain required.
