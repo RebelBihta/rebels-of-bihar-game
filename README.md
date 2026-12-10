@@ -121,3 +121,5 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 - Limitations: GLO-30 has approximately 30 m source spacing and is not building-level survey data. The named Bihar map overview remains schematic; the playable local area is still a prototype. Android device visual/performance testing remains outstanding.
 
 - Expanded tactical map now includes a toggle between the named Bihar regional overview and the real Bihta-Amhara Sentinel-2 satellite view; the satellite view marks the approximate Bihta start area and live player position. The 3D world uses the DEM-driven terrain mesh and the same satellite RGB texture as its albedo.
+
+- Satellite tactical map now supports player-centred 1x / 2x / 4x zoom, a north arrow and a zoom-aware 1 km scale bar. The displayed imagery crop follows the player's location; the Bihar schematic overview remains available as a separate view.
