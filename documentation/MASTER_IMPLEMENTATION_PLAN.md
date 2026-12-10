@@ -119,7 +119,7 @@ This is the implementation contract. It is a plan, not a claim that these system
 - Look-drag input avoids the top HUD/map and lower action cluster to reduce accidental camera movement.
 - Focus-loss cleanup releases all held virtual actions.
 - Added automated smoke assertions for touch jump, held-fire multi-touch, sticky crouch cleanup, compact layout and joystick movement.
-- Godot 4.3 CI validation is pending. This is code-level regression coverage, not a substitute for real Android device testing.
+- Godot 4.3 GitHub Actions run 217 passed editor import/script parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests, including the new touch-control assertions. This is code-level regression coverage, not a substitute for real Android device testing.
 
 ## Current execution update (2026-12-10)
 ### Realistic character asset integration
