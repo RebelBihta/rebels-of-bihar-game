@@ -385,3 +385,11 @@
 - Smoke tests cover Squad companion population, combat activation after landing, downed state, revive channel, restored health, assist count and the resulting local practice score.
 - Limitations: companion AI is offline and intentionally lightweight; no navigation mesh, tactical path planner, teammate weapons/inventory, player self-revive, teammate revive of the player, online party, network replication or authoritative ranked result is implemented. The companion fire is a prototype damage event, not a full replicated weapon simulation.
 - Validation: Godot 4.3 GitHub Actions run 245 passed editor import/script parsing, main scene, combat scene and the Phase 2 smoke suite, including squad spawn, downed-state, four-second revive and assist-score checks. Android/Windows device QA is still pending.
+
+
+## 2026-12-10 — Squad tactical commands and combat posture
+- Added three local squad orders: FOLLOW (maintain formation), HOLD (stay at current position) and AGGRESSIVE (advance toward nearby hostiles and engage from a standoff distance).
+- Added a Squad Command selector to the offline HUD; it is shown for Duo/Squad and is enabled during match phases only.
+- Squad orders propagate through the match controller to all spawned local AI companions. Invalid orders and orders outside a live match are rejected.
+- Aggressive posture uses a longer target-acquisition radius and stronger/faster placeholder support fire; these are prototype values, not final weapon balancing.
+- Extended Phase 2 smoke checks for the HUD control and command propagation. This remains offline AI behavior; no human teammate networking, voice comms, shared inventory, or online ranked integration is present.
