@@ -295,7 +295,7 @@ func _run_tests() -> void:
     weapon_loot.weapon_slot_index = 1
     weapon_loot.rarity = 2
     weapon_loot.label_text = "TEST MARKSMAN"
-    scene.add_child(weapon_loot)
+    root.add_child(weapon_loot)
     await process_frame
     var displaced_weapon_id: String = weapons.main_slots[1]
     weapon_loot.call("_on_body_entered", player)
