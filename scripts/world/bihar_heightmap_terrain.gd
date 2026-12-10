@@ -18,6 +18,14 @@ var _terrain_ready := false
 
 
 func _ready() -> void:
+    var metadata_path := "res://assets/maps/bihar/bihta_dem_metadata.json"
+    if FileAccess.file_exists(metadata_path):
+        var parsed = JSON.parse_string(FileAccess.get_file_as_string(metadata_path))
+        if parsed is Dictionary:
+            world_size_m = float(parsed.get("world_size_m", world_size_m))
+            var dem_info = parsed.get("dem", {})
+            if dem_info is Dictionary:
+                vertical_scale_m = float(dem_info.get("vertical_scale_m", vertical_scale_m))
     if not ResourceLoader.exists(heightmap_path):
         push_warning("Bihar terrain DEM not installed: " + heightmap_path)
         return
