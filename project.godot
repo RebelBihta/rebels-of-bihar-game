@@ -24,7 +24,7 @@ window/handheld/orientation=4
 
 [audio]
 
-/default_bus_layout="res://default_bus_layout.tres"
+buses/default_bus_layout="res://default_bus_layout.tres"
 
 [rendering]
 
