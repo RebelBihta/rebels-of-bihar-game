@@ -181,8 +181,8 @@ func _terrain_strip_x(node_name: String, center_x: float, center_z: float, lengt
     for i in range(safe_segments + 1):
         var t := float(i) / float(safe_segments)
         var x := center_x - length * 0.5 + t * length
-        for side in [-1.0, 1.0]:
-            var z := center_z + side * width * 0.5
+        for side: float in [-1.0, 1.0]:
+            var z: float = center_z + side * width * 0.5
             surface.add_vertex(Vector3(x, _terrain_height_at(x, z) + y_offset, z))
     for i in range(safe_segments):
         var a := i * 2
