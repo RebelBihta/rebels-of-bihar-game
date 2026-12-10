@@ -429,10 +429,63 @@ func _build_village() -> void:
             _terrain_foundation("VillageHouseFoundation_%d_%d" % [cx, cz], float(cx), float(cz), 6.4, 6.4)
             var house_base_y := _terrain_foundation_base_y(float(cx), float(cz), 6.4, 6.4)
             var c: Color = palette[i % palette.size()]
-            _box_at_foundation_base(Vector3(cx, 1.6, cz), Vector3(6, 3.2, 6), c, house_base_y, Vector3.ZERO, true, true)
-            _box_at_foundation_base(Vector3(cx, 3.35, cz), Vector3(7, 0.3, 7), Color(0.4, 0.2, 0.15), house_base_y)
+            if cx == -80 and cz == 25:
+                _build_enterable_village_house(float(cx), float(cz), house_base_y, c)
+            else:
+                _box_at_foundation_base(Vector3(cx, 1.6, cz), Vector3(6, 3.2, 6), c, house_base_y, Vector3.ZERO, true, true)
+                _box_at_foundation_base(Vector3(cx, 3.35, cz), Vector3(7, 0.3, 7), Color(0.4, 0.2, 0.15), house_base_y)
             i += 1
     _label("VILLAGE (placeholder)", Vector3(-66, 7, 35))
+
+
+## One small village house is a real walk-in shell; remaining houses stay lightweight blocks.
+## The front doorway and two side windows are deliberately left open in the wall layout.
+func _build_enterable_village_house(cx: float, cz: float, base_y: float, wall_color: Color) -> void:
+    var house := Node3D.new()
+    house.name = "EnterableVillageHouse"
+    house.add_to_group("enterable_building")
+    add_child(house)
+
+    # Floor and roof.
+    _box_at_foundation_base(Vector3(cx, 0.16, cz), Vector3(5.8, 0.22, 5.8), Color(0.48, 0.45, 0.39), base_y, Vector3.ZERO, true)
+    _box_at_foundation_base(Vector3(cx, 3.18, cz), Vector3(6.5, 0.28, 6.5), Color(0.34, 0.18, 0.13), base_y, Vector3.ZERO, true)
+
+    var wall_y := 1.58
+    var wall_h := 2.8
+    var wall_t := 0.22
+    # Back wall.
+    _box_at_foundation_base(Vector3(cx, wall_y, cz - 2.9), Vector3(6.0, wall_h, wall_t), wall_color.darkened(0.08), base_y)
+    # Front wall split around a 1.4 m doorway, with a lintel above it.
+    _box_at_foundation_base(Vector3(cx - 2.15, wall_y, cz + 2.9), Vector3(1.7, wall_h, wall_t), wall_color, base_y)
+    _box_at_foundation_base(Vector3(cx + 2.15, wall_y, cz + 2.9), Vector3(1.7, wall_h, wall_t), wall_color, base_y)
+    _box_at_foundation_base(Vector3(cx, 2.92, cz + 2.9), Vector3(2.6, 0.48, wall_t), wall_color, base_y)
+    # Side walls have centred window openings, with solid lower sills and upper lintels.
+    for side in [-1.0, 1.0]:
+        var sx := cx + side * 2.9
+        _box_at_foundation_base(Vector3(sx, wall_y, cz - 2.15), Vector3(wall_t, wall_h, 1.5), wall_color, base_y)
+        _box_at_foundation_base(Vector3(sx, wall_y, cz + 2.15), Vector3(wall_t, wall_h, 1.5), wall_color, base_y)
+        _box_at_foundation_base(Vector3(sx, 0.92, cz), Vector3(wall_t, 0.95, 1.4), wall_color, base_y)
+        _box_at_foundation_base(Vector3(sx, 2.62, cz), Vector3(wall_t, 0.72, 1.4), wall_color, base_y)
+    # Door threshold and two visible window sills.
+    _box_at_foundation_base(Vector3(cx, 0.12, cz + 2.92), Vector3(1.35, 0.18, 0.5), Color(0.38, 0.36, 0.32), base_y)
+    for side in [-1.0, 1.0]:
+        _box_at_foundation_base(Vector3(cx + side * 2.9, 1.36, cz), Vector3(0.34, 0.12, 1.48), Color(0.32, 0.34, 0.34), base_y)
+
+    # Simple interior furniture creates real navigation/cover obstacles.
+    _box_at_foundation_base(Vector3(cx - 1.55, 0.55, cz - 1.25), Vector3(1.5, 0.75, 1.0), Color(0.34, 0.22, 0.13), base_y)
+    _box_at_foundation_base(Vector3(cx + 1.35, 0.42, cz - 1.35), Vector3(1.0, 0.5, 1.0), Color(0.42, 0.3, 0.18), base_y)
+    _box_at_foundation_base(Vector3(cx + 1.5, 0.9, cz + 0.9), Vector3(0.7, 1.8, 0.7), Color(0.28, 0.29, 0.3), base_y)
+
+    # Loot is inside the room, reachable through the front doorway.
+    var room_loot = LootPickupScript.new()
+    room_loot.name = "VillageHouseAmmoLoot"
+    room_loot.pickup_type = 2
+    room_loot.amount = 30
+    room_loot.ammo_weapon_id = "carbine"
+    room_loot.label_text = "CARBINE AMMO"
+    room_loot.position = Vector3(cx - 0.65, base_y + 0.02, cz - 0.25)
+    add_child(room_loot)
+
 
 
 
