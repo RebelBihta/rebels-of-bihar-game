@@ -211,3 +211,10 @@
 - Kept the existing graphics-quality-scaled tree counts and disabled separate shadow casting on small branch/crown meshes to reduce draw and shadow workload.
 - Added finite visibility ranges to branch and crown detail meshes so distant foliage detail is culled earlier.
 - Tree trunks retain their collision and primary silhouette; this is a conservative optimization, not a replacement for MultiMesh batching or device profiling.
+
+
+## Phase 2.24 — Chunked DEM terrain and collision
+- Reworked the heightmap terrain builder to generate independently named terrain chunks (default 4 × 4) instead of one statewide mesh/collision object.
+- Each chunk has its own mesh and optional static trimesh collision body; shared global grid-edge samples preserve continuity, and satellite UVs stay aligned across the full terrain.
+- Added a synthetic-DEM smoke test for chunk count, per-chunk collision, complete grid coverage and edge-height sampling.
+- Chunk nodes now carry grid-bound metadata for future streaming/LOD. Automatic streaming and reduced-resolution distant LOD meshes are not yet implemented; real DEM assets and Android profiling remain required.
