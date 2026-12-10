@@ -279,3 +279,12 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Imported animation selection now prioritizes available reload / aim / firing clips before locomotion, without assuming those clips exist.
 - Added smoke assertions and public accessors for selected socket mode, discovered hand bone and imported animation names.
 - The GLB's actual bone and animation inventory is resolved by the running Godot import, not inferred from its filename. If clips are absent, procedural pose handling remains the fallback. Hand alignment and device performance QA are still outstanding.
+
+
+## Tactical movement — prone stance batch (2026-12-10)
+- [x] Add a keyboard Z toggle and dedicated mobile PRONE action.
+- [x] Add a low prone collision capsule, reduced movement speed, lower camera and tighter FOV.
+- [x] Prevent jump/sprint while prone and keep crouch/prone mutually exclusive.
+- [x] Check headroom before transitioning to a taller capsule; discover optional prone/lying/crawling imported clips by name.
+- [ ] Author and retarget proper prone locomotion, prone ADS/reload/fire clips and weapon-ground clearance.
+- [ ] Validate the stance on Android and Windows, including slopes, ceilings, stairs, camera clipping and touch-button placement.
