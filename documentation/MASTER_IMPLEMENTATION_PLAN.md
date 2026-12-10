@@ -210,3 +210,12 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - [x] Add lightweight hit and revive visual feedback and headless regression checks.
 - [ ] Replace procedural feedback with authored character animation clips and tune team survival against full matches.
 - [ ] Implement server-authoritative team state, placement and rank transactions before online ranked play.
+
+
+## Weapon handling and combat HUD milestone
+- [x] Add desktop hold-to-aim and mobile AIM toggle with smooth FOV transition.
+- [x] Tighten reticle and reduce recoil while aiming.
+- [x] Add cumulative firing bloom with time-based recovery.
+- [x] Tune enemy aim variance by EASY / NORMAL / HARD difficulty.
+- [ ] Add authored weapon animation clips, hand IK, ADS sights per weapon and mobile-device tuning.
+- [ ] Move damage, recoil validation and ranked combat outcomes to server authority before online release.
