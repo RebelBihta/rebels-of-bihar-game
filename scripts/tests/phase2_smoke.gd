@@ -271,6 +271,12 @@ func _run_tests() -> void:
     _check(weapons.equip_attachment_from_inventory("compensator"), "collected attachment equips to current weapon")
     _check(int(weapons.attachment_inventory.get("compensator", 0)) == 0, "equipping consumes one attachment from bag")
     _check(not weapons.equip_attachment_from_inventory("scope_2x"), "attachment cannot be equipped without loot")
+    var pickup_script = load("res://scripts/inventory/loot_pickup.gd")
+    var rarity_pickup = pickup_script.new()
+    rarity_pickup.pickup_type = 3
+    rarity_pickup.rarity = 3
+    _check(rarity_pickup.get_rarity_label() == "LEGENDARY", "loot rarity labels resolve legendary tier")
+    _check(load("res://scripts/battle_royale/match_rules.gd").roll_supply_cache(801103).size() == 4, "supply crate keeps four deterministic loot rolls")
 
     var stats = player.get("combat_stats")
     var inventory = player.get("inventory")
@@ -294,7 +300,6 @@ func _run_tests() -> void:
     _check(vehicle.get("driver") == null, "player exits vehicle")
     _check(player.visible, "player model returns after vehicle exit")
 
-    var pickup_script = load("res://scripts/inventory/loot_pickup.gd")
     var attachment_pickup = pickup_script.new()
     attachment_pickup.pickup_type = 3
     attachment_pickup.attachment_id = "red_dot"
