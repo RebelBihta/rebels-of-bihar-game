@@ -23,6 +23,7 @@ var yaw: float = 0.0  # radians
 var pitch_deg: float = -12.0
 var crouching: bool = false
 var anim_time: float = 0.0
+var footstep_timer: float = 0.0
 
 var model: Node3D
 var collider: CollisionShape3D
@@ -320,6 +321,13 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
     var speed := Vector2(velocity.x, velocity.z).length()
+    if is_on_floor() and speed > 1.0 and not drop_active:
+        footstep_timer -= delta
+        if footstep_timer <= 0.0:
+            AudioManager.play_sfx("footstep")
+            footstep_timer = 0.34 if speed > SPRINT_SPEED * 0.72 else (0.48 if crouching else 0.42)
+    else:
+        footstep_timer = minf(footstep_timer, 0.08)
     var amp: float = clampf(speed / SPRINT_SPEED, 0.0, 1.0) if is_on_floor() else 0.15
     anim_time += delta * (speed * 1.6 + 0.001)
     var swing := sin(anim_time) * 0.8 * amp
