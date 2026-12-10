@@ -433,3 +433,9 @@
 - Added per-weapon optic, muzzle and underbarrel attachment slots with red-dot, compensator and angled-grip options.
 - Attachments modify ADS field of view, recoil and shot/reticle spread through shared stat multipliers. Install/remove APIs reject unknown parts and preserve independent weapon loadouts.
 - Existing muzzle flash and impact spark effects remain procedural placeholders; attachment inventory is offline-only, not server-synchronized.
+
+
+## 2026-12-10 — optic reticles and weapon switching feedback
+- Added a 2x optic attachment with tighter ADS FOV and a dedicated scoped reticle overlay; red-dot attachment uses a compact dot/ring reticle while aiming.
+- Added a short procedural weapon-switch dip/tilt and restrained spread reset. Existing weapon slot count and ammo ownership remain unchanged.
+- Automated smoke assertions cover optic install, 2x ADS FOV, optic reticle activation and switch feedback. These are procedural UI/visual effects, not authored scope assets or animation clips.
