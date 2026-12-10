@@ -7,6 +7,8 @@ signal expanded_changed(expanded: bool)
 var player: Node3D
 var safe_zone: Node3D
 var expanded := false
+var satellite_mode := false
+var satellite_texture: Texture2D
 var world_extent := 100.0
 var map_rect := Rect2()
 
@@ -20,6 +22,8 @@ func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_STOP
     process_mode = Node.PROCESS_MODE_ALWAYS
     custom_minimum_size = Vector2(154, 154)
+    if ResourceLoader.exists("res://assets/maps/bihar/bihta_satellite.png"):
+        satellite_texture = load("res://assets/maps/bihar/bihta_satellite.png") as Texture2D
     _set_minimap_layout()
     queue_redraw()
 
@@ -55,18 +59,23 @@ func _toggle_expanded() -> void:
     queue_redraw()
 
 
+func _handle_map_tap(point: Vector2) -> void:
+    if expanded and point.x > size.x - 90.0 and point.y < 90.0:
+        _toggle_expanded()
+    elif expanded and point.x > size.x - 245.0 and point.x < size.x - 100.0 and point.y < 90.0:
+        satellite_mode = not satellite_mode
+        queue_redraw()
+    elif not expanded:
+        satellite_mode = false
+        _toggle_expanded()
+
+
 func _gui_input(event: InputEvent) -> void:
     if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-        if expanded and event.position.x > size.x - 90.0 and event.position.y < 90.0:
-            _toggle_expanded()
-        elif not expanded:
-            _toggle_expanded()
+        _handle_map_tap(event.position)
         accept_event()
     elif event is InputEventScreenTouch and event.pressed:
-        if expanded and event.position.x > size.x - 110.0 and event.position.y < 110.0:
-            _toggle_expanded()
-        elif not expanded:
-            _toggle_expanded()
+        _handle_map_tap(event.position)
         accept_event()
 
 
@@ -83,7 +92,10 @@ func _draw() -> void:
     draw_rect(outer, Color(0.72, 0.78, 0.74, 0.9), false, 2.0)
 
     if expanded:
-        _draw_bihar_overview()
+        if satellite_mode and satellite_texture != null:
+            _draw_satellite_map()
+        else:
+            _draw_bihar_overview()
     else:
         _draw_bihta_minimap()
 
@@ -127,6 +139,36 @@ func _draw_bihta_minimap() -> void:
 
 func _overview_point(nx: float, ny: float) -> Vector2:
     return Vector2(map_rect.position.x + (nx + 1.0) * 0.5 * map_rect.size.x, map_rect.position.y + (ny + 1.0) * 0.5 * map_rect.size.y)
+
+
+func _draw_satellite_map() -> void:
+    draw_string(ThemeDB.fallback_font, Vector2(22, 32), "BIHTA / AMHARA  •  SATELLITE MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
+    draw_string(ThemeDB.fallback_font, Vector2(22, 55), "COPERNICUS SENTINEL-2  •  6 KM AREA  •  NORTH UP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
+    var map_side := minf(size.x - 36.0, size.y - 145.0)
+    map_rect = Rect2(Vector2((size.x - map_side) * 0.5, 70), Vector2(map_side, map_side))
+    draw_texture_rect(satellite_texture, map_rect, false)
+    draw_rect(map_rect, Color(0.92, 0.96, 0.92, 0.9), false, 2.0)
+
+    # The imagery is the real Bihta-Amhara satellite crop. The gameplay pin is
+    # deliberately marked as an approximate local start area, not a surveyed POI.
+    world_extent = 3000.0
+    var player_pos := _map_point(0.0, 0.0)
+    draw_circle(player_pos, 8.0, Color(0.04, 0.04, 0.04, 0.9))
+    draw_circle(player_pos, 5.0, ACCENT)
+    draw_string(ThemeDB.fallback_font, player_pos + Vector2(10, -8), "BIHTA START AREA", HORIZONTAL_ALIGNMENT_LEFT, 140, 10, Color.WHITE)
+    if is_instance_valid(player):
+        var live_pos := _map_point(player.global_position.x, player.global_position.z)
+        draw_circle(live_pos, 4.0, Color.WHITE)
+        draw_circle(live_pos, 2.5, ACCENT)
+        var heading := -player.global_rotation.y
+        var tip := live_pos + Vector2(sin(heading), -cos(heading)) * 9.0
+        draw_line(live_pos, tip, Color.WHITE, 2.0)
+
+    draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 48), "REAL SATELLITE BASE  •  DEM-DRIVEN 3D TERRAIN IN GAME WORLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.92, 0.95, 0.92))
+    draw_rect(Rect2(size.x - 236, 12, 158, 42), Color(0.12, 0.22, 0.18, 0.96), true)
+    draw_string(ThemeDB.fallback_font, Vector2(size.x - 222, 39), "BIHAR OVERVIEW", HORIZONTAL_ALIGNMENT_LEFT, 145, 14, Color.WHITE)
+    draw_rect(Rect2(size.x - 62, 12, 46, 42), Color(0.55, 0.08, 0.12, 0.95), true)
+    draw_string(ThemeDB.fallback_font, Vector2(size.x - 49, 41), "X", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
 
 
 func _draw_bihar_overview() -> void:
@@ -181,6 +223,8 @@ func _draw_bihar_overview() -> void:
         draw_string(ThemeDB.fallback_font, p + Vector2(10, -9), "YOU: BIHTA", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 
     draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 48), "BLUE = GANGA RIVER   RED = YOUR BIHTA AREA   TAP X TO CLOSE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.86, 0.9, 0.86))
+    draw_rect(Rect2(size.x - 236, 12, 158, 42), Color(0.12, 0.22, 0.18, 0.96), true)
+    draw_string(ThemeDB.fallback_font, Vector2(size.x - 222, 39), "SATELLITE VIEW", HORIZONTAL_ALIGNMENT_LEFT, 145, 14, Color.WHITE)
     draw_rect(Rect2(size.x - 62, 12, 46, 42), Color(0.55, 0.08, 0.12, 0.95), true)
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 49, 41), "X", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
 
