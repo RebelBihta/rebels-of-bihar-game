@@ -161,3 +161,11 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Expanded map now displays the previously specified Bihar locations: Patna, Bodh Gaya, Rajgir, Nalanda, Vaishali, Sasaram, Madhubani and Valmiki Nagar.
 - Added Gandhi Maidan, Ganga Riverfront and Rohtas Fortress, plus Bihta / IIT Patna (Amhara) / NIT Patna - Bihta / NSIT (Amhara).
 - Statewide map is explicitly schematic; the current playable world remains the smaller Bihta prototype. A larger geographically grounded Bihar battleground is a separate world-building milestone.
+
+
+## Current execution update (2026-12-10 — local queue, scoring and loot foundation)
+- Added reusable Solo/Duo/Squad queue definitions with team sizes 1/2/4 and a gameplay selector. This is configuration for the offline prototype, not a party system or online queue.
+- Added local match scoring: placement points, elimination points, assist points and capped survival-time points. Match results display an offline test score only; they never award rank rating or online progression.
+- Added three seeded supply-cache locations, each distributing four deterministic collectible items from the current health/armor/ammo pool.
+- Added smoke assertions for queue sizing, score math, deterministic cache contents, cache pickup population and Squad result metadata.
+- Next requirements before genuine Duo/Squad play: spawn allied teammates, team ownership/target filtering, revive and shared-team rules, team placement logic, then network-authoritative matchmaking and scoring. No fake players or matchmaking are permitted.
