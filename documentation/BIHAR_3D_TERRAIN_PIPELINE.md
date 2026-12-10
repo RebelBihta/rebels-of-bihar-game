@@ -102,3 +102,10 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - Large-area DEM terrain keeps full-resolution visual chunks but builds static terrain collision from the existing half-resolution LOD mesh (sample step 2), reducing collision triangle workload. Gameplay buildings, bridge decks and other authored structures retain their own collision meshes.
 - Building/station/market foundation supports now run around the perimeter at roughly 4 m spacing instead of only at four corners, with each pier cut to the local DEM and meeting the level cap datum.
 - Automated smoke tests assert reduced terrain collision sampling and an intermediate village-foundation support. This is a source-level optimization; actual Android frame time, memory use and collision feel still require device profiling.
+
+
+## Combat cover placement
+- The Bihta practice scene adds ten collision-enabled cover props across four encounter lanes: market approach, village lane, industrial yard and the fictional tech-base approach.
+- Props are grouped as `combat_cover` so future encounter logic can query them without relying on display names.
+- Cover positions use the shared terrain-aware box helper; their collision remains static and their geometry is intentionally low-profile.
+- This is a prototype combat-space pass. It does not add destructibility, AI opponents, ballistic penetration, or networked gameplay.
