@@ -43,3 +43,10 @@ The current tactical overview remains schematic until real georeferenced data an
 
 ## Attribution checklist
 Record dataset name, provider, product/version, download date, processing steps, geographic bounds, and license/attribution text in `assets/maps/bihar/SOURCE_CREDITS.md` before shipping any raster assets.
+
+
+## Runtime height sampling
+The terrain node exposes `get_height_at_local_position(x, z)`, which bilinearly samples the same heightmap used to build the mesh. The Bihta practice scene uses this to place the player and respawn point above the installed DEM surface. This does not yet reposition roads, buildings, props, targets, vehicles or foliage; those systems remain authored for the flat 200 m prototype and must be converted to terrain-aware placement before enabling a real elevation raster in the production map.
+
+## DEM scaling reminder
+The grayscale PNG stores normalized relative height, not absolute metres. Set `vertical_scale_m` to the recorded elevation range used during normalization. Keep the minimum elevation in the source credits for provenance; the runtime mesh uses relative height above the local minimum. Do not use a guessed vertical scale for final geographic terrain.
