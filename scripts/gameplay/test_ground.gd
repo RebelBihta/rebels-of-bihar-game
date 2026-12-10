@@ -505,6 +505,8 @@ func _add_tree(x: float, z: float) -> void:
         var branch := MeshInstance3D.new()
         branch.mesh = branch_mesh
         branch.material_override = branch_material
+        branch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        branch.visibility_range_end = 95.0
         branch.position = Vector3(0.0, (2.4 + branch_index * 0.42) * s, 0.0)
         branch.rotation_degrees = Vector3(0.0, branch_index * 120.0, 48.0)
         body.add_child(branch)
@@ -522,6 +524,8 @@ func _add_tree(x: float, z: float) -> void:
         var crown := MeshInstance3D.new()
         crown.mesh = crown_mesh
         crown.material_override = _mat(leaf_colors[rng.randi_range(0, leaf_colors.size() - 1)])
+        crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        crown.visibility_range_end = 110.0
         crown.position = Vector3(rng.randf_range(-0.85, 0.85) * s, rng.randf_range(3.1, 4.3) * s, rng.randf_range(-0.85, 0.85) * s)
         body.add_child(crown)
 
