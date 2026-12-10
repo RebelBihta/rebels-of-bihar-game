@@ -365,3 +365,13 @@
 - Added an education/technology corridor landmark zone with IIT Patna District, NIT Patna Bihta Campus and NSIT District signage, plus a Bihta Education & Tech Corridor overview label. These are gameplay district markers, not survey-accurate campus footprints.
 - All new building and prop placement uses the installed DEM height sampler. The new road ribbons sample terrain at their vertices; they are visual road surfaces and rely on the terrain collision beneath them.
 - Scope remains an expanded offline gameplay blockout on the real 6 km elevation/satellite base. It is not a complete statewide Bihar map, verified cadastral layout, or online battle-royale world. Android runtime performance and traversal have not been device-tested in this batch.
+
+
+## 2026-12-10 — Offline queue rules, local scoring and supply caches
+- Added a shared match-rules module for the locked Solo (1), Duo (2) and Squad (4) team-size definitions. The gameplay HUD now exposes these three local queue configurations.
+- The offline match controller records the selected queue format, counts local bot eliminations and survival time, and calculates a transparent practice score from placement, eliminations, assists and capped survival time.
+- The result screen labels the score as offline test data. No online rank, MMR, season points or leaderboard value is created.
+- Added three deterministic supply-cache spawn areas with four collectible rolls each, using the existing Med Kit, Armor Plate and weapon-ammo pickup systems.
+- Added smoke coverage for queue sizes, invalid queue fallback, score calculation, deterministic cache rolls, twelve spawned cache pickups and the match result summary.
+- Important limitation: Duo/Squad currently configure the intended team-size rule only. Teammate AI, team revive/shared inventory, friendly-fire rules, team elimination and real party matchmaking are not implemented. The two current AI bots remain offline hostiles.
+- Online ranked scoring remains disabled until a server-authoritative backend exists.
