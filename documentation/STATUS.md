@@ -153,3 +153,8 @@
 - Bihta area is called out with Bihta, IIT Patna / Amhara, NIT Patna - Bihta and NSIT - Amhara.
 - The current playable 200 x 200 metre area remains the Bihta prototype; the statewide view is a schematic regional overview, not a surveyed/georeferenced map. The live player is marked in the Bihta area.
 - Godot 4.3 GitHub Actions run 135 passed editor import/script parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests. Device visual QA and exact geographic/landmark layout remain to be checked.
+
+## Phase 2.15 — DEM-driven 3D terrain pipeline
+- Added a Godot 4.3 terrain builder that converts a grayscale elevation raster into a lit 3D mesh, applies an optional aligned satellite/land-cover albedo texture, and can generate static terrain collision.
+- Added a documented open-data pipeline using NASA SRTM/NASADEM or Copernicus DEM for elevation and Copernicus Sentinel-2 for imagery, including licensing/attribution and Android performance constraints.
+- The raster datasets are not yet committed, and the current playable map has not yet been replaced. The Bihar overview remains schematic until georeferenced DEM and imagery files are processed and installed. Do not claim satellite-map integration or geographic accuracy yet.
