@@ -118,3 +118,22 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 - Smoke tests validate the model resource, rig loading and all three animation clips.
 - The source asset is licensed CC BY 4.0; retain the attribution in `documentation/ASSET_CREDITS.md`.
 - Right-hand weapon socket/grip calibration, aim/fire/reload/crouch/jump/landing animations and physical Android visual/performance QA remain open. This is an integrated realistic human base model, not yet a complete production character.
+
+## Full-game development expansion (active)
+
+The active development branch is `feature/full-game-world-weapons-characters`. This is still an offline development build, not a finished online battle royale.
+
+- Expanded the Bihta-inspired battleground with floodplain fields, rural courtyard compounds, a freight/logistics depot, a roadside checkpoint, cover lanes and named landmarks.
+
+- Expanded the weapon catalogue with a compact SMG, assault rifle, DMR, precision rifle and support LMG. Weapon pickups replace only the selected main slot; the separate pistol and two-main-slot limit remain enforced.
+
+- Added saved local outfit colorway presets and an in-game outfit cycle control.
+
+- Weapon pickups are distributed around the map so the player can acquire alternate weapons during the offline run.
+
+- The weapon models are still procedural shared silhouettes with per-class proportions; final individual meshes, PBR textures, attachment models, hand sockets and weapon animations remain future work.
+
+- Outfit presets currently tint the existing rigged character; separate wearable helmets, vests, backpacks, gloves, boots and character-part customization are not yet complete.
+
+- Map structures and cover are still procedural blockout geometry. Production terrain, detailed Blender buildings/interiors, foliage and PBR texture sets remain future work.
+
