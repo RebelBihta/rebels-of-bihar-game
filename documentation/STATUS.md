@@ -245,3 +245,5 @@
 - Limits: GLO-30 is approximately 30 m source spacing; it is not building-level LiDAR. Android GPU/memory/performance and in-device visual QA remain pending.
 
 - LOD visibility ranges are scaled to the installed 6 km AOI: full-detail terrain to 1,800 m from each chunk origin and reduced far terrain from 1,800 m to 5,000 m, so central gameplay and distant map chunks are not accidentally culled.
+
+- Expanded tactical map now includes a toggle between the named Bihar regional overview and the real Bihta-Amhara Sentinel-2 satellite view; the satellite view marks the approximate Bihta start area and live player position. The 3D world uses the DEM-driven terrain mesh and the same satellite RGB texture as its albedo.
