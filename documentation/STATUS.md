@@ -123,9 +123,11 @@
 
 
 ## Phase 2.11 — Android BGMI-style HUD and gyro controls
-- Expanded the touch HUD with dedicated Aim, Fire, Jump, Crouch, Sprint, Reload, weapon-swap and two main-slot buttons; all actions feed the existing InputMap/weapon system.
+- Expanded the touch HUD with dedicated Aim, Fire, Jump, Crouch, Sprint, Reload, weapon-swap, two main-slot buttons and a separate pistol-sidearm button; all actions feed the existing InputMap/weapon system. Camera drag and gyro look are connected to the player camera through `look_delta`.
 - Aim now tightens weapon spread and smoothly zooms the third-person camera; weapon damage and ammunition rules are unchanged.
 - Added an on-device HUD editor: tap the top-left HUD strip to toggle edit mode, drag buttons/joystick to reposition, use the adjacent top-strip zones for size down/up and reset. Layout offsets and button sizes persist in `user://mobile_hud.cfg`.
 - Added optional Android gyroscope camera input and a Gyroscope Aim toggle in Settings. Gyro defaults OFF and has a saved sensitivity setting.
 - Added the `aim` input action while preserving PC keyboard/mouse controls and existing pause/settings flow.
 - This is source implementation only. Godot parser/scene tests and physical Android touch, sensor, landscape-layout and FPS validation must pass before calling it device-tested; no APK has been built in this change.
+
+- Added a dedicated PISTOL touch button mapped to the existing `weapon_pistol` action, completing direct touchscreen access to both main slots and the sidearm.
