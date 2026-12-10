@@ -1,4 +1,5 @@
 name: Prepare Bihta DEM and Sentinel-2 rasters
+# Revision 2: masked Sentinel COG arrays are converted to float before NoData fill.
 
 on:
   workflow_dispatch:
