@@ -83,7 +83,8 @@ var weapon_visual: Node3D
 var muzzle_flash: MeshInstance3D
 var muzzle_flash_timer: Timer
 var magazine_visual: MeshInstance3D
-var weapon_home_position := Vector3(0.34, 1.22, -0.32)
+var bolt_visual: MeshInstance3D
+var weapon_home_position := Vector3.ZERO
 var visual_recoil: float = 0.0
 var visual_time: float = 0.0
 var reload_visual_elapsed: float = 0.0
@@ -128,6 +129,8 @@ func _process(delta: float) -> void:
     spread_bloom = move_toward(spread_bloom, 0.0, delta * (5.5 if aiming else 3.2))
     set_aiming(Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or touch_aim_enabled)
     _update_weapon_motion(delta)
+    if player.has_method("set_combat_pose"):
+        player.set_combat_pose(aiming, reloading)
 
     if Input.is_action_just_pressed("weapon_slot_1"):
         select_slot(0)
@@ -172,16 +175,32 @@ func _update_weapon_motion(delta: float) -> void:
         view_camera.fov = lerpf(view_camera.fov, target_fov, clampf(delta * 10.0, 0.0, 1.0))
     if magazine_visual != null:
         var reload_phase := 0.0
+        var reload_progress := 0.0
         if reloading:
             reload_visual_elapsed = minf(reload_visual_elapsed + delta, reload_visual_duration)
-            var progress := reload_visual_elapsed / maxf(reload_visual_duration, 0.01)
-            reload_phase = sin(progress * PI)
+            reload_progress = reload_visual_elapsed / maxf(reload_visual_duration, 0.01)
+            # Staged visual: magazine drops, pauses, then seats back in.
+            if reload_progress < 0.34:
+                reload_phase = reload_progress / 0.34
+            elif reload_progress < 0.68:
+                reload_phase = 1.0
+            else:
+                reload_phase = 1.0 - ((reload_progress - 0.68) / 0.32)
         magazine_visual.position.y = -0.18 - reload_phase * 0.22
         magazine_visual.rotation.x = deg_to_rad(-8.0) + reload_phase * 0.22
+        if bolt_visual != null:
+            var bolt_pull := 0.0
+            if reloading and reload_progress > 0.72:
+                bolt_pull = sin(clampf((reload_progress - 0.72) / 0.28, 0.0, 1.0) * PI)
+            bolt_visual.position.z = 0.015 + bolt_pull * 0.10
+        if player.has_method("set_combat_pose"):
+            player.set_combat_pose(aiming, reloading)
 
 
 func _on_shot_fired_visual() -> void:
     visual_recoil = minf(1.0, visual_recoil + float(_current_spec().get("recoil", 0.25)) * 0.22)
+    if player != null and player.has_method("notify_combat_shot"):
+        player.notify_combat_shot()
     _show_muzzle_flash()
     _eject_casing()
 
@@ -502,8 +521,9 @@ func _build_weapon_visual() -> void:
         return
     weapon_visual = Node3D.new()
     weapon_visual.name = "WeaponVisual"
-    weapon_visual.position = Vector3(0.34, 1.22, -0.32)
-    player.model.add_child(weapon_visual)
+    var socket: Node3D = player.get_weapon_socket() if player.has_method("get_weapon_socket") else player.model
+    socket.add_child(weapon_visual)
+    weapon_visual.position = Vector3.ZERO
 
     var receiver := MeshInstance3D.new()
     var receiver_mesh := BoxMesh.new()
@@ -565,6 +585,15 @@ func _build_weapon_visual() -> void:
     magazine.rotation.x = deg_to_rad(-8.0)
     magazine.material_override = _weapon_material(Color(0.075, 0.085, 0.09))
     weapon_visual.add_child(magazine)
+
+    var bolt := MeshInstance3D.new()
+    var bolt_mesh := BoxMesh.new()
+    bolt_mesh.size = Vector3(0.045, 0.045, 0.12)
+    bolt.mesh = bolt_mesh
+    bolt.position = Vector3(0.0, 0.075, 0.10)
+    bolt.material_override = _weapon_material(Color(0.20, 0.22, 0.24), true)
+    bolt_visual = bolt
+    weapon_visual.add_child(bolt)
 
     var foregrip := MeshInstance3D.new()
     var grip_mesh := BoxMesh.new()
