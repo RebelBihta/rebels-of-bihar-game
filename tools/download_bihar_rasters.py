@@ -137,7 +137,7 @@ def main():
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "attribution": [
             "Copernicus DEM: © DLR e.V. 2010–2014, Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.",
-            "Satellite: © Copernicus Sentinel data [acquisition year], processed from Sentinel-2 Level-2A.",
+            f"Satellite: © Copernicus Sentinel data {str(props.get('datetime', ''))[:4]}, processed from Sentinel-2 Level-2A.",
         ],
         "terms": [
             "https://copernicus-dem-30m.s3.amazonaws.com/readme.html",
