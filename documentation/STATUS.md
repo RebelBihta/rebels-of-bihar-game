@@ -46,3 +46,6 @@ The current integration is a real skinned human soldier with three animations, n
 
 - Online Ranked Solo/Duo/Squad remains disabled until a genuinely free, secure, server-authoritative backend is proven. No fake opponents or matchmaking.
 
+
+- Weapon attachments: red-dot / 4x optics, vertical grip, muzzle brake, suppressor and extended magazine; pickups apply per-weapon handling modifiers and ADS zoom.
+- Ballistics: weapon-specific range falloff and headshot hit zones on stationary practice targets.
