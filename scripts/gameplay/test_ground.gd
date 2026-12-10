@@ -662,6 +662,7 @@ func _detail_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, emis
     part.mesh = mesh
     part.material_override = _mat(color, emissive)
     part.position = pos
+    part.position.y += _terrain_height_at(pos.x, pos.z)
     part.rotation_degrees = rotation
     parent.add_child(part)
 
@@ -687,10 +688,10 @@ func _build_environment_details() -> void:
 
 
 func _build_road_details() -> void:
-    # Edge lines, worn shoulder strips, reflective lane studs and roadside markers.
+    # DEM-conforming road edge paint and worn shoulders.
     for side in [-1.0, 1.0]:
-        _detail_box(self, Vector3(0.0, 0.055, side * 4.25), Vector3(200.0, 0.025, 0.12), Color(0.82, 0.78, 0.62))
-        _detail_box(self, Vector3(0.0, 0.04, side * 5.15), Vector3(200.0, 0.03, 1.3), Color(0.32, 0.31, 0.25))
+        _terrain_strip_x("NH83EdgeLine_%s" % str(side), 0.0, side * 4.25, 200.0, 0.12, _mat(Color(0.82, 0.78, 0.62)), 0.055, 128)
+        _terrain_strip_x("NH83WornShoulder_%s" % str(side), 0.0, side * 5.15, 200.0, 1.3, _mat(Color(0.32, 0.31, 0.25)), 0.035, 128)
         for x in range(-90, 100, 18):
             _detail_box(self, Vector3(float(x), 0.34, side * 6.2), Vector3(0.22, 0.68, 0.22), Color(0.72, 0.72, 0.65))
             _detail_box(self, Vector3(float(x), 0.55, side * 6.2), Vector3(0.24, 0.12, 0.24), Color(0.85, 0.19, 0.12), true)
@@ -791,7 +792,7 @@ func _build_scattered_rocks() -> void:
         mesh.height = rng.randf_range(0.3, 0.9)
         rock.mesh = mesh
         rock.scale = Vector3(rng.randf_range(0.8, 1.6), rng.randf_range(0.45, 0.85), rng.randf_range(0.8, 1.5))
-        rock.position = Vector3(x, 0.12, z)
+        rock.position = Vector3(x, _terrain_height_at(x, z) + 0.12, z)
         rock.rotation_degrees.y = rng.randf_range(0.0, 180.0)
         rock.material_override = _mat(Color(0.30, 0.31, 0.29).lerp(Color(0.48, 0.45, 0.38), rng.randf()))
         add_child(rock)
@@ -802,18 +803,35 @@ func _build_grass_tufts() -> void:
     var blade_mesh := BoxMesh.new()
     blade_mesh.size = Vector3(0.055, 0.42, 0.055)
     var grass_colors := [Color(0.22, 0.34, 0.12), Color(0.31, 0.42, 0.16), Color(0.44, 0.46, 0.19)]
+    var transforms_by_color: Array = [[], [], []]
     for i in clusters:
         var x := rng.randf_range(-94.0, 94.0)
         var z := rng.randf_range(-94.0, 94.0)
         if absf(z) < 8.0 or absf(z + 26.0) < 8.0 or absf(z + 80.0) < 8.0:
             continue
         for blade in 3:
-            var grass := MeshInstance3D.new()
-            grass.mesh = blade_mesh
-            grass.material_override = _mat(grass_colors[rng.randi_range(0, grass_colors.size() - 1)])
-            grass.position = Vector3(x + rng.randf_range(-0.18, 0.18), 0.20, z + rng.randf_range(-0.18, 0.18))
-            grass.rotation_degrees.z = rng.randf_range(-18.0, 18.0)
-            add_child(grass)
+            var color_index := rng.randi_range(0, grass_colors.size() - 1)
+            var px := x + rng.randf_range(-0.18, 0.18)
+            var pz := z + rng.randf_range(-0.18, 0.18)
+            var rotation := deg_to_rad(rng.randf_range(-18.0, 18.0))
+            var basis := Basis.from_euler(Vector3(0.0, 0.0, rotation))
+            var origin := Vector3(px, _terrain_height_at(px, pz) + 0.20, pz)
+            transforms_by_color[color_index].append(Transform3D(basis, origin))
+    # Three batched MultiMeshes replace hundreds of individual grass nodes.
+    for color_index in grass_colors.size():
+        var multimesh := MultiMesh.new()
+        multimesh.transform_format = MultiMesh.TRANSFORM_3D
+        multimesh.mesh = blade_mesh
+        multimesh.instance_count = transforms_by_color[color_index].size()
+        for instance_index in multimesh.instance_count:
+            multimesh.set_instance_transform(instance_index, transforms_by_color[color_index][instance_index])
+        var grass_batch := MultiMeshInstance3D.new()
+        grass_batch.name = "GrassBatch_%d" % color_index
+        grass_batch.multimesh = multimesh
+        grass_batch.material_override = _mat(grass_colors[color_index])
+        grass_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        grass_batch.visibility_range_end = 90.0
+        add_child(grass_batch)
 
 # ---------------------------------------------------------------- player + UI
 
