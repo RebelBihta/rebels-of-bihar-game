@@ -37,6 +37,12 @@ var tactical_cooldown := 0.0
 var cover_target := Vector3.ZERO
 var flank_side := 1.0
 var body_visual: Node3D
+var imported_soldier: Node3D
+var imported_animation_player: AnimationPlayer
+var imported_animation_name := ""
+var squad_role := "ASSAULT"
+var last_known_target_position := Vector3.ZERO
+var target_memory_timer := 0.0
 var status_label: Label3D
 
 
@@ -54,7 +60,10 @@ func _ready() -> void:
     body_collision.position.y = 0.9
     add_child(body_collision)
     home_position = global_position
-    flank_side = -1.0 if int(get_instance_id()) % 2 == 0 else 1.0
+    var squad := get_tree().get_nodes_in_group("enemy_bot")
+    var squad_index := maxi(0, squad.size() - 1)
+    flank_side = -1.0 if squad_index % 2 == 0 else 1.0
+    squad_role = "SUPPORT" if squad_index % 2 == 0 else "FLANKER"
     _build_visual()
     var players := get_tree().get_nodes_in_group("player")
     if not players.is_empty():
@@ -85,6 +94,19 @@ func _build_visual() -> void:
     _add_box(body_visual, Vector3(0.14, 0.68, 0.14), Vector3(-0.13, 0.38, 0), dark)
     _add_box(body_visual, Vector3(0.14, 0.68, 0.14), Vector3(0.13, 0.38, 0), dark)
     _add_box(body_visual, Vector3(0.12, 0.08, 0.42), Vector3(0.18, 1.25, -0.32), dark)
+
+    var soldier_resource := load("res://soldier_human.glb")
+    if soldier_resource is PackedScene:
+        var soldier_instance := (soldier_resource as PackedScene).instantiate()
+        if soldier_instance is Node3D:
+            imported_soldier = soldier_instance as Node3D
+            imported_soldier.name = "EnemyRealisticSoldier"
+            body_visual.add_child(imported_soldier)
+            for child in body_visual.get_children():
+                if child != imported_soldier and child is MeshInstance3D:
+                    child.visible = false
+            imported_animation_player = _find_animation_player(imported_soldier)
+            _play_enemy_animation(["idle", "Idle", "armed"])
 
     status_label = Label3D.new()
     status_label.name = "EnemyStateLabel"
@@ -127,6 +149,60 @@ func _add_sphere(parent: Node3D, radius: float, at: Vector3, material: Material)
     part.material_override = material
     part.position = at
     parent.add_child(part)
+
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+    if node is AnimationPlayer:
+        return node as AnimationPlayer
+    for child in node.get_children():
+        var found := _find_animation_player(child)
+        if found != null:
+            return found
+    return null
+
+
+func _play_enemy_animation(candidates: Array) -> void:
+    if imported_animation_player == null:
+        return
+    var animations := imported_animation_player.get_animation_list()
+    for candidate in candidates:
+        var wanted := str(candidate).to_lower()
+        for animation_name in animations:
+            if str(animation_name).to_lower().contains(wanted):
+                if imported_animation_name != str(animation_name):
+                    imported_animation_player.play(str(animation_name), 0.16)
+                    imported_animation_name = str(animation_name)
+                return
+
+
+func _steer_around_obstacles(desired: Vector3) -> Vector3:
+    desired.y = 0.0
+    if desired.length_squared() < 0.001:
+        return Vector3.ZERO
+    desired = desired.normalized()
+    var origin := global_position + Vector3.UP * 0.9
+    var query := PhysicsRayQueryParameters3D.create(origin, origin + desired * 2.2)
+    query.collision_mask = 1
+    query.exclude = [get_rid()]
+    if get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+        return desired
+    var left := Vector3(-desired.z, 0.0, desired.x)
+    var right := -left
+    var left_query := PhysicsRayQueryParameters3D.create(origin, origin + left * 2.0 + desired * 0.5)
+    left_query.collision_mask = 1
+    left_query.exclude = [get_rid()]
+    var right_query := PhysicsRayQueryParameters3D.create(origin, origin + right * 2.0 + desired * 0.5)
+    right_query.collision_mask = 1
+    right_query.exclude = [get_rid()]
+    var left_clear := get_world_3d().direct_space_state.intersect_ray(left_query).is_empty()
+    var right_clear := get_world_3d().direct_space_state.intersect_ray(right_query).is_empty()
+    if left_clear and not right_clear:
+        return (desired * 0.35 + left * 0.95).normalized()
+    if right_clear and not left_clear:
+        return (desired * 0.35 + right * 0.95).normalized()
+    if left_clear and right_clear:
+        return (desired * 0.45 + (left if flank_side < 0.0 else right)).normalized()
+    return Vector3.ZERO
 
 
 func configure_difficulty(level: String) -> void:
@@ -220,6 +296,11 @@ func _physics_process(delta: float) -> void:
     var to_target := target.global_position - global_position
     var distance := to_target.length()
     var sees_target := distance <= detection_range and _has_line_of_sight()
+    if sees_target:
+        last_known_target_position = target.global_position
+        target_memory_timer = 5.0
+    else:
+        target_memory_timer = maxf(0.0, target_memory_timer - delta)
     var move_direction := Vector3.ZERO
     var move_speed := WALK_SPEED
     var wants_cover := is_reloading or health <= 60.0
@@ -264,13 +345,20 @@ func _physics_process(delta: float) -> void:
         if not is_reloading and magazine_ammo <= 0 and reserve_ammo > 0:
             _begin_reload()
     else:
-        state = "PATROL"
         cover_target = Vector3.ZERO
-        var patrol_target := home_position + Vector3(sin(patrol_phase) * 4.0, 0.0, cos(patrol_phase * 0.7) * 3.0)
-        var patrol_delta := patrol_target - global_position
-        if patrol_delta.length() > 0.6:
-            move_direction = Vector3(patrol_delta.x, 0.0, patrol_delta.z).normalized()
+        if target_memory_timer > 0.0:
+            state = "INVESTIGATE"
+            var investigate_delta := last_known_target_position - global_position
+            if investigate_delta.length() > 1.2:
+                move_direction = Vector3(investigate_delta.x, 0.0, investigate_delta.z).normalized()
+        else:
+            state = "PATROL"
+            var patrol_target := home_position + Vector3(sin(patrol_phase) * 4.0, 0.0, cos(patrol_phase * 0.7) * 3.0)
+            var patrol_delta := patrol_target - global_position
+            if patrol_delta.length() > 0.6:
+                move_direction = Vector3(patrol_delta.x, 0.0, patrol_delta.z).normalized()
 
+    move_direction = _steer_around_obstacles(move_direction)
     var horizontal := Vector2(move_direction.x, move_direction.z) * move_speed
     velocity.x = move_toward(velocity.x, horizontal.x, 10.0 * delta)
     velocity.z = move_toward(velocity.z, horizontal.y, 10.0 * delta)
@@ -283,8 +371,21 @@ func _physics_process(delta: float) -> void:
 
     move_and_slide()
     body_visual.position.y = 0.025 * sin(Time.get_ticks_msec() * 0.004 + float(get_instance_id() % 17))
+    if imported_animation_player != null:
+        if is_reloading:
+            _play_enemy_animation(["reload", "reloading"])
+        elif not is_on_floor():
+            _play_enemy_animation(["jump", "fall", "air"])
+        elif Vector2(velocity.x, velocity.z).length() > 3.2:
+            _play_enemy_animation(["run", "sprint", "jog"])
+        elif Vector2(velocity.x, velocity.z).length() > 0.25:
+            _play_enemy_animation(["walk", "locomotion"])
+        elif state == "ENGAGE" or state == "FLANK":
+            _play_enemy_animation(["aim", "rifle", "combat", "idle"])
+        else:
+            _play_enemy_animation(["idle", "Idle"])
     if status_label != null:
-        status_label.text = "%s  %02d/%02d" % [state, magazine_ammo, reserve_ammo]
+        status_label.text = "%s · %s · %02d/%02d" % [squad_role, state, magazine_ammo, reserve_ammo]
 
 func _has_line_of_sight() -> bool:
     if not is_instance_valid(target):
