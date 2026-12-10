@@ -489,3 +489,11 @@
 - Added runtime metadata accessors for socket mode, discovered hand-bone name and imported animation names; smoke tests assert safe socket mode and metadata APIs.
 - Actual imported GLB hand orientation, bone naming and available combat clip names are determined at runtime. If the asset has no combat clips, the procedural fallback poses remain active; this does not manufacture missing skeletal animation data.
 - Visual grip offsets still require Android/Windows runtime inspection and calibration.
+
+
+## Current execution update (2026-12-10 — tactical prone movement)
+- Added a dedicated prone stance toggled with Z on keyboard and a PRONE button on the mobile HUD.
+- Prone uses a lower collision capsule, reduced movement speed, lower third-person camera height and a tighter camera field of view; jump and sprint are unavailable while prone.
+- Prone and crouch are mutually exclusive. Returning to a taller stance checks overhead clearance before changing the collider.
+- Imported animation clips are selected by runtime name discovery when prone/lying/crawling clips exist; otherwise the existing animation fallback remains.
+- This is a functional stance/controller foundation, not a final authored prone locomotion or weapon-crawl animation. Real Android/Windows input, collision and visual QA remain required.
