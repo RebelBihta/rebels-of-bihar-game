@@ -85,3 +85,10 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - Raw COGs are read remotely and are not committed; only compact processed PNGs and provenance records are added to the repository.
 - Source data: Copernicus DEM GLO-30 Public and Copernicus Sentinel-2 Level-2A. See assets/maps/bihar/bihta_dem_metadata.json and SOURCE_CREDITS.md for selected scene, acquisition date, bounds and attribution.
 - The workflow must complete successfully and generated assets must exist before claiming the satellite/DEM map is installed. If no suitable scene or data tile is available, the workflow fails rather than generating fake raster data.
+
+
+## Installed Bihta source rasters (2026-12-10)
+- The repository now contains the processed `assets/maps/bihar/bihta_dem.png` (257x257) and `bihta_satellite.png` (2048x2048 RGB), generated successfully by GitHub Actions from public Copernicus DEM GLO-30 and Sentinel-2 Level-2A COG sources.
+- AOI: Bihta-Amhara, WGS84 bounds 84.84,25.53,84.90,25.584; 6,000 m square. DEM P01–P99 elevation is 55.151–64.076 m (8.925 m relief). Sentinel scene S2A_T44RRP_20261209T045511_L2A was acquired 2026-12-09; reported cloud cover 0.012297%.
+- `bihta_dem_metadata.json` is read at runtime to set terrain world span and vertical scale. The RGB satellite texture is loaded by the terrain material. Attribution is recorded in `SOURCE_CREDITS.md`.
+- DEM is a 30 m surface model resampled to 257x257; it cannot resolve every building, culvert or road crown. Fine infrastructure still needs manual/engineered placement and visual validation.
