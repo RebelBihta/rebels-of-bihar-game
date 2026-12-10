@@ -63,6 +63,8 @@ func _run_tests() -> void:
     var far_terrain_chunk = scene.find_child("BiharTerrainChunkLOD_1_1", true, false)
     _check(near_terrain_chunk != null and float(near_terrain_chunk.visibility_range_end) == 1800.0, "near terrain LOD covers central Bihta gameplay area")
     _check(far_terrain_chunk != null and float(far_terrain_chunk.visibility_range_end) == 5000.0, "far terrain LOD remains visible across the full 6 km map")
+    var terrain_collision = scene.find_child("BiharTerrainChunkCollision_1_1", true, false)
+    _check(terrain_collision is StaticBody3D and int(terrain_collision.get_meta("collision_sample_step", 1)) == 2, "large-area terrain collision uses reduced LOD sampling for mobile efficiency")
     _check(bool(terrain_instance.get("_terrain_ready")), "Copernicus DEM height sampler is initialized")
     var satellite_material = near_terrain_chunk.get_active_material(0) if near_terrain_chunk != null else null
     _check(satellite_material is StandardMaterial3D and satellite_material.albedo_texture != null, "Sentinel-2 satellite image is bound to the terrain material")
@@ -102,6 +104,7 @@ func _run_tests() -> void:
     var station_foundation = scene.find_child("BihtaStationPlatformFoundation", true, false)
     _check(village_foundation != null and village_foundation.mesh != null, "village building footprint has a DEM-sampled foundation")
     _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "village foundation has a levelled structural cap")
+    _check(scene.find_child("VillageHouseFoundation_-80_25PerimeterSupport_1_0", true, false) != null, "village foundation has intermediate terrain-cut perimeter supports")
     _check(market_foundation != null and market_foundation.mesh != null, "market building footprint has a DEM-sampled foundation")
     _check(station_foundation != null and station_foundation.mesh != null, "station platform has a DEM-sampled foundation")
     var bridge_deck = scene.find_child("BihtaCanalBridgeDeck", true, false)
