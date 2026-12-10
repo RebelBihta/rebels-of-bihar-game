@@ -217,7 +217,7 @@ func _run_tests() -> void:
         var bot_health_before := float(enemy_bots[0].get("health"))
         enemy_bots[0].apply_damage(10.0)
         _check(is_equal_approx(float(enemy_bots[0].get("health")), bot_health_before - 10.0), "enemy bot health decreases when damaged")
-            _check(float(enemy_bots[0].get("damage_reaction_timer")) > 0.0, "enemy bot triggers a brief visual hit reaction")
+        _check(float(enemy_bots[0].get("damage_reaction_timer")) > 0.0, "enemy bot triggers a brief visual hit reaction")
     _check(market_foundation != null and market_foundation.mesh != null, "market building footprint has a DEM-sampled foundation")
     _check(station_foundation != null and station_foundation.mesh != null, "station platform has a DEM-sampled foundation")
     var bridge_deck = scene.find_child("BihtaCanalBridgeDeck", true, false)
