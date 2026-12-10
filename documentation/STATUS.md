@@ -312,3 +312,9 @@
 - Added short forward/left/right collision-ray steering to bias movement around nearby static obstacles. This is local reactive steering, not a baked NavigationServer3D navmesh or guaranteed pathfinding.
 - Smoke tests verify the GLB instance, animation/steering APIs and squad-role assignment.
 - Pending: verify imported GLB scale/orientation/rig and actual clip names in-game; aim/fire/reload animation-to-weapon grip alignment; squad coordination with more than two bots; runtime obstacle navigation and Android performance.
+
+
+## Source verification correction
+- Static source review found that the player's procedural fallback arms were parented directly under the visual root while the fallback torso/helmet/legs were hidden when the imported GLB soldier loaded. This could leave two detached-looking primitive arms visible over the imported model.
+- Reparented those arm meshes under the fallback visual group, so hiding the fallback group now hides all fallback geometry consistently.
+- Added a Phase 2 smoke assertion for imported soldier activation, fallback visibility, and both arm parent relationships.
