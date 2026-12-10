@@ -57,12 +57,22 @@ func _run_tests() -> void:
     _check(load("res://shaders/bihta_ground.gdshader") != null, "procedural terrain shader loads")
     _check(load("res://shaders/nh83_asphalt.gdshader") != null, "procedural asphalt shader loads")
     _check(weapons.main_slots.size() == 2, "exactly two main slots exist")
+    _check(weapons.WEAPONS.has("smg") and weapons.WEAPONS.has("sniper") and weapons.WEAPONS.has("dmr") and weapons.WEAPONS.has("lmg"), "expanded weapon catalogue is available")
+    _check(weapons.has_method("equip_weapon_in_selected_slot"), "weapon pickups replace only a selected main slot")
+    _check(player.appearance_system != null, "player appearance system is attached")
+    var outfit_before := player.appearance_system.get_outfit_name()
+    _check(player.appearance_system.cycle_outfit() != outfit_before, "player can switch saved outfit presets")
+    _check(scene.has_method("_build_world_expansion") and scene.has_method("_build_logistics_depot"), "expanded Bihta battleground landmarks are available")
     _check(weapons.current_weapon_id() == "carbine", "default carbine is equipped")
     weapons.select_slot(1)
     _check(weapons.current_weapon_id() == "shotgun", "second main slot switches")
     weapons.select_slot(2)
     _check(weapons.current_weapon_id() == "pistol", "pistol sidearm switches")
     _check(weapons.add_reserve_ammo("shotgun", 8), "shotgun ammo pickup adds reserve")
+    weapons.select_slot(0)
+    _check(weapons.equip_weapon_in_selected_slot("smg"), "SMG can replace the selected main slot")
+    _check(weapons.main_slots.size() == 2 and weapons.main_slots[0] == "smg", "weapon pickup preserves exactly two main slots")
+    weapons.select_slot(1)
     _check(weapons.get_loadout_text().contains("PISTOL SIDEARM"), "loadout text includes pistol")
 
     var stats = player.get("combat_stats")
@@ -101,6 +111,15 @@ func _run_tests() -> void:
     _check(float(stats.get("armor")) == armor_before, "armor is not auto-applied on pickup")
     _check(inventory.use_item("armor_plate"), "stored armor plate can be used")
     _check(float(stats.get("armor")) > armor_before, "using armor plate increases armor")
+
+    var weapon_pickup = pickup_script.new()
+    weapon_pickup.pickup_type = 3
+    weapon_pickup.weapon_pickup_id = "sniper"
+    weapon_pickup.label_text = "TEST SNIPER"
+    root.add_child(weapon_pickup)
+    await process_frame
+    weapon_pickup.call("_on_body_entered", player)
+    _check(weapons.main_slots[1] == "sniper", "sniper loot replaces the selected second main slot")
 
     var med_pickup = pickup_script.new()
     med_pickup.pickup_type = 0
