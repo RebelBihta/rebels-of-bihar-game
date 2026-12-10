@@ -37,6 +37,9 @@ func _draw() -> void:
     var color := hit_color if hit_flash_time > 0.0 else idle_color
     var thickness := 2.2 if hit_flash_time > 0.0 else 1.7
     var length := 7.0 if hit_flash_time > 0.0 else 6.0
+    if weapon_system != null and is_instance_valid(weapon_system) and weapon_system.has_method("has_scope_overlay") and weapon_system.has_scope_overlay():
+        _draw_optic_overlay(center, color)
+        return
     for direction in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
         draw_line(center + direction * gap, center + direction * (gap + length), color, thickness, true)
     draw_circle(center, 1.6, color)
@@ -46,3 +49,18 @@ func _draw() -> void:
         draw_line(center + Vector2(marker, -marker), center + Vector2(3.0, -3.0), hit_color, 2.0, true)
         draw_line(center + Vector2(-marker, marker), center + Vector2(-3.0, 3.0), hit_color, 2.0, true)
         draw_line(center + Vector2(marker, marker), center + Vector2(3.0, 3.0), hit_color, 2.0, true)
+
+
+func _draw_optic_overlay(center: Vector2, color: Color) -> void:
+    var optic := str(weapon_system.get_active_optic())
+    if optic == "scope_2x":
+        var radius := minf(size.x, size.y) * 0.34
+        draw_arc(center, radius, 0.0, TAU, 96, Color(0.06, 0.07, 0.08, 0.92), 2.2, true)
+        draw_line(center + Vector2(-radius, 0.0), center + Vector2(-8.0, 0.0), color, 1.4, true)
+        draw_line(center + Vector2(8.0, 0.0), center + Vector2(radius, 0.0), color, 1.4, true)
+        draw_line(center + Vector2(0.0, -radius), center + Vector2(0.0, -8.0), color, 1.4, true)
+        draw_line(center + Vector2(0.0, 8.0), center + Vector2(0.0, radius), color, 1.4, true)
+        draw_circle(center, 2.2, color)
+    else:
+        draw_circle(center, 7.0, Color(0.05, 0.06, 0.07, 0.85), false, 1.4, true)
+        draw_circle(center, 1.8, Color(1.0, 0.22, 0.16, 1.0))
