@@ -326,3 +326,11 @@
 - Diagnostic output reports `NO_ANIMATION_PLAYER` for the player GLB instance and both enemy GLB instances. Therefore this asset currently supplies no discoverable AnimationPlayer clips in the imported scene. Name-matched idle/walk/run/aim/reload playback code is only a compatibility hook; it is NOT verified animation playback. The imported soldier mesh should be treated as static until an actually animated rig/clip asset is supplied.
 - Import log reports a non-finite face normal during GLB LOD generation. Phase 2 headless run also emits repeated renderer dummy-storage `mesh_get_surface_count: Parameter "m" is null` errors, although the smoke script reaches `PHASE2_SMOKE_PASS` and CI completes successfully. These warnings/errors are not proven harmless on a real renderer and remain to be isolated.
 - Terrain PNG loading also emits Godot export-safety warnings where `Image.load_from_file` is used. Exported build behaviour has not been verified.
+
+
+## Bihta 6 km gameplay expansion (2026-12-10)
+- Expanded the practice world boundary from the old 200 m prototype edge to the 6 km Bihta-Amhara DEM area.
+- Added terrain-sampled outer connector roads, four village gameplay clusters with 24 low-rise collision-enabled houses, two industrial/logistics yards with warehouses and container stacks, 18 agricultural field patches, and a sparse 90-tree vegetation pass.
+- Added an education/technology corridor landmark zone with IIT Patna District, NIT Patna Bihta Campus and NSIT District signage, plus a Bihta Education & Tech Corridor overview label. These are gameplay district markers, not survey-accurate campus footprints.
+- All new building and prop placement uses the installed DEM height sampler. The new road ribbons sample terrain at their vertices; they are visual road surfaces and rely on the terrain collision beneath them.
+- Scope remains an expanded offline gameplay blockout on the real 6 km elevation/satellite base. It is not a complete statewide Bihar map, verified cadastral layout, or online battle-royale world. Android runtime performance and traversal have not been device-tested in this batch.
