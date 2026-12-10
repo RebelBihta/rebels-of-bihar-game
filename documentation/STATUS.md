@@ -185,3 +185,10 @@
 - Preserved the existing asphalt shader and flat-ground fallback. The new road is a visual surface without added collision; the existing prototype road did not provide road collision.
 - Added smoke-test coverage for road mesh creation, subdivision count and every vertex's sampled height offset.
 - Railway, canal, long structures, building foundations and slope-aware vehicle/navigation physics are not covered by this pass. Actual DEM and satellite rasters remain absent, so the live fallback map remains flat until licensed data is installed.
+
+
+## Phase 2.20 — Terrain-following railway and canal surfaces
+- Replaced the flat railway ballast slab and both rails with subdivided terrain-sampled meshes; the existing sleepers continue to use terrain-aware point placement.
+- Replaced the long flat canal water slab and its two long banks with subdivided DEM-following surfaces.
+- Added automated smoke assertions for railway mesh creation, both rails, canal water and sampled-height clearance.
+- This is visual terrain conformation; long railway/canal collision and bridge-deck slope physics still require a dedicated collision mesh and in-engine/device validation. With no processed DEM installed, the procedural fallback remains flat.
