@@ -38,8 +38,8 @@ func _run_tests() -> void:
     await process_frame
     chunked_terrain.build_terrain()
     await process_frame
-    var terrain_visual_chunks := chunked_terrain.find_children("BiharTerrainChunk_*", "MeshInstance3D", true, false)
-    var terrain_collision_chunks := chunked_terrain.find_children("BiharTerrainChunkCollision_*", "StaticBody3D", true, false)
+    var terrain_visual_chunks: Array = chunked_terrain.find_children("BiharTerrainChunk_*", "MeshInstance3D", true, false)
+    var terrain_collision_chunks: Array = chunked_terrain.find_children("BiharTerrainChunkCollision_*", "StaticBody3D", true, false)
     _check(terrain_visual_chunks.size() == 16, "heightmap terrain is split into 4 by 4 visual chunks")
     _check(terrain_collision_chunks.size() == 16, "each terrain chunk has an independent collision body")
     var total_chunk_vertices := 0
