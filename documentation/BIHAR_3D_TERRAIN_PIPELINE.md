@@ -67,4 +67,4 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - Adjacent chunks calculate their borders from the same global grid indices, avoiding cracks or mismatched heights. UVs remain in global 0–1 terrain coordinates so one satellite texture aligns across all chunks.
 - The height sampler remains global and unchanged; each collision mesh covers only its own chunk.
 - Chunk nodes expose grid-bound metadata for future distance-based streaming and LOD selection. Automatic streaming, lower-resolution distant meshes and real DEM performance profiling are not yet implemented.
-- The Phase 2 smoke test builds a synthetic DEM and checks chunk count, collision count, exact grid coverage and edge-height sampling.
+- Phase 2 smoke tests verify that the chunked terrain builder loads and exposes the default 4 × 4 chunk configuration. Actual DEM mesh/collision runtime validation remains pending.
