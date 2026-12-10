@@ -41,6 +41,10 @@ var legs: Array[Node3D] = []
 var arms: Array[Node3D] = []
 var torso_visual: MeshInstance3D
 var helmet_visual: MeshInstance3D
+var placeholder_visual: Node3D
+var imported_soldier: Node3D
+var imported_animation_player: AnimationPlayer
+var imported_animation_name: String = ""
 
 
 func _ready() -> void:
@@ -120,7 +124,11 @@ func _sphere(radius: float) -> SphereMesh:
 
 func _build_model() -> void:
     model = Node3D.new()
+    model.name = "CharacterVisualRoot"
     add_child(model)
+    placeholder_visual = Node3D.new()
+    placeholder_visual.name = "FallbackSoldier"
+    model.add_child(placeholder_visual)
     var armor := Color(0.16, 0.18, 0.22)
     var dark := Color(0.09, 0.1, 0.12)
     var neon := Color(1.0, 0.1, 0.15)
@@ -129,22 +137,22 @@ func _build_model() -> void:
     for side in [-1, 1]:
         var hip := Node3D.new()
         hip.position = Vector3(0.14 * side, 0.85, 0.0)
-        model.add_child(hip)
+        placeholder_visual.add_child(hip)
         _part(hip, _capsule(0.12, 0.85), Vector3(0, -0.42, 0), dark)
         legs.append(hip)
 
     # Torso, belt, chest neon strip
-    torso_visual = _part(model, _box(Vector3(0.52, 0.62, 0.3)), Vector3(0, 1.2, 0), armor)
-    _part(model, _box(Vector3(0.54, 0.08, 0.32)), Vector3(0, 0.9, 0), dark)
-    _part(model, _box(Vector3(0.34, 0.04, 0.02)), Vector3(0, 1.32, -0.16), neon, true)
+    torso_visual = _part(placeholder_visual, _box(Vector3(0.52, 0.62, 0.3)), Vector3(0, 1.2, 0), armor)
+    _part(placeholder_visual, _box(Vector3(0.54, 0.08, 0.32)), Vector3(0, 0.9, 0), dark)
+    _part(placeholder_visual, _box(Vector3(0.34, 0.04, 0.02)), Vector3(0, 1.32, -0.16), neon, true)
 
     # Helmet and visor (front of the character is -Z)
-    helmet_visual = _part(model, _sphere(0.19), Vector3(0, 1.62, 0), armor)
-    _part(model, _box(Vector3(0.26, 0.07, 0.06)), Vector3(0, 1.6, -0.18), neon, true)
+    helmet_visual = _part(placeholder_visual, _sphere(0.19), Vector3(0, 1.62, 0), armor)
+    _part(placeholder_visual, _box(Vector3(0.26, 0.07, 0.06)), Vector3(0, 1.6, -0.18), neon, true)
 
     # Backpack
-    _part(model, _box(Vector3(0.36, 0.5, 0.18)), Vector3(0, 1.2, 0.24), dark)
-    _part(model, _box(Vector3(0.06, 0.06, 0.02)), Vector3(0, 1.35, 0.34), neon, true)
+    _part(placeholder_visual, _box(Vector3(0.36, 0.5, 0.18)), Vector3(0, 1.2, 0.24), dark)
+    _part(placeholder_visual, _box(Vector3(0.06, 0.06, 0.02)), Vector3(0, 1.35, 0.34), neon, true)
 
     # Arms (pivot at the shoulder)
     for side in [-1, 1]:
@@ -157,19 +165,60 @@ func _build_model() -> void:
     var fabric := Color(0.24, 0.27, 0.22)
     var trim := Color(0.38, 0.40, 0.32)
     for side in [-1, 1]:
-        _part(model, _box(Vector3(0.22, 0.22, 0.12)), Vector3(0.14 * side, 0.48, -0.01), dark)
-        _part(model, _box(Vector3(0.19, 0.12, 0.13)), Vector3(0.14 * side, 0.10, -0.05), fabric)
-        _part(model, _box(Vector3(0.12, 0.18, 0.08)), Vector3(0.14 * side, 0.88, -0.17), trim)
-        _part(model, _box(Vector3(0.16, 0.20, 0.12)), Vector3(0.29 * side, 1.48, 0.0), dark)
-        _part(model, _box(Vector3(0.12, 0.12, 0.08)), Vector3(0.29 * side, 1.46, -0.075), trim)
-    _part(model, _box(Vector3(0.38, 0.34, 0.10)), Vector3(0.0, 1.18, -0.19), fabric)
+        _part(placeholder_visual, _box(Vector3(0.22, 0.22, 0.12)), Vector3(0.14 * side, 0.48, -0.01), dark)
+        _part(placeholder_visual, _box(Vector3(0.19, 0.12, 0.13)), Vector3(0.14 * side, 0.10, -0.05), fabric)
+        _part(placeholder_visual, _box(Vector3(0.12, 0.18, 0.08)), Vector3(0.14 * side, 0.88, -0.17), trim)
+        _part(placeholder_visual, _box(Vector3(0.16, 0.20, 0.12)), Vector3(0.29 * side, 1.48, 0.0), dark)
+        _part(placeholder_visual, _box(Vector3(0.12, 0.12, 0.08)), Vector3(0.29 * side, 1.46, -0.075), trim)
+    _part(placeholder_visual, _box(Vector3(0.38, 0.34, 0.10)), Vector3(0.0, 1.18, -0.19), fabric)
     for pouch_x in [-0.16, 0.0, 0.16]:
-        _part(model, _box(Vector3(0.11, 0.14, 0.09)), Vector3(pouch_x, 1.02, -0.245), dark)
-    _part(model, _box(Vector3(0.34, 0.06, 0.34)), Vector3(0.0, 1.78, 0.0), dark)
-    _part(model, _box(Vector3(0.28, 0.05, 0.10)), Vector3(0.0, 1.70, -0.12), trim)
-    _part(model, _box(Vector3(0.18, 0.07, 0.04)), Vector3(0.0, 1.62, -0.215), Color(0.04, 0.08, 0.10))
-    _part(model, _box(Vector3(0.12, 0.05, 0.03)), Vector3(0.0, 1.34, -0.22), neon, true)
+        _part(placeholder_visual, _box(Vector3(0.11, 0.14, 0.09)), Vector3(pouch_x, 1.02, -0.245), dark)
+    _part(placeholder_visual, _box(Vector3(0.34, 0.06, 0.34)), Vector3(0.0, 1.78, 0.0), dark)
+    _part(placeholder_visual, _box(Vector3(0.28, 0.05, 0.10)), Vector3(0.0, 1.70, -0.12), trim)
+    _part(placeholder_visual, _box(Vector3(0.18, 0.07, 0.04)), Vector3(0.0, 1.62, -0.215), Color(0.04, 0.08, 0.10))
+    _part(placeholder_visual, _box(Vector3(0.12, 0.05, 0.03)), Vector3(0.0, 1.34, -0.22), neon, true)
 
+
+    # Load the repository's real human soldier asset. Keep the procedural rig as
+    # a fallback for missing/import-failed assets and as a safe test reference.
+    var soldier_resource := load("res://soldier_human.glb")
+    if soldier_resource is PackedScene:
+        var soldier_instance := (soldier_resource as PackedScene).instantiate()
+        if soldier_instance is Node3D:
+            imported_soldier = soldier_instance as Node3D
+            imported_soldier.name = "RealisticHumanSoldier"
+            model.add_child(imported_soldier)
+            placeholder_visual.visible = false
+            imported_animation_player = _find_animation_player(imported_soldier)
+            _play_soldier_animation(["idle", "Idle", "Idle_Armed", "mixamo.com"])
+        else:
+            push_warning("soldier_human.glb root is not Node3D; using fallback soldier.")
+    else:
+        push_warning("soldier_human.glb unavailable; using fallback soldier.")
+
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+    if node is AnimationPlayer:
+        return node as AnimationPlayer
+    for child in node.get_children():
+        var found := _find_animation_player(child)
+        if found != null:
+            return found
+    return null
+
+
+func _play_soldier_animation(candidates: Array) -> void:
+    if imported_animation_player == null:
+        return
+    var animations := imported_animation_player.get_animation_list()
+    for candidate in candidates:
+        var wanted := str(candidate).to_lower()
+        for animation_name in animations:
+            if str(animation_name).to_lower().contains(wanted):
+                if imported_animation_name != str(animation_name):
+                    imported_animation_player.play(str(animation_name), 0.18)
+                    imported_animation_name = str(animation_name)
+                return
 
 func _build_camera() -> void:
     cam_rig = Node3D.new()
@@ -295,6 +344,15 @@ func _process(delta: float) -> void:
 
     var target_scale := CROUCH_HEIGHT / STAND_HEIGHT if crouching else 1.0
     model.scale.y = lerpf(model.scale.y, target_scale, minf(1.0, 12.0 * delta))
+    if imported_animation_player != null and imported_soldier != null:
+        if not is_on_floor():
+            _play_soldier_animation(["jump", "fall", "air"])
+        elif speed > WALK_SPEED * 1.35:
+            _play_soldier_animation(["run", "sprint", "jog"])
+        elif speed > 0.25:
+            _play_soldier_animation(["walk", "locomotion"])
+        else:
+            _play_soldier_animation(["idle", "Idle", "mixamo.com"])
     var target_cam := 1.1 if crouching else 1.55
     cam_rig.position.y = lerpf(cam_rig.position.y, target_cam, minf(1.0, 10.0 * delta))
     if camera != null:
