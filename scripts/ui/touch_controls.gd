@@ -19,7 +19,8 @@ var buttons: Array[Dictionary] = [
     {"name":"SWAP","action":"weapon_next","off":Vector2(-270,-205),"radius":32.0,"sticky":false,"touch":-1,"on":false},
     {"name":"RELOAD","action":"reload","off":Vector2(-270,-320),"radius":32.0,"sticky":false,"touch":-1,"on":false},
     {"name":"SLOT 1","action":"weapon_slot_1","off":Vector2(-385,-105),"radius":29.0,"sticky":false,"touch":-1,"on":false},
-    {"name":"SLOT 2","action":"weapon_slot_2","off":Vector2(-385,-175),"radius":29.0,"sticky":false,"touch":-1,"on":false}
+    {"name":"SLOT 2","action":"weapon_slot_2","off":Vector2(-385,-175),"radius":29.0,"sticky":false,"touch":-1,"on":false},
+    {"name":"PISTOL","action":"weapon_pistol","off":Vector2(-385,-245),"radius":29.0,"sticky":false,"touch":-1,"on":false}
 ]
 
 var stick_touch := -1
@@ -64,7 +65,7 @@ func reset_layout() -> void:
         buttons[i]["off"] = [
             Vector2(-88,-142),Vector2(-270,-92),Vector2(-90,-265),
             Vector2(-220,-205),Vector2(-330,-265),Vector2(-270,-205),
-            Vector2(-270,-320),Vector2(-385,-105),Vector2(-385,-175)
+            Vector2(-270,-320),Vector2(-385,-105),Vector2(-385,-175),Vector2(-385,-245)
         ][i]
     stick_default = Vector2(150,-145)
     for b in buttons:
