@@ -9,31 +9,31 @@ signal shot_fired
 const WEAPONS: Dictionary = {
     "carbine": {
         "label": "R-12 CARBINE",
-        "damage": 24.0,
+        "damage": 23.0,
         "interval": 0.115,
         "mag_size": 30,
         "reload_time": 1.75,
         "pellets": 1,
         "spread": 0.006,
         "automatic": true,
-        "recoil": 0.32,
+        "recoil": 0.35,
         "reserve_start": 120
     },
     "shotgun": {
         "label": "BREACH-8 SHOTGUN",
-        "damage": 10.0,
+        "damage": 9.0,
         "interval": 0.72,
         "mag_size": 8,
         "reload_time": 2.1,
         "pellets": 8,
         "spread": 0.042,
         "automatic": false,
-        "recoil": 1.0,
+        "recoil": 0.95,
         "reserve_start": 40
     },
     "pistol": {
         "label": "P-9 SIDEARM",
-        "damage": 22.0,
+        "damage": 20.0,
         "interval": 0.24,
         "mag_size": 15,
         "reload_time": 1.25,
@@ -73,6 +73,7 @@ const ATTACHMENTS: Dictionary = {
     "angled_grip": {"slot": "underbarrel", "label": "ANGLED GRIP", "aim_fov": 58.0, "spread_mult": 0.84, "recoil_mult": 0.94}
 }
 var installed_attachments: Dictionary = {"carbine": {}, "shotgun": {}, "pistol": {}}
+var attachment_inventory: Dictionary = {}
 var weapon_switch_time: float = 0.0
 var previous_weapon_slot: int = 0
 
@@ -194,6 +195,38 @@ func _get_attachment_multiplier(stat: String) -> float:
         var attachment: Dictionary = ATTACHMENTS.get(str(attachment_id), {})
         multiplier *= float(attachment.get(stat, 1.0))
     return multiplier
+
+func pickup_attachment(attachment_id: String, amount: int = 1) -> bool:
+    if not ATTACHMENTS.has(attachment_id) or amount <= 0:
+        return false
+    attachment_inventory[attachment_id] = mini(99, int(attachment_inventory.get(attachment_id, 0)) + amount)
+    _emit_state()
+    return true
+
+
+func equip_attachment_from_inventory(attachment_id: String) -> bool:
+    if int(attachment_inventory.get(attachment_id, 0)) <= 0:
+        return false
+    if not install_attachment(attachment_id):
+        return false
+    var remaining := int(attachment_inventory[attachment_id]) - 1
+    if remaining <= 0:
+        attachment_inventory.erase(attachment_id)
+    else:
+        attachment_inventory[attachment_id] = remaining
+    _emit_state()
+    return true
+
+
+func get_attachment_inventory_text() -> String:
+    if attachment_inventory.is_empty():
+        return "ATTACHMENT BAG: EMPTY"
+    var lines: Array[String] = []
+    for attachment_id in attachment_inventory.keys():
+        var data: Dictionary = ATTACHMENTS.get(str(attachment_id), {})
+        lines.append("%s × %d" % [str(data.get("label", attachment_id)).to_upper(), int(attachment_inventory[attachment_id])])
+    return "ATTACHMENT BAG\n" + "\n".join(lines)
+
 
 func install_attachment(attachment_id: String) -> bool:
     if not ATTACHMENTS.has(attachment_id):
@@ -625,4 +658,4 @@ func get_loadout_text() -> String:
         var spec: Dictionary = WEAPONS[id]
         var slot_name := "PISTOL SIDEARM" if slot == 2 else "MAIN SLOT %d" % (slot + 1)
         lines.append("%s  ·  %s\nMAG %02d  /  RESERVE %03d" % [slot_name, str(spec["label"]), int(ammo_in_mag.get(id, 0)), int(reserve_ammo.get(id, 0))])
-    return "\n\n".join(lines)
+    return "\n\n".join(lines) + "\n\n" + get_attachment_inventory_text()
