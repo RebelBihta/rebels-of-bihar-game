@@ -120,3 +120,12 @@
 - Added headless smoke assertions for the spread calculation and HUD reticle attachment.
 - Godot 4.3 GitHub Actions run 93 passed editor parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests, including responsive reticle assertions.
 - Android touch readability and device performance checks remain pending.
+
+
+## Phase 2.11 — Android BGMI-style HUD and gyro controls
+- Expanded the touch HUD with dedicated Aim, Fire, Jump, Crouch, Sprint, Reload, weapon-swap and two main-slot buttons; all actions feed the existing InputMap/weapon system.
+- Aim now tightens weapon spread and smoothly zooms the third-person camera; weapon damage and ammunition rules are unchanged.
+- Added an on-device HUD editor: tap the top-left HUD strip to toggle edit mode, drag buttons/joystick to reposition, use the adjacent top-strip zones for size down/up and reset. Layout offsets and button sizes persist in `user://mobile_hud.cfg`.
+- Added optional Android gyroscope camera input and a Gyroscope Aim toggle in Settings. Gyro defaults OFF and has a saved sensitivity setting.
+- Added the `aim` input action while preserving PC keyboard/mouse controls and existing pause/settings flow.
+- This is source implementation only. Godot parser/scene tests and physical Android touch, sensor, landscape-layout and FPS validation must pass before calling it device-tested; no APK has been built in this change.
