@@ -8,6 +8,7 @@ const TouchControlsScript := preload("res://scripts/ui/touch_controls.gd")
 const UIStyle := preload("res://scripts/ui/ui_style.gd")
 const SettingsMenu := preload("res://scripts/ui/settings_menu.gd")
 const TrainingTargetScript := preload("res://scripts/combat/training_target.gd")
+const EnemyBotScript := preload("res://scripts/combat/enemy_bot.gd")
 const LootPickupScript := preload("res://scripts/inventory/loot_pickup.gd")
 const SafeZoneScript := preload("res://scripts/battle_royale/safe_zone.gd")
 const VehicleControllerScript := preload("res://scripts/vehicles/vehicle_controller.gd")
@@ -54,6 +55,7 @@ func _ready() -> void:
     _build_training_targets()
     _build_loot_pickups()
     _spawn_player()
+    _build_enemy_bots()
     _build_vehicle()
     _build_safe_zone()
     _build_hud()
@@ -1008,6 +1010,23 @@ func _spawn_player() -> void:
 
 
 
+
+
+
+
+## Adds a small offline hostile patrol for local combat iteration.
+## Positions are sampled from the Bihta DEM; this is not ranked matchmaking.
+func _build_enemy_bots() -> void:
+    var patrol_points: Array[Vector2] = [
+        Vector2(-18.0, -18.0),
+        Vector2(18.0, -18.0)
+    ]
+    for index in patrol_points.size():
+        var point := patrol_points[index]
+        var bot = EnemyBotScript.new()
+        bot.name = "BihtaEnemyBot_%02d" % index
+        bot.position = Vector3(point.x, _terrain_height_at(point.x, point.y) + 0.95, point.y)
+        add_child(bot)
 
 func _start_drop_test() -> void:
     if vehicle != null and vehicle.driver == player:
