@@ -37,6 +37,24 @@ func add_item(item_id: String, potency: float) -> bool:
     return true
 
 
+## Removes one stored item and returns its potency, or -1 when unavailable.
+func take_item(item_id: String) -> float:
+    for index in range(stacks.size()):
+        var stack: Dictionary = stacks[index]
+        if str(stack.get("id", "")) != item_id:
+            continue
+        var potency := float(stack.get("potency", 0.0))
+        var remaining := int(stack.get("count", 0)) - 1
+        if remaining <= 0:
+            stacks.remove_at(index)
+        else:
+            stack["count"] = remaining
+            stacks[index] = stack
+        inventory_changed.emit()
+        return potency
+    return -1.0
+
+
 func get_item_count(item_id: String) -> int:
     var total := 0
     for stack in stacks:
