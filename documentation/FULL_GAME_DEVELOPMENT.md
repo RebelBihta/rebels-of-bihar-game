@@ -16,7 +16,7 @@ This document tracks implementation, not aspirations. Only items marked implemen
 
 ## Current implementation in this development pass
 - Expanded the offline battleground with floodplain field plots, rural courtyard compounds, freight/logistics depot, roadside checkpoint, tactical cover lanes and landmark signage.
-- Added six additional weapon profiles: compact SMG, assault rifle, DMR, precision sniper and support LMG, while preserving the two-main-slot plus pistol rule.
+- Added five additional weapon profiles: compact SMG, assault rifle, DMR, precision sniper and support LMG, while preserving the two-main-slot plus pistol rule.
 - Added weapon pickups that replace only the currently selected main slot; sidearm cannot be displaced.
 - Added five locally saved outfit colorway presets: Field Ops, Desert Raider, Urban Shadow, Rebel Redline and Jungle Ghost. Cosmetic changes do not alter combat stats.
 - Preserved the rigged infantry GLB and Android HUD foundation.
