@@ -43,6 +43,10 @@ var squad_command := "FOLLOW"
 var self_revive_progress := 0.0
 var self_revive_origin := Vector3.ZERO
 var self_revive_active := false
+var teammate_rescue_target: Node
+var teammate_rescue_progress := 0.0
+const TEAMMATE_RESCUE_DURATION := 4.0
+const TEAMMATE_RESCUE_RADIUS := 2.8
 const SELF_REVIVE_DURATION := 3.5
 const SELF_REVIVE_MOVE_LIMIT := 1.8
 const REVIVE_DURATION := 4.0
@@ -125,6 +129,7 @@ func start_match(target_player: Node3D, bots: Array, selected_queue: String = "S
 func _process(delta: float) -> void:
     _update_revive(delta)
     _update_self_revive(delta)
+    _update_teammate_rescue(delta)
     if phase == PHASE_COUNTDOWN:
         countdown_remaining = maxf(0.0, countdown_remaining - delta)
         if countdown_remaining <= 0.0:
@@ -230,6 +235,8 @@ func _clear_squadmates() -> void:
     squadmates.clear()
     revive_target = null
     revive_progress = 0.0
+    teammate_rescue_target = null
+    teammate_rescue_progress = 0.0
     cancel_player_self_revive()
 
 
@@ -351,6 +358,58 @@ func _update_revive(delta: float) -> void:
         cancel_revive()
         if revived:
             phase_changed.emit(phase, "TEAMMATE REVIVED  ·  45 HP RESTORED")
+
+
+func _update_teammate_rescue(delta: float) -> void:
+    if phase != PHASE_ACTIVE or not is_instance_valid(player) or squadmates.is_empty():
+        teammate_rescue_target = null
+        teammate_rescue_progress = 0.0
+        return
+    var stats = player.get("combat_stats")
+    if stats == null or not bool(stats.get("is_downed")):
+        teammate_rescue_target = null
+        teammate_rescue_progress = 0.0
+        return
+    if not is_instance_valid(teammate_rescue_target):
+        var nearest_distance := TEAMMATE_RESCUE_RADIUS
+        for teammate in squadmates:
+            if not is_instance_valid(teammate) or str(teammate.get("state")) != "FOLLOW":
+                continue
+            if _hostile_near_position(teammate.global_position, 12.0):
+                continue
+            var distance: float = teammate.global_position.distance_to(player.global_position)
+            if distance <= nearest_distance:
+                nearest_distance = distance
+                teammate_rescue_target = teammate
+        if is_instance_valid(teammate_rescue_target):
+            teammate_rescue_progress = 0.0
+            phase_changed.emit(phase, "TEAMMATE RESCUE  ·  HOLD POSITION")
+    if not is_instance_valid(teammate_rescue_target):
+        return
+    if str(teammate_rescue_target.get("state")) != "FOLLOW" or teammate_rescue_target.global_position.distance_to(player.global_position) > TEAMMATE_RESCUE_RADIUS:
+        teammate_rescue_target = null
+        teammate_rescue_progress = 0.0
+        return
+    if _hostile_near_position(teammate_rescue_target.global_position, 12.0):
+        teammate_rescue_target = null
+        teammate_rescue_progress = 0.0
+        phase_changed.emit(phase, "RESCUE PAUSED  ·  AREA UNDER FIRE")
+        return
+    teammate_rescue_progress += delta
+    if teammate_rescue_progress >= TEAMMATE_RESCUE_DURATION:
+        var revived := bool(stats.call("revive_from_teammate", 45.0))
+        teammate_rescue_target = null
+        teammate_rescue_progress = 0.0
+        if revived:
+            assists += 1
+            phase_changed.emit(phase, "TEAMMATE RESCUED  ·  45 HP RESTORED")
+
+
+func _hostile_near_position(origin: Vector3, radius: float) -> bool:
+    for enemy in get_tree().get_nodes_in_group("enemy_bot"):
+        if is_instance_valid(enemy) and enemy is Node3D and origin.distance_to(enemy.global_position) <= radius:
+            return true
+    return false
 
 
 func get_squadmate_count() -> int:
