@@ -272,9 +272,10 @@ func _build_road() -> void:
 
 
 func _build_railway_and_station() -> void:
-    _box(Vector3(0, 0.03, -26), Vector3(200, 0.06, 5), Color(0.35, 0.33, 0.3), Vector3.ZERO, false)
-    _box(Vector3(0, 0.12, -25.2), Vector3(200, 0.12, 0.1), Color(0.5, 0.5, 0.55), Vector3.ZERO, false)
-    _box(Vector3(0, 0.12, -26.8), Vector3(200, 0.12, 0.1), Color(0.5, 0.5, 0.55), Vector3.ZERO, false)
+    # Ballast and both rails follow the same DEM profile as the road.
+    _terrain_strip_x("BihtaRailwayBallast", 0.0, -26.0, 200.0, 5.0, _mat(Color(0.35, 0.33, 0.3)), 0.035, 128)
+    _terrain_strip_x("BihtaRailLeft", 0.0, -25.2, 200.0, 0.10, _mat(Color(0.5, 0.5, 0.55)), 0.14, 128)
+    _terrain_strip_x("BihtaRailRight", 0.0, -26.8, 200.0, 0.10, _mat(Color(0.5, 0.5, 0.55)), 0.14, 128)
     for x in range(-98, 100, 3):
         _box(Vector3(x, 0.08, -26), Vector3(0.35, 0.08, 3.2), Color(0.3, 0.2, 0.12), Vector3.ZERO, false)
 
@@ -323,10 +324,10 @@ func _build_bihta_market() -> void:
 
 
 func _build_canal_bridge() -> void:
-    # Shallow blue canal across the north edge of the training map.
-    _box(Vector3(0, 0.012, -80), Vector3(200, 0.025, 7), Color(0.08, 0.28, 0.42), Vector3.ZERO, false)
-    _box(Vector3(0, 0.22, -84.1), Vector3(200, 0.45, 0.8), Color(0.42, 0.43, 0.42), Vector3.ZERO, true)
-    _box(Vector3(0, 0.22, -75.9), Vector3(200, 0.45, 0.8), Color(0.42, 0.43, 0.42), Vector3.ZERO, true)
+    # Canal water and concrete banks follow the DEM instead of remaining flat slabs.
+    _terrain_strip_x("BihtaCanalWater", 0.0, -80.0, 200.0, 7.0, _mat(Color(0.08, 0.28, 0.42)), 0.045, 128)
+    _terrain_strip_x("BihtaCanalNorthBank", 0.0, -84.1, 200.0, 0.8, _mat(Color(0.42, 0.43, 0.42)), 0.23, 128)
+    _terrain_strip_x("BihtaCanalSouthBank", 0.0, -75.9, 200.0, 0.8, _mat(Color(0.42, 0.43, 0.42)), 0.23, 128)
     # Raised concrete crossing with guard rails and visible approach markings.
     _box(Vector3(24, 0.18, -80), Vector3(12, 0.36, 18), Color(0.34, 0.36, 0.39), Vector3.ZERO, true, true)
     _box(Vector3(17.9, 0.95, -80), Vector3(0.35, 1.25, 18), Color(0.58, 0.6, 0.62), Vector3.ZERO, true)
