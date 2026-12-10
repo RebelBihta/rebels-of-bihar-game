@@ -115,3 +115,10 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - One village house is now built as a collision-enabled shell with a walk-through front opening and two side window openings. A floor, roof, basic interior obstacles and a carbine-ammo pickup are included.
 - The shell remains aligned to the DEM-derived foundation height and is tagged `enterable_building` for future building/loot systems.
 - Other houses remain solid block placeholders. This prototype does not yet provide animated doors, multi-storey stairs, or a generalized modular interior kit.
+
+
+## Expanded enterable village interiors
+- Three village houses now use walk-in collision shells, with a front entrance, side window openings, a two-room interior split by a doorway, furniture obstacles and individual ammo pickups.
+- The first house adds an exterior eight-step roof route, a landing and a rooftop pistol-ammo pickup.
+- Each house remains aligned to its DEM-derived foundation datum and is tagged enterable_building.
+- Loot positions are currently authored in the scene; a randomized loot director, animated doors and multi-storey stairwells remain future work.
