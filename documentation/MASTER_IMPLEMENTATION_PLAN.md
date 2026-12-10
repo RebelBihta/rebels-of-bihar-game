@@ -194,3 +194,10 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - [x] Expose supply sharing and self-revive in the HUD and cover the flows with headless smoke tests.
 - [ ] Add revive animations, teammate inventory UI, downed crawling/bleed-out presentation, and revive audio/visual feedback.
 - [ ] Rebuild all recovery and inventory actions as server-authoritative transactions before online ranked play.
+
+
+## Current execution update (2026-12-10 — downed crawl, teammate rescue and cover)
+- Downed players can crawl slowly under player input; normal jump/sprint movement is bypassed and the character visual pitches into a low posture.
+- Local squad AI attempts a four-second rescue of a downed player when a companion is close and no enemy bot is within the immediate threat radius. Successful rescue restores 45 HP and adds local support credit.
+- Squad companions use nearby authored combat-cover props as simple movement destinations while enemies are present; AGGRESSIVE command retains its advance behavior.
+- Automated smoke coverage checks the new crawl/rescue entry points and player recovery state. This is still offline AI; no navigation mesh, tactical line-of-sight cover solver, prone animation, networking, or online ranked behavior is included.
