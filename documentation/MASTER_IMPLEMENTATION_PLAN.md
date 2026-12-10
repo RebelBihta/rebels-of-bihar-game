@@ -113,5 +113,13 @@ This is the implementation contract. It is a plan, not a claim that these system
 5. Design ranked-only data and scoring, but do not award online ranks before a server-authoritative backend exists.
 6. Evaluate genuinely free backend options and quotas before enabling any online matchmaking.
 
+## Current execution update (2026-12-10)
+### Realistic character asset integration
+- Main player visual now attempts to instantiate the repository's `soldier_human.glb` asset.
+- Procedural soldier remains available as a fallback if the imported GLB cannot be loaded.
+- AnimationPlayer discovery and best-effort clip selection are wired for idle, walk, run and jump/fall states when matching clips exist in the asset.
+- Gameplay capsule, movement controller, camera and combat logic remain separate from the render asset.
+- Automated validation is pending; asset orientation, scale, skeleton clips, weapon grip and Android frame-time still require visual/device QA.
+
 ## Current verified baseline
 The repository now contains the unpacked Godot 4.3 source and a passing headless Phase 2 mechanics test run. The latest successful automated run checked editor parsing, main-menu startup, combat-scene startup and the mechanics smoke script. These checks do not replace real-device testing or prove visual quality/performance. Keep the original backup branches and never describe offline prototypes as online battle royale features.
