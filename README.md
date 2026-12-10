@@ -33,7 +33,7 @@ Settings can force touch controls on PC for layout testing.
 
 ## Implemented in the current offline prototype
 - Main menu, settings, pause menu and third-person movement/camera.
-- Bihta-inspired training map with NH-83 road, railway station, village, Bihta Market, canal bridge, industrial yard and test obstacles; current geometry is still procedural blockout, enhanced with multi-cluster trees, roadside markers, storefront/window detail, container trim, rocks and grass tufts.
+- Bihta-Amhara training map with installed Copernicus GLO-30 DEM and a 2048x2048 Sentinel-2 satellite albedo texture (6 km WGS84 AOI); NH-83 road, railway station, village, Bihta Market, canal bridge, industrial yard and test obstacles remain procedural gameplay blockout geometry.
 - Exactly two main weapon slots (R-12 Carbine and Breach-8 Shotgun) plus one separate P-9 pistol sidearm.
 - Magazine and reserve ammo, reload timing, hitscan firing, shotgun spread, recoil and weapon switching.
 - Responsive four-prong combat reticle that widens with movement/recoil and briefly flashes on confirmed target hits.
@@ -46,7 +46,7 @@ Settings can force touch controls on PC for layout testing.
 ## Not implemented yet
 - Expanded loot tables, item dropping, attachments and a full drag-and-drop inventory.
 - AI bots, plane-based drop sequence, parachute animations/physics polish, multiple vehicle types and vehicle damage.
-- Production-quality sculpted Bihar terrain, final Blender soldier/weapon/vehicle assets, advanced animations, high-resolution texture sets and final audio.
+- Production-quality hand-sculpted/photogrammetric Bihar terrain, final Blender soldier/weapon/vehicle assets, advanced animations, bespoke PBR texture sets and final audio.
 - Ranked matchmaking, seasons, leaderboards or online multiplayer/backend.
 
 **Ranked-only is the locked future mode.** There is no online ranked mode yet; no fake players, bots, matchmaking or online ranks are presented.
@@ -108,3 +108,14 @@ GitHub Actions runs Godot 4.3 headless editor parsing, main-menu startup, combat
 ## Combat HUD update
 - Replaced the static crosshair with a responsive four-prong reticle: it opens with movement, airborne movement, weapon spread and recoil, and tightens slightly while crouched.
 - Confirmed practice-target hits briefly trigger a brighter hit marker. The feature is visual feedback only; weapon balance and damage remain unchanged.
+
+
+## Real Bihta terrain data (Phase 2.27)
+- Source DEM: Copernicus DEM GLO-30 Public, processed to `assets/maps/bihar/bihta_dem.png` (257x257).
+- Satellite base texture: Copernicus Sentinel-2 Level-2A Collection 1, processed to `assets/maps/bihar/bihta_satellite.png` (2048x2048 RGB). Scene acquisition: 2026-12-09, reported cloud cover 0.012297%.
+- Coverage: Bihta-Amhara, Patna district; WGS84 bounds 84.84,25.53,84.90,25.584 (6 km square). Terrain relief normalization: 8.925 m from P01–P99 elevations 55.151–64.076 m.
+- Runtime loads map extent/elevation from `assets/maps/bihar/bihta_dem_metadata.json`; source credits and terms are in `assets/maps/bihar/SOURCE_CREDITS.md`.
+- GitHub Actions workflow "Prepare Bihta DEM and Sentinel-2 rasters" can regenerate the processed inputs from public source COGs.
+- Terrain is divided into 16 chunks with a near high-resolution mesh and reduced far LOD; full-detail collision is retained. Near LOD range is 1,800 m and far LOD range is 1,800–5,000 m from each chunk origin.
+- Grass is batched into three MultiMesh groups; road shoulders/edge paint, roadside props, rocks and grass sample DEM height. Buildings use level foundation caps and support piers.
+- Limitations: GLO-30 has approximately 30 m source spacing and is not building-level survey data. The named Bihar map overview remains schematic; the playable local area is still a prototype. Android device visual/performance testing remains outstanding.
