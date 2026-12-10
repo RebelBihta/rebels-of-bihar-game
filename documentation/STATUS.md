@@ -178,3 +178,10 @@
 - Flat-ground fallback behavior is unchanged when no DEM is present.
 - Extended the Phase 2 smoke test to verify vehicle, target and loot placement against the shared terrain sampler. The roads and long structures are still single flat meshes anchored at their centre sample; they do not yet bend to local slopes. Terrain-following roads, mesh deformation, navigation and vehicle physics on uneven ground remain future work.
 - Real DEM and aligned satellite raster assets are still not present in the repository. This code prepares placement but does not activate satellite imagery or make the prototype geographically accurate.
+
+
+## Phase 2.19 — Terrain-following NH-83 road mesh
+- Replaced the single flat NH-83 asphalt slab with a subdivided east-west mesh. Every road vertex samples the DEM height, so the road surface follows changing elevation across the route; lane markings use the same terrain-following strip builder.
+- Preserved the existing asphalt shader and flat-ground fallback. The new road is a visual surface without added collision; the existing prototype road did not provide road collision.
+- Added smoke-test coverage for road mesh creation, subdivision count and every vertex's sampled height offset.
+- Railway, canal, long structures, building foundations and slope-aware vehicle/navigation physics are not covered by this pass. Actual DEM and satellite rasters remain absent, so the live fallback map remains flat until licensed data is installed.
