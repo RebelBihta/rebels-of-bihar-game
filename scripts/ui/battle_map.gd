@@ -62,7 +62,7 @@ func _toggle_expanded() -> void:
 func _handle_map_tap(point: Vector2) -> void:
     if expanded and point.x > size.x - 90.0 and point.y < 90.0:
         _toggle_expanded()
-    elif expanded and point.x > size.x - 245.0 and point.x < size.x - 100.0 and point.y < 90.0:
+    elif expanded and point.x > size.x - 245.0 and point.x < size.x - 90.0 and point.y < 90.0:
         satellite_mode = not satellite_mode
         queue_redraw()
     elif not expanded:
@@ -101,6 +101,7 @@ func _draw() -> void:
 
 
 func _draw_bihta_minimap() -> void:
+    world_extent = 100.0
     map_rect = Rect2(Vector2(5, 5), size - Vector2(10, 10))
     draw_rect(map_rect, BG, true)
     for i in range(1, 8):
