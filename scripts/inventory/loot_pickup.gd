@@ -3,13 +3,17 @@ extends Area3D
 
 signal pickup_collected(label_text: String)
 
-enum PickupType { HEALTH, ARMOR, AMMO, ATTACHMENT }
+enum PickupType { HEALTH, ARMOR, AMMO, ATTACHMENT, WEAPON }
 
 @export var pickup_type: int = PickupType.AMMO
 @export var amount: int = 25
 @export var label_text: String = "AMMO"
 @export var ammo_weapon_id: String = "carbine"
 @export var attachment_id: String = "red_dot"
+@export var weapon_id: String = "smg"
+@export_range(-1, 1) var weapon_slot_index: int = -1
+@export var weapon_magazine: int = -1
+@export var weapon_reserve: int = -1
 @export_range(0, 3) var rarity: int = 0
 
 var visual: MeshInstance3D
@@ -32,7 +36,7 @@ func _ready() -> void:
     mesh.height = 0.5
     mesh.radial_segments = 12
     visual.mesh = mesh
-    visual.material_override = _material(_rarity_color() if pickup_type == PickupType.ATTACHMENT else _pickup_color())
+    visual.material_override = _material(_rarity_color() if pickup_type in [PickupType.ATTACHMENT, PickupType.WEAPON] else _pickup_color())
     visual.position.y = 0.45
     add_child(visual)
 
@@ -46,7 +50,7 @@ func _ready() -> void:
     add_child(core)
 
     var title := Label3D.new()
-    title.text = ("%s  ·  %s" % [get_rarity_label(), label_text]) if pickup_type == PickupType.ATTACHMENT else label_text
+    title.text = ("%s  ·  %s" % [get_rarity_label(), label_text]) if pickup_type in [PickupType.ATTACHMENT, PickupType.WEAPON] else label_text
     title.position.y = 1.05
     title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     title.font_size = 36
@@ -70,6 +74,8 @@ func _pickup_color() -> Color:
             return Color(0.2, 0.62, 1.0)
         PickupType.ATTACHMENT:
             return Color(0.72, 0.32, 1.0)
+        PickupType.WEAPON:
+            return _rarity_color()
         _:
             return Color(1.0, 0.72, 0.16)
 
@@ -122,6 +128,17 @@ func _on_body_entered(body: Node3D) -> void:
             var weapons = body.get("weapon_system")
             if weapons != null:
                 collected = bool(weapons.call("pickup_attachment", attachment_id, amount))
+        PickupType.WEAPON:
+            var weapons = body.get("weapon_system")
+            if weapons != null and weapon_slot_index >= 0:
+                var swap_result: Dictionary = weapons.call("pickup_ground_weapon", weapon_id, weapon_slot_index, rarity, weapon_magazine, weapon_reserve)
+                collected = bool(swap_result.get("accepted", false))
+                if collected:
+                    var world := get_tree().current_scene
+                    if world != null and world.has_method("spawn_ground_weapon"):
+                        world.call_deferred("spawn_ground_weapon", swap_result, global_position + Vector3(0.9, 0.0, 0.0))
+                    else:
+                        push_warning("Weapon replaced but dropped weapon could not be spawned: " + str(swap_result.get("weapon_id", "")))
     if collected:
         pickup_collected.emit(label_text)
         queue_free()
