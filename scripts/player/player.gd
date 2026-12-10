@@ -17,6 +17,7 @@ const SOLDIER_SCENE_PATH := "res://assets/characters/infantry_soldier.glb"
 const WeaponSystemScript := preload("res://scripts/combat/weapon_system.gd")
 const CombatStatsScript := preload("res://scripts/combat/combat_stats.gd")
 const PlayerInventoryScript := preload("res://scripts/inventory/player_inventory.gd")
+const PlayerAppearanceScript := preload("res://scripts/cosmetics/player_appearance.gd")
 
 var spawn_point := Vector3(0.0, 1.0, 10.0)
 var gravity: float = 9.8
@@ -35,6 +36,7 @@ var camera: Camera3D
 var weapon_system
 var combat_stats
 var inventory
+var appearance_system
 var drop_active: bool = false
 var parachute_deployed: bool = false
 var parachute_visual: Node3D
@@ -55,6 +57,10 @@ func _ready() -> void:
     collision_mask = 1
     _build_collider()
     _build_model()
+    appearance_system = PlayerAppearanceScript.new()
+    appearance_system.name = "PlayerAppearance"
+    add_child(appearance_system)
+    appearance_system.setup(model)
     _build_camera()
     weapon_system = WeaponSystemScript.new()
     weapon_system.name = "WeaponSystem"
