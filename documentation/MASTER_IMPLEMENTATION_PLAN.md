@@ -98,7 +98,7 @@ This is the implementation contract. It is a plan, not a claim that these system
 
 ### Still not implemented
 - Full backpack/inventory and final loot tables.
-- AI bots, plane-based drop phase, final winner/match-end flow.
+- Expanded multi-bot match population, online plane route/drop polish, authoritative match-end flow and server-backed winner validation (initial two-bot offline flow is now implemented).
 - Multiple vehicle types, vehicle damage and final vehicle physics.
 - Final production Bihar battleground, interiors, cover balancing and final character/weapon art.
 - Production-quality recorded sound effects/music and device listening QA (initial procedural audio buses, cues and self-test now implemented).
@@ -109,9 +109,17 @@ This is the implementation contract. It is a plan, not a claim that these system
 1. Test Phase 2 controls on a real Android phone in landscape; tune touch positions, vehicle steering, parachute landing and pickup overlap.
 2. Complete the audio audit and add original/licensed placeholder sound assets with verified bus routing.
 3. Expand the Bihta map with cover, interiors, fair traversal and quality/performance budgets.
-4. Implement clearly labelled offline AI bots and match-end flow only after the offline core is stable.
+4. Expand offline AI bot population and tune aircraft/drop/winner flow; keep every result clearly labelled offline until server-authoritative multiplayer exists.
 5. Design ranked-only data and scoring, but do not award online ranks before a server-authoritative backend exists.
 6. Evaluate genuinely free backend options and quotas before enabling any online matchmaking.
+
+## Current execution update (2026-12-10 — offline match lifecycle)
+- Added a local match controller with WAITING, COUNTDOWN, AIRDROP, ACTIVE, WON and LOST phases.
+- Added a procedural transport plane crossing the Bihta test area, a 5-second pre-drop countdown, player freefall and existing parachute deployment.
+- Player landing now emits a signal; match combat becomes active only after touchdown.
+- The controller tracks the two existing offline enemy bots and declares a local champion only after all are eliminated; player elimination produces a loss state.
+- Added START MATCH, live phase/status text and CHAMPION/ELIMINATED result UI with retry.
+- This is not an online lobby, full 100-player match, server-authoritative game or ranked award. More bots, balanced spawn/flight design, real-device QA and multiplayer backend remain separate work.
 
 ## Current execution update (2026-12-10 — procedural audio foundation)
 - Added a Godot audio bus layout with Master, Music, SFX, UI and Ambient buses.
