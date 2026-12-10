@@ -185,3 +185,12 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - [x] Add smoke coverage for order validation and propagation.
 - [ ] Tune navigation, cover selection, line-of-sight, revive prioritization and weapon behavior against real play sessions.
 - [ ] Design secure server-authoritative teammate commands before any online ranked implementation.
+
+
+## Squad supplies and emergency recovery milestone
+- [x] Transfer a med kit from player backpack to a nearby local AI teammate without duplicating inventory.
+- [x] Let AI teammates store limited support med kits and use them when critically injured.
+- [x] Add a timed player DOWNED state and med-kit self-revive channel with movement cancellation.
+- [x] Expose supply sharing and self-revive in the HUD and cover the flows with headless smoke tests.
+- [ ] Add revive animations, teammate inventory UI, downed crawling/bleed-out presentation, and revive audio/visual feedback.
+- [ ] Rebuild all recovery and inventory actions as server-authoritative transactions before online ranked play.
