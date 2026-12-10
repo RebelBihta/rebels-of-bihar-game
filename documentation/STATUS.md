@@ -1,9 +1,8 @@
 [object Object]
 
-## Phase 3.0 — Real-human character visual overhaul (active)
-- User feedback: current in-game character reads as cartoon/toy-like; the target is a realistic human military soldier, not primitive placeholder geometry.
-- Created isolated branch `feature/realistic-human-visuals`; the main branch and existing Android HUD branch are not modified.
-- Interim pass: replaced the square torso/arm forms with rounded anatomical proportions, separate head/neck/helmet, upper/lower arm forms, leg forms, boots, carrier and pouches; palette is now subdued military cloth/armor rather than bright toy-like accents.
-- This interim procedural silhouette is **not photorealistic**. Production completion requires a rigged human model, PBR skin/cloth/armor textures, realistic animation set, weapon hand socket and Android LOD/performance validation.
-- Asset rule: ₹0 budget, original or verified free/open-license assets only; retain license/attribution and never use ripped proprietary game assets.
-- Do not label the build realistic until the production model and device QA pass.
+## Phase 3.1 — Rigged character loader integration
+- Added an optional GLB scene loader at `res://assets/characters/infantry_soldier.glb`; when the asset exists, the player instantiates the skinned soldier scene instead of the primitive placeholder.
+- Added automatic AnimationPlayer discovery and Idle/Walk/Run selection based on movement speed and airborne state.
+- Preserved the procedural character fallback so the project remains runnable before the model binary is added.
+- Added `assets/characters/README.md` with the exact asset location/import steps and `documentation/ASSET_CREDITS.md` with required CC BY 4.0 attribution.
+- The model binary is **not yet committed**; therefore the current build still uses the fallback until the GLB is supplied and imported. Weapon-hand socket alignment and aim/fire/reload/crouch/jump/landing animations remain pending.
