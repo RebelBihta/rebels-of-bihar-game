@@ -206,3 +206,8 @@
 - Each pad uses the same terrain-height sampler as the road/bridge pipeline and has a matching static trimesh collision surface, reducing gaps on uneven terrain.
 - Added smoke checks for representative village, market and station foundations.
 - Current pads are thin top-surface foundations, not full retaining walls or individually levelled building floor systems. Real DEM input, wall-height adaptation and on-device collision QA remain outstanding.
+
+## Phase 2.23 — Foliage rendering cost pass
+- Kept the existing graphics-quality-scaled tree counts and disabled separate shadow casting on small branch/crown meshes to reduce draw and shadow workload.
+- Added finite visibility ranges to branch and crown detail meshes so distant foliage detail is culled earlier.
+- Tree trunks retain their collision and primary silhouette; this is a conservative optimization, not a replacement for MultiMesh batching or device profiling.
