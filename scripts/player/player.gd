@@ -48,6 +48,11 @@ var placeholder_visual: Node3D
 var imported_soldier: Node3D
 var imported_animation_player: AnimationPlayer
 var imported_animation_name: String = ""
+var weapon_socket: Node3D
+var combat_aim_pose: bool = false
+var combat_reload_pose: bool = false
+var combat_fire_pose_time: float = 0.0
+var combat_pose_blend: float = 0.0
 
 
 func _ready() -> void:
@@ -198,6 +203,13 @@ func _build_model() -> void:
             push_warning("soldier_human.glb root is not Node3D; using fallback soldier.")
     else:
         push_warning("soldier_human.glb unavailable; using fallback soldier.")
+
+    # Shared third-person grip socket. The GLB's bone names are intentionally
+    # not guessed; this stable model-space socket also works with the fallback rig.
+    weapon_socket = Node3D.new()
+    weapon_socket.name = "RightHandWeaponSocket"
+    weapon_socket.position = Vector3(0.34, 1.22, -0.32)
+    model.add_child(weapon_socket)
 
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
@@ -360,6 +372,21 @@ func _process(delta: float) -> void:
     arms[0].rotation.x = -swing
     arms[1].rotation.x = swing
 
+    # Lightweight upper-body weapon pose for the procedural fallback rig.
+    combat_fire_pose_time = maxf(0.0, combat_fire_pose_time - delta)
+    var pose_target := 1.0 if combat_aim_pose or combat_reload_pose or combat_fire_pose_time > 0.0 else 0.0
+    combat_pose_blend = move_toward(combat_pose_blend, pose_target, delta * 5.5)
+    if placeholder_visual != null and placeholder_visual.visible and arms.size() >= 2:
+        var left_target := 0.92 * combat_pose_blend
+        var right_target := 1.12 * combat_pose_blend
+        if combat_reload_pose:
+            left_target = 0.45 * combat_pose_blend
+            right_target = 0.78 * combat_pose_blend
+        arms[0].rotation.x = lerpf(arms[0].rotation.x, left_target - swing * 0.12, minf(1.0, delta * 9.0))
+        arms[1].rotation.x = lerpf(arms[1].rotation.x, right_target + swing * 0.08, minf(1.0, delta * 9.0))
+        arms[0].rotation.z = lerpf(arms[0].rotation.z, -0.10 * combat_pose_blend, minf(1.0, delta * 8.0))
+        arms[1].rotation.z = lerpf(arms[1].rotation.z, 0.08 * combat_pose_blend, minf(1.0, delta * 8.0))
+
     # Subtle idle breathing and helmet movement; keeps the procedural soldier alive
     # without adding skeleton/animation overhead on mobile.
     var idle_weight: float = 1.0 - amp if is_on_floor() else 0.25
@@ -392,6 +419,19 @@ func _process(delta: float) -> void:
         if drop_active:
             target_fov = 76.0
         camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 3.5))
+
+
+func set_combat_pose(aiming: bool, reloading: bool) -> void:
+    combat_aim_pose = aiming
+    combat_reload_pose = reloading
+
+
+func notify_combat_shot() -> void:
+    combat_fire_pose_time = 0.14
+
+
+func get_weapon_socket() -> Node3D:
+    return weapon_socket
 
 
 func apply_damage(amount: float) -> void:
