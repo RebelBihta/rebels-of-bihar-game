@@ -18,6 +18,41 @@ func _run_tests() -> void:
     root.add_child(scene)
     await process_frame
 
+    # Build a tiny synthetic DEM to verify chunk boundaries and per-chunk collision.
+    var test_dem := Image.create(33, 33, false, Image.FORMAT_RGBA8)
+    for py in range(33):
+        for px in range(33):
+            var elevation_sample := float(py) / 32.0
+            test_dem.set_pixel(px, py, Color(elevation_sample, elevation_sample, elevation_sample, 1.0))
+    var test_dem_path := "user://phase2_chunk_test_dem.png"
+    _check(test_dem.save_png(test_dem_path) == OK, "synthetic DEM fixture is written")
+    var terrain_script = load("res://scripts/world/bihar_heightmap_terrain.gd")
+    var chunked_terrain = terrain_script.new()
+    chunked_terrain.heightmap_path = test_dem_path
+    chunked_terrain.world_size_m = 128.0
+    chunked_terrain.vertical_scale_m = 40.0
+    chunked_terrain.grid_resolution = 33
+    chunked_terrain.chunks_per_axis = 4
+    chunked_terrain.generate_collision = true
+    root.add_child(chunked_terrain)
+    await process_frame
+    chunked_terrain.build_terrain()
+    await process_frame
+    var terrain_visual_chunks := chunked_terrain.find_children("BiharTerrainChunk_*", "MeshInstance3D", true, false)
+    var terrain_collision_chunks := chunked_terrain.find_children("BiharTerrainChunkCollision_*", "StaticBody3D", true, false)
+    _check(terrain_visual_chunks.size() == 16, "heightmap terrain is split into 4 by 4 visual chunks")
+    _check(terrain_collision_chunks.size() == 16, "each terrain chunk has an independent collision body")
+    var total_chunk_vertices := 0
+    for terrain_chunk in terrain_visual_chunks:
+        _check(terrain_chunk.mesh != null, "terrain chunk has a generated mesh")
+        total_chunk_vertices += terrain_chunk.mesh.surface_get_array_len(0)
+    _check(total_chunk_vertices == 33 * 33, "chunk seams reuse grid boundaries without duplicate interior samples")
+    _check(is_equal_approx(float(chunked_terrain.get_height_at_local_position(0.0, -64.0)), 0.0), "chunked terrain height sampling returns lower edge elevation")
+    _check(is_equal_approx(float(chunked_terrain.get_height_at_local_position(0.0, 64.0)), 40.0), "chunked terrain height sampling returns upper edge elevation")
+    chunked_terrain.queue_free()
+    await process_frame
+    DirAccess.remove_absolute(ProjectSettings.globalize_path(test_dem_path))
+
     var player = scene.get("player")
     var vehicle = scene.get("vehicle")
     var safe_zone = scene.get("safe_zone")
