@@ -379,6 +379,7 @@ func _build_world() -> void:
     _build_canal_bridge()
     _build_industrial_yard()
     _build_tech_base()
+    _build_combat_cover()
     _build_test_obstacles()
     _build_trees()
     _build_environment_details()
@@ -508,6 +509,47 @@ func _build_tech_base() -> void:
     # Energy core
     _box(Vector3(60, 4.8, 36), Vector3(3, 4, 3), neon, Vector3.ZERO, true, true, true)
     _label("TECH BASE (fictional, placeholder)", Vector3(60, 12, 36))
+
+
+
+## Adds authored low-profile cover to create readable combat lanes without changing
+## weapon damage or matchmaking. All pieces sample the same DEM placement helper.
+func _build_combat_cover() -> void:
+    var concrete := Color(0.38, 0.40, 0.40)
+    var sandbag := Color(0.53, 0.48, 0.36)
+    var steel := Color(0.22, 0.25, 0.27)
+
+    # Market approach: staggered waist-high barriers leave deliberate walk gaps.
+    var market_barriers: Array[Vector3] = [
+        Vector3(-34.0, 0.72, 58.0),
+        Vector3(-25.0, 0.72, 58.0),
+        Vector3(-34.0, 0.72, 48.0),
+        Vector3(-25.0, 0.72, 48.0)
+    ]
+    for i in market_barriers.size():
+        var p := market_barriers[i]
+        var barrier := _box(p, Vector3(5.0, 1.35, 0.65), concrete, Vector3(0.0, 0.0, 0.0), true, true)
+        barrier.name = "MarketCombatBarrier_%02d" % i
+        barrier.add_to_group("combat_cover")
+
+    # Village lane: short sandbag runs with openings between positions.
+    for i in 3:
+        var x := -42.0 + float(i) * 7.0
+        var bag := _box(Vector3(x, 0.48, 34.0), Vector3(4.2, 0.9, 0.9), sandbag, Vector3.ZERO, true, true)
+        bag.name = "VillageSandbagCover_%02d" % i
+        bag.add_to_group("combat_cover")
+
+    # Industrial yard: steel/concrete cover placed beside, not inside, containers.
+    for i in 2:
+        var z := -40.0 - float(i) * 13.0
+        var block := _box(Vector3(68.0, 0.85, z), Vector3(3.8, 1.6, 1.0), steel, Vector3.ZERO, true, true)
+        block.name = "IndustrialCover_%02d" % i
+        block.add_to_group("combat_cover")
+
+    # Low cover at the tech-base approach gives players a safe approach angle.
+    var tech_cover := _box(Vector3(48.0, 0.65, 52.0), Vector3(7.0, 1.2, 0.7), concrete, Vector3.ZERO, true, true)
+    tech_cover.name = "TechBaseApproachCover"
+    tech_cover.add_to_group("combat_cover")
 
 
 func _build_test_obstacles() -> void:
