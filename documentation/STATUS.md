@@ -129,3 +129,19 @@
 - Added headless smoke assertions for the spread calculation and HUD reticle attachment.
 - Godot 4.3 GitHub Actions run 93 passed editor parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests, including responsive reticle assertions.
 - Android touch readability and device performance checks remain pending.
+
+
+
+## Phase 2.12 — Tactical minimap and expanded map
+- Added a persistent top-right minimap to the gameplay HUD; it tracks the live player position and facing direction.
+- Tapping the minimap expands a full-screen tactical map. Tap the close control in the upper-right to return to the minimap; opening the map does not pause the offline match.
+- Added map landmarks for Bihta Station, Bihta Market, Village, Industrial Yard, Tech Base and Canal Bridge, plus the live safe-zone boundary.
+- Kept the full map square so its 200 x 200 metre world coordinates retain correct proportions on portrait and landscape screens.
+- Touch movement controls are released and disabled while the expanded map is open, then restored when it closes.
+- Android visual/touch QA remains pending; confirm visibility and tap targets on the target phone before treating the map as device-verified.
+
+## Phase 2.13 — Weapon visual detail pass
+- Added additional procedural firearm furniture: handguard ventilation slots, trigger guard and trigger, pistol grip, front/rear sights, charging handle and magazine ribs.
+- Existing weapon stats, ammo, fire rate, recoil, hit detection and the two-main-plus-sidearm loadout rules are unchanged.
+- These are lightweight procedural visual details, not final scanned/production weapon assets. Weapon grip alignment with the imported soldier GLB still needs device inspection.
+- Latest validation workflow: GitHub Actions run 134 is queued; do not mark this pass validated until it completes.
