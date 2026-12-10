@@ -427,3 +427,9 @@
 - Enemy difficulty now includes accuracy variance: EASY bots are less accurate, NORMAL retains baseline, HARD bots are more accurate as well as more damaging.
 - Extended Phase 2 smoke checks for ADS recoil reduction, mobile aim HUD and difficulty accuracy values.
 - Limitations: weapon meshes/reload are procedural placeholders; no authored hand IK, per-weapon animation clips, ballistic projectile simulation or online hit validation is claimed.
+
+
+## 2026-12-10 — modular weapon attachments
+- Added per-weapon optic, muzzle and underbarrel attachment slots with red-dot, compensator and angled-grip options.
+- Attachments modify ADS field of view, recoil and shot/reticle spread through shared stat multipliers. Install/remove APIs reject unknown parts and preserve independent weapon loadouts.
+- Existing muzzle flash and impact spark effects remain procedural placeholders; attachment inventory is offline-only, not server-synchronized.
