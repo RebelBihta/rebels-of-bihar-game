@@ -235,3 +235,11 @@
 - Terrain now reads actual world span and P01–P99 vertical relief from the generated metadata, avoiding hardcoded elevation exaggeration.
 - Grass blades are grouped into three GPU MultiMesh batches instead of creating hundreds of separate MeshInstance3D nodes. Road edge paint/shoulders are subdivided terrain-following strips; roadside details, rocks and grass sample DEM elevation.
 - Pending external result: the raster workflow must finish successfully and commit the binary assets. If the data provider returns no matching tile/scene, the workflow will fail transparently and the game will retain its documented procedural fallback.
+
+
+## Phase 2.27 — Real Bihta map rasters installed
+- Successfully generated and committed real Bihta-Amhara DEM and Sentinel-2 satellite texture from open Copernicus sources. DEM PNG: 257x257 (44,908 bytes); satellite PNG: 2048x2048 RGB (6,118,109 bytes). Metadata and source credits are committed alongside them.
+- AOI bounds: 84.84,25.53,84.90,25.584 (WGS84), 6 km square. Copernicus GLO-30 P01–P99: 55.151–64.076 m; terrain relief: 8.925 m. Sentinel scene S2A_T44RRP_20261209T045511_L2A, acquired 2026-12-09, reported cloud cover 0.012297%.
+- Runtime terrain reads the metadata to set 6,000 m world span and actual relief; the Sentinel RGB is used as terrain albedo. Added smoke checks for raster dimensions and metadata binding.
+- Vegetation pass batches grass into three MultiMesh draw groups and conforms road shoulders/edge paint, rocks, grass and small roadside details to sampled DEM heights.
+- Limits: GLO-30 is approximately 30 m source spacing; it is not building-level LiDAR. Android GPU/memory/performance and in-device visual QA remain pending.
