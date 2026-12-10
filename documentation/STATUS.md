@@ -227,3 +227,11 @@
 - Upgraded building foundations with level cap slabs, collision and four terrain-cut support piers. Village houses, market shops, station platform elements and industrial containers now use the foundation datum for vertical seating.
 - Added four collision-enabled concrete support piers to the Bihta canal bridge.
 - Smoke checks now cover the LOD mesh builder, a level foundation cap and a bridge support pier. Actual DEM runtime, LOD transition appearance and Android profiling remain pending because the source rasters are not yet installed.
+
+
+## Phase 2.26 — Bihta open-data terrain and mobile vegetation batch
+- Added a GitHub Actions raster acquisition workflow and Python processor for Copernicus DEM GLO-30 Public plus Sentinel-2 Level-2A Collection 1 imagery via Earth Search STAC.
+- The requested crop is a 6 km square centred near Bihta/Amhara (WGS84 84.84,25.53,84.90,25.584). The processor writes the game-ready 257x257 elevation PNG, 2048x2048 RGB texture, selected-scene/elevation metadata and attribution record. Workflow commits only processed outputs, not raw COGs.
+- Terrain now reads actual world span and P01–P99 vertical relief from the generated metadata, avoiding hardcoded elevation exaggeration.
+- Grass blades are grouped into three GPU MultiMesh batches instead of creating hundreds of separate MeshInstance3D nodes. Road edge paint/shoulders are subdivided terrain-following strips; roadside details, rocks and grass sample DEM elevation.
+- Pending external result: the raster workflow must finish successfully and commit the binary assets. If the data provider returns no matching tile/scene, the workflow will fail transparently and the game will retain its documented procedural fallback.
