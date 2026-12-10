@@ -105,7 +105,12 @@ func _run_tests() -> void:
     _check(village_foundation != null and village_foundation.mesh != null, "village building footprint has a DEM-sampled foundation")
     _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "village foundation has a levelled structural cap")
     _check(scene.find_child("VillageHouseFoundation_-80_25PerimeterSupport_1_0", true, false) != null, "village foundation has intermediate terrain-cut perimeter supports")
-    var combat_cover := get_nodes_in_group("combat_cover")
+    var enterable_house := scene.find_child("EnterableVillageHouse", true, false)
+    _check(enterable_house != null and enterable_house.is_in_group("enterable_building"), "village includes a tagged enterable building shell")
+    _check(scene.find_child("VillageHouseAmmoLoot", true, false) != null, "enterable village house contains a collectible ammo pickup")
+    _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "enterable house remains seated on the DEM foundation cap")
+    _check(scene.find_child("VillageHouseFoundation_-80_25PerimeterSupport_1_0", true, false) != null, "enterable house foundation retains terrain-cut supports")
+        var combat_cover := get_nodes_in_group("combat_cover")
     _check(combat_cover.size() == 10, "market, village, industrial and tech-base combat cover props are generated")
     for cover_piece in combat_cover:
         _check(cover_piece is StaticBody3D and cover_piece.get_child_count() >= 2, "combat cover has visible geometry and static collision")
