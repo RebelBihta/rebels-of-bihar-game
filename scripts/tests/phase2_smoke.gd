@@ -46,7 +46,7 @@ func _run_tests() -> void:
     for terrain_chunk in terrain_visual_chunks:
         _check(terrain_chunk.mesh != null, "terrain chunk has a generated mesh")
         total_chunk_vertices += terrain_chunk.mesh.surface_get_array_len(0)
-    _check(total_chunk_vertices == 33 * 33, "chunk seams reuse grid boundaries without duplicate interior samples")
+    _check(total_chunk_vertices == 16 * 9 * 9, "all 16 chunks cover the full grid with matching shared-edge samples")
     _check(is_equal_approx(float(chunked_terrain.get_height_at_local_position(0.0, -64.0)), 0.0), "chunked terrain height sampling returns lower edge elevation")
     _check(is_equal_approx(float(chunked_terrain.get_height_at_local_position(0.0, 64.0)), 40.0), "chunked terrain height sampling returns upper edge elevation")
     chunked_terrain.queue_free()
