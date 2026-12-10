@@ -42,17 +42,43 @@ const WEAPONS: Dictionary = {
         "automatic": false,
         "recoil": 0.2,
         "reserve_start": 60
+    },
+    "smg": {
+        "label": "V-9 COMPACT SMG",
+        "damage": 17.0,
+        "interval": 0.075,
+        "mag_size": 32,
+        "reload_time": 1.55,
+        "pellets": 1,
+        "spread": 0.011,
+        "automatic": true,
+        "recoil": 0.42,
+        "reserve_start": 128
+    },
+    "dmr": {
+        "label": "S-14 MARKSMAN",
+        "damage": 38.0,
+        "interval": 0.38,
+        "mag_size": 12,
+        "reload_time": 2.0,
+        "pellets": 1,
+        "spread": 0.0035,
+        "automatic": false,
+        "recoil": 0.68,
+        "reserve_start": 48
     }
 }
 
 var main_slots: Array[String] = ["carbine", "shotgun"]
 var selected_slot: int = 0
 var ammo_in_mag: Dictionary = {"carbine": 30, "shotgun": 8, "pistol": 15}
-var reserve_ammo: Dictionary = {"carbine": 120, "shotgun": 40, "pistol": 60}
+var reserve_ammo: Dictionary = {"carbine": 120, "shotgun": 40, "pistol": 60, "smg": 128, "dmr": 48}
+var weapon_rarity: Dictionary = {"carbine": 0, "shotgun": 0, "pistol": 0}
 var player
 var view_camera: Camera3D
 var cooldown: float = 0.0
 var reloading: bool = false
+var reload_token: int = 0
 var weapon_visual: Node3D
 var muzzle_flash: MeshInstance3D
 var muzzle_flash_timer: Timer
@@ -264,6 +290,49 @@ func current_weapon_id() -> String:
     return "pistol" if selected_slot == 2 else main_slots[selected_slot]
 
 
+func pickup_ground_weapon(weapon_id: String, slot_index: int, rarity: int = 0, magazine: int = -1, reserve: int = -1) -> Dictionary:
+    if not WEAPONS.has(weapon_id) or weapon_id == "pistol" or slot_index < 0 or slot_index > 1:
+        return {"accepted": false, "reason": "INVALID WEAPON OR SLOT"}
+    if weapon_id in main_slots:
+        return {"accepted": false, "reason": "ALREADY CARRYING"}
+    var old_id := main_slots[slot_index]
+    var old_state := {
+        "weapon_id": old_id,
+        "rarity": int(weapon_rarity.get(old_id, 0)),
+        "magazine": int(ammo_in_mag.get(old_id, 0)),
+        "reserve": int(reserve_ammo.get(old_id, 0)),
+        "slot_index": slot_index
+    }
+    main_slots[slot_index] = weapon_id
+    weapon_rarity[weapon_id] = clampi(rarity, 0, 3)
+    if magazine >= 0:
+        ammo_in_mag[weapon_id] = mini(int(WEAPONS[weapon_id]["mag_size"]), magazine)
+    else:
+        ammo_in_mag[weapon_id] = int(WEAPONS[weapon_id]["mag_size"])
+    if reserve >= 0:
+        reserve_ammo[weapon_id] = mini(int(WEAPONS[weapon_id]["reserve_start"]) * 2, reserve)
+    elif not reserve_ammo.has(weapon_id):
+        reserve_ammo[weapon_id] = int(WEAPONS[weapon_id]["reserve_start"])
+    reload_token += 1
+    reloading = false
+    cooldown = 0.0
+    if selected_slot == slot_index:
+        _update_weapon_visual()
+    _emit_state()
+    old_state["accepted"] = true
+    return old_state
+
+
+func get_weapon_rarity_label(weapon_id: String) -> String:
+    return ["COMMON", "RARE", "EPIC", "LEGENDARY"][clampi(int(weapon_rarity.get(weapon_id, 0)), 0, 3)]
+
+
+func get_current_damage() -> float:
+    var tier := clampi(int(weapon_rarity.get(current_weapon_id(), 0)), 0, 3)
+    var tier_bonus := [0.0, 0.01, 0.025, 0.04][tier]
+    return float(_current_spec().get("damage", 20.0)) * (1.0 + tier_bonus)
+
+
 func select_slot(slot: int) -> void:
     previous_weapon_slot = selected_slot
     selected_slot = clampi(slot, 0, 2)
@@ -324,7 +393,7 @@ func _try_fire() -> void:
     spread_bloom = minf(2.2, spread_bloom + (0.12 if aiming else 0.24) * recoil_strength + (0.12 if pellets > 1 else 0.0))
     var shot_spread := float(spec["spread"]) * _get_attachment_multiplier("spread_mult") * (0.58 if aiming else 1.0) + spread_bloom * 0.0018
     for _i in range(pellets):
-        _shoot_ray(float(spec["damage"]), shot_spread)
+        _shoot_ray(get_current_damage(), shot_spread)
 
     if player != null:
         player.apply_look(Vector2(0.0, -recoil_strength))
@@ -403,12 +472,14 @@ func begin_reload() -> void:
         return
 
     reloading = true
+    reload_token += 1
+    var active_reload_token := reload_token
     AudioManager.play_sfx("reload")
     reload_visual_elapsed = 0.0
     reload_visual_duration = float(spec["reload_time"])
     state_changed.emit("RELOADING  ·  " + str(spec["label"]))
     await get_tree().create_timer(float(spec["reload_time"]), false).timeout
-    if not is_inside_tree():
+    if not is_inside_tree() or active_reload_token != reload_token:
         return
 
     var transfer := mini(missing, reserve)
@@ -633,6 +704,10 @@ func _update_weapon_visual() -> void:
         weapon_visual.scale = Vector3(0.62, 0.62, 0.62)
     elif id == "shotgun":
         weapon_visual.scale = Vector3(1.08, 1.0, 1.18)
+    elif id == "smg":
+        weapon_visual.scale = Vector3(0.88, 0.94, 0.88)
+    elif id == "dmr":
+        weapon_visual.scale = Vector3(1.06, 1.0, 1.12)
     else:
         weapon_visual.scale = Vector3.ONE
 
@@ -657,5 +732,6 @@ func get_loadout_text() -> String:
         var id := "pistol" if slot == 2 else main_slots[slot]
         var spec: Dictionary = WEAPONS[id]
         var slot_name := "PISTOL SIDEARM" if slot == 2 else "MAIN SLOT %d" % (slot + 1)
-        lines.append("%s  ·  %s\nMAG %02d  /  RESERVE %03d" % [slot_name, str(spec["label"]), int(ammo_in_mag.get(id, 0)), int(reserve_ammo.get(id, 0))])
+        var tier_label := get_weapon_rarity_label(id)
+        lines.append("%s  ·  %s  ·  %s\nMAG %02d  /  RESERVE %03d" % [slot_name, str(spec["label"]), tier_label, int(ammo_in_mag.get(id, 0)), int(reserve_ammo.get(id, 0))])
     return "\n\n".join(lines) + "\n\n" + get_attachment_inventory_text()
