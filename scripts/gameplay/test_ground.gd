@@ -1004,7 +1004,9 @@ func _build_loot_pickups() -> void:
         {"type": 2, "weapon": "pistol", "amount": 30, "label": "PISTOL AMMO", "position": Vector3(10.0, 0.0, -12.0)},
         {"type": 3, "attachment": "red_dot", "amount": 1, "label": "RED DOT OPTIC", "position": Vector3(-12.0, 0.0, 3.0)},
         {"type": 3, "attachment": "compensator", "amount": 1, "label": "COMPENSATOR", "position": Vector3(12.0, 0.0, 3.0)},
-        {"type": 3, "attachment": "angled_grip", "amount": 1, "label": "ANGLED GRIP", "position": Vector3(0.0, 0.0, 15.0)}
+        {"type": 3, "attachment": "angled_grip", "amount": 1, "label": "ANGLED GRIP", "position": Vector3(0.0, 0.0, 15.0)},
+        {"type": 4, "weapon": "smg", "slot": 0, "rarity": 1, "label": "V-9 COMPACT SMG", "position": Vector3(-7.0, 0.0, -16.0)},
+        {"type": 4, "weapon": "dmr", "slot": 1, "rarity": 2, "label": "S-14 MARKSMAN", "position": Vector3(7.0, 0.0, -16.0)}
     ]
     for data in pickups:
         var pickup = LootPickupScript.new()
@@ -1014,6 +1016,8 @@ func _build_loot_pickups() -> void:
         pickup.label_text = str(data["label"])
         pickup.ammo_weapon_id = str(data.get("weapon", "carbine"))
         pickup.attachment_id = str(data.get("attachment", "red_dot"))
+        pickup.weapon_id = str(data.get("weapon", "smg"))
+        pickup.weapon_slot_index = int(data.get("slot", -1))
         pickup.rarity = int(data.get("rarity", 0))
         var pickup_position: Vector3 = data["position"]
         pickup_position.y += _terrain_height_at(pickup_position.x, pickup_position.z)
@@ -1045,12 +1049,31 @@ func _build_loot_pickups() -> void:
             cache_pickup.label_text = str(item_data["label"])
             cache_pickup.ammo_weapon_id = str(item_data.get("weapon", "carbine"))
             cache_pickup.attachment_id = str(item_data.get("attachment", "red_dot"))
+            cache_pickup.weapon_id = str(item_data.get("weapon", "smg"))
+            cache_pickup.weapon_slot_index = int(item_data.get("slot", -1))
             cache_pickup.rarity = int(item_data.get("rarity", 0))
             var cache_position: Vector3 = center + cache_offsets[item_index]
             cache_position.y += _terrain_height_at(cache_position.x, cache_position.z)
             cache_pickup.position = cache_position
             cache_pickup.pickup_collected.connect(_on_pickup_collected)
             add_child(cache_pickup)
+
+func spawn_ground_weapon(weapon_data: Dictionary, drop_position: Vector3) -> void:
+    if not weapon_data.has("weapon_id"):
+        return
+    var pickup = LootPickupScript.new()
+    pickup.name = "Dropped_" + str(weapon_data["weapon_id"]).to_upper()
+    pickup.pickup_type = 4
+    pickup.weapon_id = str(weapon_data["weapon_id"])
+    pickup.weapon_slot_index = int(weapon_data.get("slot_index", 0))
+    pickup.rarity = int(weapon_data.get("rarity", 0))
+    pickup.weapon_magazine = int(weapon_data.get("magazine", 0))
+    pickup.weapon_reserve = int(weapon_data.get("reserve", 0))
+    pickup.label_text = {"carbine": "R-12 CARBINE", "shotgun": "BREACH-8 SHOTGUN", "smg": "V-9 COMPACT SMG", "dmr": "S-14 MARKSMAN"}.get(pickup.weapon_id, pickup.weapon_id)
+    pickup.position = drop_position
+    pickup.pickup_collected.connect(_on_pickup_collected)
+    add_child(pickup)
+
 
 func _spawn_player() -> void:
     player = PlayerScript.new()
@@ -1367,6 +1390,7 @@ func _build_hud() -> void:
     loadout_panel.visible = false
     var loadout_box := VBoxContainer.new()
     loadout_box.add_child(UIStyle.make_label("TWO MAIN SLOTS  +  PISTOL", 14, UIStyle.RED))
+    loadout_box.add_child(UIStyle.make_label("GROUND WEAPONS AUTO-SWAP INTO THEIR MARKED SLOT", 10, Color(0.72, 0.76, 0.84)))
     loadout_label = UIStyle.make_label("", 12, Color(0.9, 0.92, 0.96))
     loadout_box.add_child(loadout_label)
     loadout_box.add_child(UIStyle.make_label("ATTACHMENT BAG  ·  EQUIP TO CURRENT WEAPON", 12, Color(0.72, 0.76, 0.84)))
