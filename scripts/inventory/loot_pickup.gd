@@ -3,12 +3,13 @@ extends Area3D
 
 signal pickup_collected(label_text: String)
 
-enum PickupType { HEALTH, ARMOR, AMMO }
+enum PickupType { HEALTH, ARMOR, AMMO, ATTACHMENT }
 
 @export var pickup_type: int = PickupType.AMMO
 @export var amount: int = 25
 @export var label_text: String = "AMMO"
 @export var ammo_weapon_id: String = "carbine"
+@export var attachment_id: String = "red_dot"
 
 var visual: MeshInstance3D
 
@@ -66,6 +67,8 @@ func _pickup_color() -> Color:
             return Color(0.18, 0.9, 0.42)
         PickupType.ARMOR:
             return Color(0.2, 0.62, 1.0)
+        PickupType.ATTACHMENT:
+            return Color(0.72, 0.32, 1.0)
         _:
             return Color(1.0, 0.72, 0.16)
 
@@ -98,6 +101,10 @@ func _on_body_entered(body: Node3D) -> void:
             var weapons = body.get("weapon_system")
             if weapons != null:
                 collected = bool(weapons.call("add_reserve_ammo", ammo_weapon_id, amount))
+        PickupType.ATTACHMENT:
+            var weapons = body.get("weapon_system")
+            if weapons != null:
+                collected = bool(weapons.call("pickup_attachment", attachment_id, amount))
     if collected:
         pickup_collected.emit(label_text)
         queue_free()
