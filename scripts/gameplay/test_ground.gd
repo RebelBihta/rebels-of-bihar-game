@@ -254,6 +254,16 @@ func _terrain_patch_xz(node_name: String, center_x: float, center_z: float, widt
     return visual
 
 
+## Adds a DEM-sampled foundation pad under a structure footprint.
+## The pad is subdivided so sloped ground does not leave large gaps under the building.
+func _terrain_foundation(node_name: String, center_x: float, center_z: float, width: float, length: float, thickness: float = 0.22, segments: int = 8) -> MeshInstance3D:
+    var top := _terrain_patch_xz(node_name, center_x, center_z, width, length, _mat(Color(0.34, 0.33, 0.30)), 0.035, segments, segments)
+    if top == null:
+        return null
+    top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    return top
+
+
 func _build_world() -> void:
     # Ground (200 x 200 m) + invisible boundary walls.
     # World-space procedural shader adds layered grass/soil variation without texture downloads.
@@ -326,6 +336,7 @@ func _build_railway_and_station() -> void:
         _box(Vector3(x, 0.08, -26), Vector3(0.35, 0.08, 3.2), Color(0.3, 0.2, 0.12), Vector3.ZERO, false)
 
     # Station platform, canopy and building
+    _terrain_foundation("BihtaStationPlatformFoundation", -30.0, -31.0, 22.0, 4.0)
     _box(Vector3(-30, 0.3, -31), Vector3(22, 0.6, 4), Color(0.6, 0.6, 0.62), Vector3.ZERO, true, true)
     for x in [-38, -30, -22]:
         _box(Vector3(x, 2.6, -31), Vector3(0.3, 4, 0.3), Color(0.25, 0.25, 0.3), Vector3.ZERO, true)
@@ -341,6 +352,7 @@ func _build_village() -> void:
     var i := 0
     for cx in cols:
         for cz in rows:
+            _terrain_foundation("VillageHouseFoundation_%d_%d" % [cx, cz], float(cx), float(cz), 6.4, 6.4)
             var c: Color = palette[i % palette.size()]
             _box(Vector3(cx, 1.6, cz), Vector3(6, 3.2, 6), c, Vector3.ZERO, true, true)
             _box(Vector3(cx, 3.35, cz), Vector3(7, 0.3, 7), Color(0.4, 0.2, 0.15), Vector3.ZERO, true)
@@ -358,6 +370,7 @@ func _build_bihta_market() -> void:
     ]
     var index := 0
     for x in [-78, -66, -54, -42]:
+        _terrain_foundation("MarketShopFoundation_%d" % x, float(x), 68.0, 8.6, 6.6)
         var base_color: Color = shop_colors[index % shop_colors.size()]
         _box(Vector3(x, 1.45, 68), Vector3(8, 2.9, 6), base_color, Vector3.ZERO, true, true)
         _box(Vector3(x, 3.05, 68), Vector3(8.6, 0.28, 6.6), Color(0.16, 0.17, 0.2), Vector3.ZERO, true)
@@ -389,6 +402,7 @@ func _build_industrial_yard() -> void:
     var n := 0
     for x in [38, 48, 58]:
         for z in [-48, -56, -64]:
+            _terrain_foundation("IndustrialContainerFoundation_%d_%d" % [x, z], float(x), float(z), 6.8, 3.0)
             var rot := Vector3(0, 90 if n % 2 == 0 else 0, 0)
             var c: Color = colors[n % colors.size()]
             _box(Vector3(x, 1.3, z), Vector3(6, 2.6, 2.4), c, rot, true, true)
