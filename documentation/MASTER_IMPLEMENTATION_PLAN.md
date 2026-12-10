@@ -113,6 +113,14 @@ This is the implementation contract. It is a plan, not a claim that these system
 5. Design ranked-only data and scoring, but do not award online ranks before a server-authoritative backend exists.
 6. Evaluate genuinely free backend options and quotas before enabling any online matchmaking.
 
+## Current execution update (2026-12-10 — mobile controls hardening)
+- Virtual joystick and action buttons now scale to viewport size with safe bounds for compact landscape screens.
+- Multi-touch button ownership is explicit; extra fingers cannot steal an active fire/jump/reload press.
+- Look-drag input avoids the top HUD/map and lower action cluster to reduce accidental camera movement.
+- Focus-loss cleanup releases all held virtual actions.
+- Added automated smoke assertions for touch jump, held-fire multi-touch, sticky crouch cleanup, compact layout and joystick movement.
+- Godot 4.3 CI validation is pending. This is code-level regression coverage, not a substitute for real Android device testing.
+
 ## Current execution update (2026-12-10)
 ### Realistic character asset integration
 - Main player visual now attempts to instantiate the repository's `soldier_human.glb` asset.
