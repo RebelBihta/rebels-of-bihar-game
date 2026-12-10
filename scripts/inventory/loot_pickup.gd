@@ -10,6 +10,7 @@ enum PickupType { HEALTH, ARMOR, AMMO, ATTACHMENT }
 @export var label_text: String = "AMMO"
 @export var ammo_weapon_id: String = "carbine"
 @export var attachment_id: String = "red_dot"
+@export_range(0, 3) var rarity: int = 0
 
 var visual: MeshInstance3D
 
@@ -31,7 +32,7 @@ func _ready() -> void:
     mesh.height = 0.5
     mesh.radial_segments = 12
     visual.mesh = mesh
-    visual.material_override = _material(_pickup_color())
+    visual.material_override = _material(_rarity_color() if pickup_type == PickupType.ATTACHMENT else _pickup_color())
     visual.position.y = 0.45
     add_child(visual)
 
@@ -45,7 +46,7 @@ func _ready() -> void:
     add_child(core)
 
     var title := Label3D.new()
-    title.text = label_text
+    title.text = ("%s  ·  %s" % [get_rarity_label(), label_text]) if pickup_type == PickupType.ATTACHMENT else label_text
     title.position.y = 1.05
     title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     title.font_size = 36
@@ -71,6 +72,22 @@ func _pickup_color() -> Color:
             return Color(0.72, 0.32, 1.0)
         _:
             return Color(1.0, 0.72, 0.16)
+
+
+func _rarity_color() -> Color:
+    match rarity:
+        1:
+            return Color(0.22, 0.62, 1.0)
+        2:
+            return Color(0.72, 0.32, 1.0)
+        3:
+            return Color(1.0, 0.66, 0.12)
+        _:
+            return Color(0.55, 0.58, 0.62)
+
+
+func get_rarity_label() -> String:
+    return ["COMMON", "RARE", "EPIC", "LEGENDARY"][clampi(rarity, 0, 3)]
 
 
 func _material(color: Color, glow: bool = false) -> StandardMaterial3D:
