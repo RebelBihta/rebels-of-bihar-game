@@ -122,6 +122,15 @@ func _run_tests() -> void:
         _check(int(village_route_cover[route_index].get_meta("route_order", -1)) == route_index, "village combat route cover keeps a stable traversal order")
     for cover_piece in combat_cover:
         _check(cover_piece is StaticBody3D and cover_piece.get_child_count() >= 2, "combat cover has visible geometry and static collision")
+    var enemy_bots: Array[Node] = scene.get_nodes_in_group("enemy_bot")
+    _check(enemy_bots.size() == 2, "two offline enemy patrol bots spawn in the Bihta practice area")
+    for enemy_bot in enemy_bots:
+        _check(enemy_bot.has_method("_has_line_of_sight") and enemy_bot.has_method("_fire_at_target"), "enemy bot includes line-of-sight and hitscan combat logic")
+        _check(enemy_bot.is_in_group("damageable") and enemy_bot.has_method("apply_damage"), "enemy bot can be hit by the player weapon system")
+    if not enemy_bots.is_empty():
+        var bot_health_before := float(enemy_bots[0].get("health"))
+        enemy_bots[0].apply_damage(10.0)
+        _check(is_equal_approx(float(enemy_bots[0].get("health")), bot_health_before - 10.0), "enemy bot health decreases when damaged")
     _check(market_foundation != null and market_foundation.mesh != null, "market building footprint has a DEM-sampled foundation")
     _check(station_foundation != null and station_foundation.mesh != null, "station platform has a DEM-sampled foundation")
     var bridge_deck = scene.find_child("BihtaCanalBridgeDeck", true, false)
