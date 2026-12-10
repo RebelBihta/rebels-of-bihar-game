@@ -271,3 +271,11 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Smoke tests assert socket availability, weapon attachment, player combat-pose hooks and reload bolt availability.
 - The imported GLB's bone names are not assumed. Its existing best-effort locomotion clips remain in place; hand-bone retargeting, authored reload/fire animations and full skeletal combat blending remain future work.
 - Godot 4.3 automated validation is required for this batch. Android/Windows device grip alignment, animation appearance and performance QA remain outstanding.
+
+
+## Current execution update (2026-12-10 — rig-aware weapon attachment)
+- Added runtime Skeleton3D discovery and normalized right-hand bone-name matching for the imported soldier asset.
+- When a matching right-hand bone exists, the weapon is attached through BoneAttachment3D; otherwise the tested model-space socket remains the fallback.
+- Imported animation selection now prioritizes available reload / aim / firing clips before locomotion, without assuming those clips exist.
+- Added smoke assertions and public accessors for selected socket mode, discovered hand bone and imported animation names.
+- The GLB's actual bone and animation inventory is resolved by the running Godot import, not inferred from its filename. If clips are absent, procedural pose handling remains the fallback. Hand alignment and device performance QA are still outstanding.
