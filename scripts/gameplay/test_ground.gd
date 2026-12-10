@@ -190,7 +190,7 @@ func _build_world() -> void:
     _build_tech_base()
     _build_test_obstacles()
     _build_trees()
-    _build_environment_details()
+    _build_environment_details()\n    _build_world_expansion()
 
 
 func _build_road() -> void:
@@ -1039,3 +1039,87 @@ func _on_player_eliminated() -> void:
 func _retry_practice() -> void:
     get_tree().paused = false
     get_tree().reload_current_scene()
+
+
+# ---------------------------------------------------------------- full battleground expansion (original Bihar-inspired art pass)
+
+func _build_world_expansion() -> void:
+    _build_floodplain_fields()
+    _build_rural_compounds()
+    _build_logistics_depot()
+    _build_roadside_checkpoint()
+    _build_cover_network()
+    _build_world_signage()
+
+
+func _build_floodplain_fields() -> void:
+    # Floodplain plots, raised field ridges and irrigation channels on the eastern edge.
+    var field_palette := [Color(0.38,0.43,0.20), Color(0.49,0.47,0.22), Color(0.30,0.39,0.18)]
+    for row in range(3):
+        for col in range(4):
+            var x := 78.0 + float(col) * 8.0
+            var z := -5.0 + float(row) * 15.0
+            _box(Vector3(x,0.018,z),Vector3(7.2,0.035,13.5),field_palette[(row + col) % field_palette.size()],Vector3.ZERO,false)
+            for ridge in range(4):
+                _detail_box(self,Vector3(x - 3.0 + float(ridge) * 2.0,0.07,z),Vector3(0.12,0.10,12.8),Color(0.26,0.31,0.14))
+    for z in [-8.0,7.0,22.0,37.0]:
+        _box(Vector3(101.0,0.025,z),Vector3(1.0,0.05,14.0),Color(0.12,0.27,0.24),Vector3.ZERO,false)
+    _label("GANGA FLOODPLAIN  ·  FIELDS",Vector3(86,4,45))
+
+
+func _build_rural_compounds() -> void:
+    # Two navigable courtyard compounds with low perimeter walls and hard cover.
+    for compound in [Vector2(-88.0,-48.0),Vector2(88.0,66.0)]:
+        var cx := compound.x
+        var cz := compound.y
+        _box(Vector3(cx,0.18,cz),Vector3(22,0.36,18),Color(0.48,0.43,0.32),Vector3.ZERO,false)
+        for side in [-1.0,1.0]:
+            _box(Vector3(cx + side * 10.6,0.75,cz),Vector3(0.55,1.5,18),Color(0.56,0.49,0.37))
+            _box(Vector3(cx,0.75,cz + side * 8.6),Vector3(22,1.5,0.55),Color(0.56,0.49,0.37))
+        _box(Vector3(cx - 4.2,1.55,cz - 2.2),Vector3(7.2,3.1,5.6),Color(0.68,0.55,0.39),Vector3.ZERO,true,true)
+        _box(Vector3(cx - 4.2,3.2,cz - 2.2),Vector3(7.8,0.22,6.2),Color(0.32,0.18,0.12))
+        _box(Vector3(cx + 4.2,0.7,cz + 2.0),Vector3(2.4,1.4,1.2),Color(0.32,0.24,0.15))
+        _detail_box(self,Vector3(cx - 4.2,1.6,cz - 5.05),Vector3(1.3,1.4,0.08),Color(0.08,0.13,0.16))
+        _label("RURAL COMPOUND",Vector3(cx,5.6,cz + 10.0))
+
+
+func _build_logistics_depot() -> void:
+    # Freight yard with stacked containers, loading dock, warehouse shell and gantry.
+    _box(Vector3(88,0.04,-64),Vector3(28,0.08,34),Color(0.22,0.23,0.22),Vector3.ZERO,false)
+    _box(Vector3(88,2.4,-75),Vector3(18,4.8,12),Color(0.48,0.49,0.46),Vector3.ZERO,true,true)
+    _box(Vector3(88,4.95,-75),Vector3(19,0.25,13),Color(0.12,0.15,0.17))
+    for x in [78.0,84.0,90.0,96.0]:
+        _box(Vector3(x,1.2,-54),Vector3(5.6,2.4,2.4),Color(0.42,0.18,0.13),Vector3(0,90,0),true,true)
+        _box(Vector3(x,3.65,-54),Vector3(5.6,2.4,2.4),Color(0.16,0.29,0.38),Vector3(0,90,0),true,true)
+    for x in [76.0,100.0]:
+        _box(Vector3(x,5.2,-64),Vector3(0.45,10.4,0.45),Color(0.20,0.22,0.24))
+    _box(Vector3(88,10.2,-64),Vector3(24,0.4,0.45),Color(0.20,0.22,0.24))
+    _label("BIHTA FREIGHT & LOGISTICS",Vector3(88,12,-76))
+
+
+func _build_roadside_checkpoint() -> void:
+    # Small original security checkpoint near the highway, with sandbag cover.
+    _box(Vector3(42,0.12,12),Vector3(18,0.24,12),Color(0.31,0.30,0.25),Vector3.ZERO,false)
+    _box(Vector3(42,2.2,7),Vector3(0.35,4.4,0.35),Color(0.24,0.25,0.25))
+    _box(Vector3(42,2.2,17),Vector3(0.35,4.4,0.35),Color(0.24,0.25,0.25))
+    _box(Vector3(42,4.45,12),Vector3(0.45,0.35,10.4),Color(0.17,0.20,0.20))
+    for i in range(5):
+        _detail_box(self,Vector3(34.0 + float(i) * 3.0,0.48,16.2),Vector3(2.7,0.8,0.72),Color(0.55,0.47,0.32))
+    _detail_box(self,Vector3(42,0.08,6.4),Vector3(2.2,0.12,0.35),Color(0.78,0.68,0.42))
+
+
+func _build_cover_network() -> void:
+    # Purposeful low cover lanes, broken wall sections and concrete drainage culverts.
+    for p in [Vector2(-30,48),Vector2(-18,52),Vector2(-6,48),Vector2(8,50),Vector2(22,48)]:
+        _box(Vector3(p.x,0.65,p.y),Vector3(5.8,1.3,0.55),Color(0.43,0.42,0.38),Vector3(0,0,0),true,true)
+    for p in [Vector2(-32,34),Vector2(-18,30),Vector2(-2,34),Vector2(14,30),Vector2(30,34)]:
+        _box(Vector3(p.x,0.55,p.y),Vector3(4.0,1.1,0.5),Color(0.50,0.46,0.37),Vector3(0,0,0),true,true)
+    for x in [-44.0,-28.0,-12.0,4.0,20.0]:
+        _detail_cylinder(self,Vector3(x,0.48,43),0.52,0.9,Color(0.36,0.38,0.37),0.22)
+
+
+func _build_world_signage() -> void:
+    _label("THE REBEL ZONE  ·  BIHTA",Vector3(0,7,14))
+    _label("NH-83  ·  BIHTA CORRIDOR",Vector3(44,5,5))
+    _label("INDUSTRIAL FREIGHT YARD",Vector3(88,7,-43))
+    _label("EASTERN AGRICULTURAL BELT",Vector3(82,5,42))
