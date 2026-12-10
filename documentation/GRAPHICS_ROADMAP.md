@@ -50,7 +50,8 @@ The current procedural soldier is a temporary gameplay placeholder and must not 
 - Source page: https://vinish.dev/free-3d-models/soldiers
 - Direct GLB: https://vinish-models.pages.dev/soldiers/infantry-soldier.glb
 - License: CC BY 4.0; game credits must include: "Infantry Soldier" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. If modified, identify it as recoloured/modified.
-- This is a candidate, not yet integrated. Before adoption, download and inspect the GLB in Godot/Blender, confirm textures and animation clips import correctly, confirm its rig can support weapon aiming/reload, and add the required attribution to the project. Source details and license are documented on the model page.
+- The player controller now supports loading this GLB at `res://assets/characters/infantry_soldier.glb` and automatically selecting Idle/Walk/Run clips from an imported AnimationPlayer. The binary model itself is not yet present in the repository; the procedural fallback remains active until the user adds the downloaded GLB. Import instructions are in `assets/characters/README.md`.
+- Before release, inspect the GLB in Godot/Blender, confirm textures and animation clips import correctly, attach the weapon to the right-hand bone, add aim/fire/reload/crouch/jump/landing animations, and test Android performance. Attribution is recorded in `documentation/ASSET_CREDITS.md`.
 - If this model's visual style or rig is unsuitable, use an original Blender model or another verified compatible license-safe model; do not ship an unreviewed asset.
 
 ### Asset and release gate
