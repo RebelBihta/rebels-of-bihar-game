@@ -66,6 +66,9 @@ func _run_tests() -> void:
     _check(bool(terrain_instance.get("_terrain_ready")), "Copernicus DEM height sampler is initialized")
     var satellite_material = near_terrain_chunk.get_active_material(0) if near_terrain_chunk != null else null
     _check(satellite_material is StandardMaterial3D and satellite_material.albedo_texture != null, "Sentinel-2 satellite image is bound to the terrain material")
+    var battle_map = scene.get("battle_map")
+    _check(battle_map != null and battle_map.get("satellite_texture") != null, "full-screen tactical map loads the Bihta satellite texture")
+    _check(battle_map.has_method("_draw_satellite_map"), "full-screen map provides satellite imagery mode")
     _check(scene.has_method("_terrain_height_at"), "practice scene exposes DEM surface-height placement helper")
     _check(scene.has_method("_terrain_strip_x"), "practice scene exposes subdivided terrain-following strip builder")
     var terrain_road = scene.find_child("NH83TerrainRoad", true, false)
