@@ -71,7 +71,7 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 
 
 ## Distance-based terrain LOD and structure supports
-- Each terrain chunk now has a full-resolution near mesh and a half-resolution far mesh. The near mesh is visible to 180 m; the reduced mesh takes over from 180 m to 1,000 m. Full-resolution static collision remains active so visual LOD does not change gameplay collision.
+- Each terrain chunk now has a full-resolution near mesh and a half-resolution far mesh. The near mesh is visible to 1,800 m; the reduced mesh takes over from 1,800 m to 5,000 m. Full-resolution static collision remains active so visual LOD does not change gameplay collision.
 - Chunk meshes are positioned around their own centres, making visibility-range distance checks meaningful per chunk. The global bilinear height sampler is marked ready only after the chunk build completes.
 - Building foundations now include a level cap slab with collision and four terrain-sampled concrete support piers. Village houses, market shops, station platform elements and industrial containers are seated against the calculated foundation datum.
 - The canal bridge now has four static concrete support piers at the deck approaches. Pier height is derived from the terrain sampler.
@@ -92,3 +92,5 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - AOI: Bihta-Amhara, WGS84 bounds 84.84,25.53,84.90,25.584; 6,000 m square. DEM P01–P99 elevation is 55.151–64.076 m (8.925 m relief). Sentinel scene S2A_T44RRP_20261209T045511_L2A was acquired 2026-12-09; reported cloud cover 0.012297%.
 - `bihta_dem_metadata.json` is read at runtime to set terrain world span and vertical scale. The RGB satellite texture is loaded by the terrain material. Attribution is recorded in `SOURCE_CREDITS.md`.
 - DEM is a 30 m surface model resampled to 257x257; it cannot resolve every building, culvert or road crown. Fine infrastructure still needs manual/engineered placement and visual validation.
+
+- LOD visibility ranges are scaled to the installed 6 km AOI: full-detail terrain to 1,800 m from each chunk origin and reduced far terrain from 1,800 m to 5,000 m, so central gameplay and distant map chunks are not accidentally culled.
