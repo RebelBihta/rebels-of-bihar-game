@@ -1025,7 +1025,7 @@ func _build_enemy_bots() -> void:
         var point := patrol_points[index]
         var bot = EnemyBotScript.new()
         bot.name = "BihtaEnemyBot_%02d" % index
-        bot.position = Vector3(point.x, _terrain_height_at(point.x, point.y) + 0.95, point.y)
+        bot.position = Vector3(point.x, _terrain_height_at(point.x, point.y) + 0.05, point.y)
         add_child(bot)
 
 func _start_drop_test() -> void:
