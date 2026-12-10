@@ -1089,8 +1089,8 @@ func _build_floodplain_fields() -> void:
 func _build_rural_compounds() -> void:
     # Two navigable courtyard compounds with low perimeter walls and hard cover.
     for compound in [Vector2(-88.0,-48.0),Vector2(88.0,66.0)]:
-        var cx := compound.x
-        var cz := compound.y
+        var cx: float = compound.x
+        var cz: float = compound.y
         _box(Vector3(cx,0.18,cz),Vector3(22,0.36,18),Color(0.48,0.43,0.32),Vector3.ZERO,false)
         for side in [-1.0,1.0]:
             _box(Vector3(cx + side * 10.6,0.75,cz),Vector3(0.55,1.5,18),Color(0.56,0.49,0.37))
@@ -1147,7 +1147,7 @@ func _build_world_signage() -> void:
 func _cycle_player_outfit() -> void:
     if player == null or player.appearance_system == null:
         return
-    var selected := player.appearance_system.cycle_outfit()
+    var selected: String = str(player.appearance_system.cycle_outfit())
     if outfit_button != null:
         outfit_button.text = "OUTFIT  ·  " + selected
     if hit_label != null:
