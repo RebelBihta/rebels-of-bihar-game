@@ -89,7 +89,8 @@ func _run_tests() -> void:
     for practice_target in practice_targets:
         var sampled_height: float = float(scene.call("_terrain_height_at", practice_target.position.x, practice_target.position.z))
         if practice_target.is_in_group("enemy_bot"):
-            _check(is_equal_approx(practice_target.position.y, sampled_height + 0.05), "enemy bot spawn uses DEM ground height plus capsule clearance")
+            var bot_home: Vector3 = practice_target.get("home_position")
+            _check(is_equal_approx(bot_home.y, sampled_height + 0.05), "enemy bot home spawn uses DEM ground height plus capsule clearance")
         else:
             _check(is_equal_approx(practice_target.position.y, sampled_height), "practice target is aligned to sampled terrain height")
     var medkit_world_pickup = scene.find_child("MED_KIT", true, false)
@@ -111,22 +112,22 @@ func _run_tests() -> void:
     _check(scene.find_child("VillageHouseFoundation_-80_25PerimeterSupport_1_0", true, false) != null, "village foundation has intermediate terrain-cut perimeter supports")
     var enterable_house := scene.find_child("EnterableVillageHouse", true, false)
     _check(enterable_house != null and enterable_house.is_in_group("enterable_building"), "village includes a tagged enterable building shell")
-    var enterable_houses: Array[Node] = scene.get_nodes_in_group("enterable_building")
+    var enterable_houses: Array[Node] = get_nodes_in_group("enterable_building")
     _check(enterable_houses.size() == 3, "three village houses have enterable interiors")
     _check(scene.find_child("VillageHouseAmmoLoot", true, false) != null, "first enterable village house contains a collectible ammo pickup")
     _check(scene.find_child("VillageHouseAmmoLoot_-66_45", true, false) != null and scene.find_child("VillageHouseAmmoLoot_-52_25", true, false) != null, "other enterable houses contain separate interior loot")
     _check(scene.find_child("VillageHouseRoofAmmoLoot", true, false) != null, "first village house has rooftop loot reachable by exterior stairs")
     _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "enterable house remains seated on the DEM foundation cap")
     _check(scene.find_child("VillageHouseFoundation_-80_25PerimeterSupport_1_0", true, false) != null, "enterable house foundation retains terrain-cut supports")
-    var combat_cover: Array[Node] = scene.get_nodes_in_group("combat_cover")
+    var combat_cover: Array[Node] = get_nodes_in_group("combat_cover")
     _check(combat_cover.size() == 14, "market, village, industrial, tech-base and route cover props are generated")
-    var village_route_cover: Array[Node] = scene.get_nodes_in_group("village_combat_route")
+    var village_route_cover: Array[Node] = get_nodes_in_group("village_combat_route")
     _check(village_route_cover.size() == 4, "four staggered cover positions connect village building approaches")
     for route_index in village_route_cover.size():
         _check(int(village_route_cover[route_index].get_meta("route_order", -1)) == route_index, "village combat route cover keeps a stable traversal order")
     for cover_piece in combat_cover:
         _check(cover_piece is StaticBody3D and cover_piece.get_child_count() >= 2, "combat cover has visible geometry and static collision")
-    var enemy_bots: Array[Node] = scene.get_nodes_in_group("enemy_bot")
+    var enemy_bots: Array[Node] = get_nodes_in_group("enemy_bot")
     _check(enemy_bots.size() == 2, "two offline enemy patrol bots spawn in the Bihta practice area")
     for enemy_bot in enemy_bots:
         _check(enemy_bot.has_method("_has_line_of_sight") and enemy_bot.has_method("_fire_at_target"), "enemy bot includes line-of-sight and hitscan combat logic")
