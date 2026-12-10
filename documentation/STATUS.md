@@ -480,3 +480,12 @@
 - Existing imported soldier animation clips remain best-effort locomotion; unknown GLB bone names are not guessed, so skeletal hand retargeting is not claimed.
 - Added smoke assertions for the weapon socket, weapon parenting, combat-pose hooks and reload bolt.
 - These are lightweight procedural presentation improvements, not authored mocap or a full AnimationTree combat set. Real-device grip alignment, imported soldier scale/orientation and Android frame-time QA remain required.
+
+
+## Phase 2.13 — Rig-aware weapon socket and imported combat clip selection
+- Player now searches the imported soldier hierarchy for a Skeleton3D and discovers a right-hand bone by normalized name matching; no specific GLB bone name is assumed.
+- When a right-hand bone is found, a BoneAttachment3D becomes the weapon socket. Rigs without a matching hand bone keep the stable model-space fallback socket.
+- Imported AnimationPlayer clip selection now gives reload, aim and firing clips priority when matching clips exist, then returns to jump/run/walk/idle locomotion selection.
+- Added runtime metadata accessors for socket mode, discovered hand-bone name and imported animation names; smoke tests assert safe socket mode and metadata APIs.
+- Actual imported GLB hand orientation, bone naming and available combat clip names are determined at runtime. If the asset has no combat clips, the procedural fallback poses remain active; this does not manufacture missing skeletal animation data.
+- Visual grip offsets still require Android/Windows runtime inspection and calibration.
