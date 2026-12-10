@@ -245,3 +245,12 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Supply crates can roll attachments with weighted rarity: rare red-dot/compensator, epic angled grip, legendary 2x scope. Four deterministic item rolls per cache are retained for reproducible tests.
 - Attachment pickups display rarity labels and distinct rarity colors. The weapon loadout UI exposes equip buttons for every attachment and consumes bag inventory on equip.
 - Tests verify rarity labels and fixed cache roll count. No online economy, persistence, or ranked server loot authority exists yet.
+
+
+## Current execution update (2026-12-10 — ground weapons and slot swapping)
+- Added V-9 Compact SMG and S-14 Marksman as additional weapon archetypes in the offline prototype.
+- Physical weapon loot replaces a chosen main slot. The displaced weapon reappears as a ground pickup with its magazine/reserve ammo and rarity preserved; duplicates, invalid slots and pistol-as-main replacements are rejected.
+- Exactly two main slots remain enforced, with the pistol retained as a separate sidearm.
+- Common/Rare/Epic/Legendary weapon tiers apply small damage adjustments of 0% / 1% / 2.5% / 4%; no other stat is inflated by rarity.
+- Added regression assertions for weapon pickup/swap/drop, ammo and slot preservation, invalid input rejection and rarity modifiers.
+- This remains local/offline prototype logic; no server-side inventory, persistent loot, online ranked authority or device playtest is claimed.
