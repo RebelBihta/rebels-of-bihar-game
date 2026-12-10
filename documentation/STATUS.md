@@ -145,3 +145,11 @@
 - Existing weapon stats, ammo, fire rate, recoil, hit detection and the two-main-plus-sidearm loadout rules are unchanged.
 - These are lightweight procedural visual details, not final scanned/production weapon assets. Weapon grip alignment with the imported soldier GLB still needs device inspection.
 - Godot 4.3 GitHub Actions run 134 passed editor import/script parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests. Android visual/touch QA remains pending.
+
+
+## Phase 2.14 — Bihar place-name region overview
+- Expanded tactical map now switches to a Bihar region overview with the exact places previously requested: Patna, Bodh Gaya, Rajgir, Nalanda, Vaishali, Sasaram, Madhubani and Valmiki Nagar.
+- Patna landmarks include Gandhi Maidan and Ganga Riverfront; Sasaram includes Rohtas Fortress.
+- Bihta area is called out with Bihta, IIT Patna / Amhara, NIT Patna - Bihta and NSIT - Amhara.
+- The current playable 200 x 200 metre area remains the Bihta prototype; the statewide view is a schematic regional overview, not a surveyed/georeferenced map. The live player is marked in the Bihta area.
+- Automated Godot 4.3 validation is pending for this update. Device visual QA and exact geographic/landmark layout remain to be checked.
