@@ -429,7 +429,7 @@ func _build_village() -> void:
             _terrain_foundation("VillageHouseFoundation_%d_%d" % [cx, cz], float(cx), float(cz), 6.4, 6.4)
             var house_base_y := _terrain_foundation_base_y(float(cx), float(cz), 6.4, 6.4)
             var c: Color = palette[i % palette.size()]
-            if cx == -80 and cz == 25:
+            if (cx == -80 and cz == 25) or (cx == -66 and cz == 45) or (cx == -52 and cz == 25):
                 _build_enterable_village_house(float(cx), float(cz), house_base_y, c)
             else:
                 _box_at_foundation_base(Vector3(cx, 1.6, cz), Vector3(6, 3.2, 6), c, house_base_y, Vector3.ZERO, true, true)
@@ -442,7 +442,7 @@ func _build_village() -> void:
 ## The front doorway and two side windows are deliberately left open in the wall layout.
 func _build_enterable_village_house(cx: float, cz: float, base_y: float, wall_color: Color) -> void:
     var house := Node3D.new()
-    house.name = "EnterableVillageHouse"
+    house.name = "EnterableVillageHouse" if cx == -80.0 and cz == 25.0 else "EnterableVillageHouse_%d_%d" % [int(cx), int(cz)]
     house.add_to_group("enterable_building")
     add_child(house)
 
@@ -466,6 +466,10 @@ func _build_enterable_village_house(cx: float, cz: float, base_y: float, wall_co
         _box_at_foundation_base(Vector3(sx, wall_y, cz + 2.15), Vector3(wall_t, wall_h, 1.5), wall_color, base_y)
         _box_at_foundation_base(Vector3(sx, 0.92, cz), Vector3(wall_t, 0.95, 1.4), wall_color, base_y)
         _box_at_foundation_base(Vector3(sx, 2.62, cz), Vector3(wall_t, 0.72, 1.4), wall_color, base_y)
+    # Interior partition: two rooms connected by a central doorway.
+    _box_at_foundation_base(Vector3(cx - 2.0, 1.5, cz - 0.15), Vector3(2.0, 2.6, 0.18), wall_color.darkened(0.12), base_y)
+    _box_at_foundation_base(Vector3(cx + 2.0, 1.5, cz - 0.15), Vector3(2.0, 2.6, 0.18), wall_color.darkened(0.12), base_y)
+    _box_at_foundation_base(Vector3(cx, 2.72, cz - 0.15), Vector3(2.0, 0.32, 0.18), wall_color.darkened(0.12), base_y)
     # Door threshold and two visible window sills.
     _box_at_foundation_base(Vector3(cx, 0.12, cz + 2.92), Vector3(1.35, 0.18, 0.5), Color(0.38, 0.36, 0.32), base_y)
     for side in [-1.0, 1.0]:
@@ -478,14 +482,30 @@ func _build_enterable_village_house(cx: float, cz: float, base_y: float, wall_co
 
     # Loot is inside the room, reachable through the front doorway.
     var room_loot = LootPickupScript.new()
-    room_loot.name = "VillageHouseAmmoLoot"
+    room_loot.name = "VillageHouseAmmoLoot" if cx == -80.0 and cz == 25.0 else "VillageHouseAmmoLoot_%d_%d" % [int(cx), int(cz)]
     room_loot.pickup_type = 2
     room_loot.amount = 30
     room_loot.ammo_weapon_id = "carbine"
     room_loot.label_text = "CARBINE AMMO"
-    room_loot.position = Vector3(cx - 0.65, base_y + 0.02, cz - 0.25)
+    room_loot.position = Vector3(cx - 0.65, base_y + 0.02, cz - 1.75)
     add_child(room_loot)
 
+
+    # Exterior stepped roof route and rooftop pistol-ammo pickup on the first house.
+    if cx == -80.0 and cz == 25.0:
+        for step_index in 8:
+            var step_height := 0.38 + float(step_index) * 0.39
+            var step_z := cz + 2.35 - float(step_index) * 0.62
+            _box_at_foundation_base(Vector3(cx - 4.05, step_height * 0.5, step_z), Vector3(1.35, step_height, 0.72), Color(0.43, 0.43, 0.42), base_y, Vector3.ZERO, true, true)
+        _box_at_foundation_base(Vector3(cx - 3.45, 3.18, cz - 2.55), Vector3(1.5, 0.22, 1.5), Color(0.43, 0.43, 0.42), base_y, Vector3.ZERO, true, true)
+        var roof_loot = LootPickupScript.new()
+        roof_loot.name = "VillageHouseRoofAmmoLoot"
+        roof_loot.pickup_type = 2
+        roof_loot.amount = 20
+        roof_loot.ammo_weapon_id = "pistol"
+        roof_loot.label_text = "PISTOL AMMO"
+        roof_loot.position = Vector3(cx - 3.4, base_y + 3.35, cz - 2.5)
+        add_child(roof_loot)
 
 
 
