@@ -201,3 +201,12 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Local squad AI attempts a four-second rescue of a downed player when a companion is close and no enemy bot is within the immediate threat radius. Successful rescue restores 45 HP and adds local support credit.
 - Squad companions use nearby authored combat-cover props as simple movement destinations while enemies are present; AGGRESSIVE command retains its advance behavior.
 - Automated smoke coverage checks the new crawl/rescue entry points and player recovery state. This is still offline AI; no navigation mesh, tactical line-of-sight cover solver, prone animation, networking, or online ranked behavior is included.
+
+
+## Offline squad survival and combat feedback milestone
+- [x] Keep the offline match active when the player is eliminated but at least one squadmate remains active.
+- [x] Declare a local team wipe only after the player is out and all squadmates are eliminated.
+- [x] Differentiate SUPPORT positioning and FLANKER movement for enemy bots.
+- [x] Add lightweight hit and revive visual feedback and headless regression checks.
+- [ ] Replace procedural feedback with authored character animation clips and tune team survival against full matches.
+- [ ] Implement server-authoritative team state, placement and rank transactions before online ranked play.
