@@ -1,21 +1,37 @@
-# Character asset import
+# Character asset import and integration
 
-The player controller now looks for this optional imported Godot scene:
+## Current repository state
+
+The licensed **Infantry Soldier** model is already committed at:
 
 `res://assets/characters/infantry_soldier.glb`
 
-To enable the rigged character:
-1. Open the Infantry Soldier model page: https://vinish.dev/free-3d-models/soldiers
-2. Select **Infantry Soldier** and download its **GLB** file.
-3. Copy/rename it to `assets/characters/infantry_soldier.glb` in this repository.
-4. Open the project in Godot 4.3 and let the GLB import finish.
-5. Run the combat scene and verify scale, facing, texture import and the Idle/Walk/Run animation names.
+The player controller loads this GLB automatically when Godot imports it. The GLB metadata confirms:
+- 17-bone humanoid skeleton: Hips, Spine, Chest, Neck, Head, both arms/hands and both legs/feet.
+- Animation clips: `Idle`, `Walk`, and `Run`.
+- 13 mesh primitives and approximately 1.5 MB source file size.
+- Model source metadata and CC BY 4.0 credit are embedded in the GLB.
 
-The controller detects an AnimationPlayer recursively and plays Idle, Walk or Run according to movement. If the GLB is absent, the game intentionally falls back to its procedural placeholder so the project remains runnable.
+## Godot setup
 
-## Important integration checks still required
-- Inspect the imported skeleton and locate the right-hand bone.
-- Attach the selected weapon to a BoneAttachment3D and calibrate its grip/orientation.
-- Add/retarget Aim, Fire, Reload, crouch, jump/fall and landing animations; the source pack only documents Idle/Walk/Run.
-- Verify material texture paths and Android texture import.
-- Test on a physical Android phone for frame pacing and memory.
+1. Open the repository in **Godot 4.3**.
+2. Wait for the automatic GLB import to finish.
+3. Run the practice scene. The player controller prefers the imported rigged soldier and only uses the procedural model if the GLB cannot be loaded.
+4. Check model scale, facing, imported materials and animation playback in the running scene.
+
+## Current animation behavior
+
+- Idle plays while stationary.
+- Walk plays during normal movement.
+- Run plays while sprinting and during airborne movement as a temporary fallback.
+- Animation transitions use a short cross-fade.
+
+## Remaining character integration work
+
+- Add a proper right-hand weapon socket and calibrate the weapon grip against the imported skeleton.
+- Retarget/add aim, fire, reload, crouch, jump/fall and landing animations; the supplied asset only contains Idle/Walk/Run.
+- Verify hand/arm pose compatibility with the existing third-person camera and weapon system.
+- Profile draw calls, materials, texture memory and frame pacing on a physical Android device.
+- Inspect low/medium/high quality settings and reduce texture/animation cost if required.
+
+Do not describe the character as fully production-ready or photorealistic until the weapon pose/animation set and real-device QA are complete.
