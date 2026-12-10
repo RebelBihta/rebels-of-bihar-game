@@ -30,11 +30,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config"
-          if [ -d /root/.config/godot ]; then
-            cp -a /root/.config/godot "$HOME/.config/"
-          fi
-          if [ -d "/root/.local/share/godot/export_templates/4.3.stable" ]; then
-            cp -a /root/.local/share/godot/export_templates/4.3.stable "$HOME/.local/share/godot/export_templates/"
+          if [ "$HOME" != "/root" ]; then
+            if [ -d /root/.config/godot ]; then
+              cp -a /root/.config/godot "$HOME/.config/"
+            fi
+            if [ -d "/root/.local/share/godot/export_templates/4.3.stable" ]; then
+              cp -a /root/.local/share/godot/export_templates/4.3.stable "$HOME/.local/share/godot/export_templates/"
+            fi
           fi
           godot --version
           test -d "$HOME/.local/share/godot/export_templates/4.3.stable"
