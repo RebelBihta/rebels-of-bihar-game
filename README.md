@@ -137,3 +137,6 @@ The active development branch is `feature/full-game-world-weapons-characters`. T
 
 - Map structures and cover are still procedural blockout geometry. Production terrain, detailed Blender buildings/interiors, foliage and PBR texture sets remain future work.
 
+
+- Added five attachment types (red dot, 4x optic, vertical grip, muzzle brake, suppressor and extended magazine pickups) with per-weapon modifiers and optic-dependent ADS zoom.
+- Weapon damage now falls off by weapon range; practice targets support headshot zones and double-damage feedback.
