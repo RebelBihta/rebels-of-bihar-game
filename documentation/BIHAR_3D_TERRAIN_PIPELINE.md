@@ -128,3 +128,10 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - Four staggered static sandbag barriers form short cover-to-cover movement hops between village house approaches.
 - Route props sample DEM elevation through the existing terrain-aware placement helper, have collision, and expose village_combat_route group membership plus route_order metadata.
 - This provides authored player cover lanes only; bots, navigation meshes, pathfinding and live multiplayer movement are not implemented by this batch.
+
+
+## Offline enemy patrol prototype
+- Two enemy CharacterBody3D units spawn in the local Bihta practice area at DEM-sampled elevations.
+- The lightweight AI uses direct steering for patrol/chase, line-of-sight ray tests, short-range engagement and cooldown-based hitscan attacks. Collision queries include terrain and player layers so static cover can block shots.
+- Bots share the damageable group and can be eliminated by the existing player weapon ray system.
+- This is deliberately an offline prototype; there is no NavigationServer path mesh, network simulation or ranked matchmaking. Validate obstacle traversal, cover behavior, hit feedback and mobile performance in a real Godot runtime before treating the AI as production-ready.
