@@ -128,4 +128,4 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Added a live tactical minimap to the gameplay HUD, with tap-to-expand full-screen view, player marker/facing, landmark markers and live safe-zone ring.
 - Expanded map uses square world proportions and does not pause the match. Mobile touch movement is released/disabled while the map is open.
 - Added procedural firearm detail geometry while preserving existing combat tuning and weapon slot limits.
-- Automated validation is queued in GitHub Actions run 134. Real Android screen-layout, tap-target, frame-rate and soldier/weapon grip checks remain outstanding.
+- Godot 4.3 automated validation passed in GitHub Actions run 134. Real Android screen-layout, tap-target, frame-rate and soldier/weapon grip checks remain outstanding.
