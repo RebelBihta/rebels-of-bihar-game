@@ -438,8 +438,8 @@ func _build_village() -> void:
     _label("VILLAGE (placeholder)", Vector3(-66, 7, 35))
 
 
-## One small village house is a real walk-in shell; remaining houses stay lightweight blocks.
-## The front doorway and two side windows are deliberately left open in the wall layout.
+## Three village houses are walk-in shells; remaining plots stay lightweight blocks.
+## Front doorways and side window openings stay clear for movement and firing lanes.
 func _build_enterable_village_house(cx: float, cz: float, base_y: float, wall_color: Color) -> void:
     var house := Node3D.new()
     house.name = "EnterableVillageHouse" if cx == -80.0 and cz == 25.0 else "EnterableVillageHouse_%d_%d" % [int(cx), int(cz)]
@@ -623,6 +623,21 @@ func _build_combat_cover() -> void:
     var tech_cover := _box(Vector3(48.0, 0.65, 52.0), Vector3(7.0, 1.2, 0.7), concrete, Vector3.ZERO, true, true)
     tech_cover.name = "TechBaseApproachCover"
     tech_cover.add_to_group("combat_cover")
+    # Staggered cover-to-cover route around the three enterable village houses.
+    var village_route_points: Array[Vector3] = [
+        Vector3(-91.0, 0.55, 42.0),
+        Vector3(-73.0, 0.55, 36.0),
+        Vector3(-59.0, 0.55, 35.0),
+        Vector3(-43.0, 0.55, 42.0)
+    ]
+    for route_index in village_route_points.size():
+        var route_position := village_route_points[route_index]
+        var route_cover := _box(route_position, Vector3(4.2, 1.1, 0.65), sandbag, Vector3(0.0, 90.0, 0.0), true, true)
+        route_cover.name = "VillageCombatRouteCover_%02d" % route_index
+        route_cover.add_to_group("combat_cover")
+        route_cover.add_to_group("village_combat_route")
+        route_cover.set_meta("route_order", route_index)
+
 
 
 func _build_test_obstacles() -> void:
