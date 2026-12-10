@@ -266,6 +266,19 @@ func _run_tests() -> void:
     _check(weapons.weapon_switch_time > 0.0, "weapon switch triggers transition feedback")
     _check(weapons.add_reserve_ammo("shotgun", 8), "shotgun ammo pickup adds reserve")
     _check(weapons.get_loadout_text().contains("PISTOL SIDEARM"), "loadout text includes pistol")
+    _check(weapons.has_method("pickup_ground_weapon"), "ground weapon pickup and slot-swap API is available")
+    var original_slot_zero: String = weapons.main_slots[0]
+    var swap_result: Dictionary = weapons.pickup_ground_weapon("smg", 0, 1, 28, 64)
+    _check(bool(swap_result.get("accepted", false)), "valid ground weapon replaces the selected main slot")
+    _check(weapons.main_slots[0] == "smg" and int(weapons.ammo_in_mag["smg"]) == 28, "picked-up weapon and magazine ammo enter the selected slot")
+    _check(str(swap_result.get("weapon_id", "")) == original_slot_zero and int(swap_result.get("slot_index", -1)) == 0, "replaced weapon is returned with its original slot for a ground drop")
+    _check(not weapons.pickup_ground_weapon("smg", 1, 0).get("accepted", false), "duplicate weapon pickup is rejected without duplication")
+    _check(not weapons.pickup_ground_weapon("pistol", 0, 0).get("accepted", false), "sidearm cannot replace a main weapon slot")
+    _check(not weapons.pickup_ground_weapon("dmr", 2, 0).get("accepted", false), "invalid third main slot is rejected")
+    weapons.select_slot(0)
+    _check(weapons.get_weapon_rarity_label("smg") == "RARE" and weapons.get_current_damage() > 17.0, "rare weapon tier applies a restrained damage bonus")
+    var restore_result: Dictionary = weapons.pickup_ground_weapon(original_slot_zero, 0, 0, int(swap_result["magazine"]), int(swap_result["reserve"]))
+    _check(bool(restore_result.get("accepted", false)) and weapons.main_slots[0] == original_slot_zero, "weapon swap can restore the displaced weapon without losing slot ownership")
     _check(weapons.pickup_attachment("compensator"), "attachment loot enters player attachment bag")
     _check(weapons.get_attachment_inventory_text().contains("COMPENSATOR"), "attachment bag displays collected part")
     _check(weapons.equip_attachment_from_inventory("compensator"), "collected attachment equips to current weapon")
@@ -276,6 +289,21 @@ func _run_tests() -> void:
     rarity_pickup.pickup_type = 3
     rarity_pickup.rarity = 3
     _check(rarity_pickup.get_rarity_label() == "LEGENDARY", "loot rarity labels resolve legendary tier")
+    var weapon_loot = pickup_script.new()
+    weapon_loot.pickup_type = 4
+    weapon_loot.weapon_id = "dmr"
+    weapon_loot.weapon_slot_index = 1
+    weapon_loot.rarity = 2
+    weapon_loot.label_text = "TEST MARKSMAN"
+    root.add_child(weapon_loot)
+    await process_frame
+    var displaced_weapon_id: String = weapons.main_slots[1]
+    weapon_loot.call("_on_body_entered", player)
+    await process_frame
+    _check(weapons.main_slots[1] == "dmr" and not is_instance_valid(weapon_loot), "physical weapon pickup swaps into its assigned slot and consumes the pickup")
+    var dropped_weapon = scene.find_child("Dropped_" + displaced_weapon_id.to_upper(), true, false)
+    _check(dropped_weapon != null, "replaced weapon is spawned back into the world as a pickup")
+    _check(dropped_weapon.weapon_slot_index == 1, "dropped weapon retains its original main slot")
     _check(load("res://scripts/battle_royale/match_rules.gd").roll_supply_cache(801103).size() == 4, "supply crate keeps four deterministic loot rolls")
 
     var stats = player.get("combat_stats")
