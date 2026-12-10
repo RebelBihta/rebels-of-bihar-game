@@ -73,6 +73,7 @@ func setup(owner_player: CharacterBody3D, camera: Camera3D) -> void:
     view_camera = camera
     _build_weapon_visual()
     shot_fired.connect(_on_shot_fired_visual)
+    shot_fired.connect(func() -> void: AudioManager.play_sfx("gunfire"))
     _emit_state()
 
 
@@ -223,6 +224,7 @@ func _shoot_ray(damage: float, spread: float) -> void:
         if target.has_method("apply_damage"):
             target.call("apply_damage", damage)
             hit_confirmed.emit(target.name)
+            AudioManager.play_sfx("impact")
 
 
 func _spawn_hit_spark(hit_position: Vector3, hit_normal: Vector3) -> void:
@@ -265,6 +267,7 @@ func begin_reload() -> void:
         return
 
     reloading = true
+    AudioManager.play_sfx("reload")
     reload_visual_elapsed = 0.0
     reload_visual_duration = float(spec["reload_time"])
     state_changed.emit("RELOADING  ·  " + str(spec["label"]))
