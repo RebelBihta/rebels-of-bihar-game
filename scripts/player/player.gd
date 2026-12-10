@@ -121,54 +121,75 @@ func _sphere(radius: float) -> SphereMesh:
 func _build_model() -> void:
     model = Node3D.new()
     add_child(model)
-    var armor := Color(0.16, 0.18, 0.22)
-    var dark := Color(0.09, 0.1, 0.12)
-    var neon := Color(1.0, 0.1, 0.15)
 
-    # Legs (pivot at the hip so they can swing)
+    # Muted military palette: avoid toy-like neon blocks and glossy plastic surfaces.
+    var armor := Color(0.105, 0.125, 0.13)
+    var fabric := Color(0.19, 0.22, 0.17)
+    var fabric_dark := Color(0.105, 0.125, 0.105)
+    var trim := Color(0.28, 0.30, 0.24)
+    var skin := Color(0.48, 0.34, 0.25)
+    var rubber := Color(0.055, 0.06, 0.06)
+    var rebel_red := Color(0.48, 0.035, 0.045)
+
+    # Legs: tapered-looking capsule forms with separate knees and combat boots.
     for side in [-1, 1]:
         var hip := Node3D.new()
-        hip.position = Vector3(0.14 * side, 0.85, 0.0)
+        hip.position = Vector3(0.14 * side, 0.86, 0.0)
         model.add_child(hip)
-        _part(hip, _capsule(0.12, 0.85), Vector3(0, -0.42, 0), dark)
+        _part(hip, _capsule(0.115, 0.86), Vector3(0, -0.43, 0), fabric)
+        _part(hip, _sphere(0.105), Vector3(0, -0.61, -0.015), fabric_dark)
+        _part(hip, _box(Vector3(0.17, 0.13, 0.19)), Vector3(0, -0.78, -0.055), rubber)
         legs.append(hip)
 
-    # Torso, belt, chest neon strip
-    torso_visual = _part(model, _box(Vector3(0.52, 0.62, 0.3)), Vector3(0, 1.2, 0), armor)
-    _part(model, _box(Vector3(0.54, 0.08, 0.32)), Vector3(0, 0.9, 0), dark)
-    _part(model, _box(Vector3(0.34, 0.04, 0.02)), Vector3(0, 1.32, -0.16), neon, true)
+    # Anatomical torso and neck; the carrier sits over the body rather than replacing it.
+    torso_visual = _part(model, _capsule(0.235, 0.70), Vector3(0, 1.20, 0), fabric)
+    torso_visual.scale = Vector3(1.12, 1.0, 0.82)
+    var neck_mesh := CylinderMesh.new()
+    neck_mesh.top_radius = 0.075
+    neck_mesh.bottom_radius = 0.09
+    neck_mesh.height = 0.16
+    _part(model, neck_mesh, Vector3(0, 1.58, 0), skin)
+    _part(model, _capsule(0.205, 0.60), Vector3(0, 1.22, -0.035), armor).scale = Vector3(1.08, 0.92, 0.72)
+    _part(model, _box(Vector3(0.43, 0.075, 0.34)), Vector3(0, 0.91, 0), fabric_dark)
 
-    # Helmet and visor (front of the character is -Z)
-    helmet_visual = _part(model, _sphere(0.19), Vector3(0, 1.62, 0), armor)
-    _part(model, _box(Vector3(0.26, 0.07, 0.06)), Vector3(0, 1.6, -0.18), neon, true)
+    # Head, helmet shell, padded rim and low-profile eye protection.
+    _part(model, _sphere(0.145), Vector3(0, 1.68, -0.015), skin)
+    helmet_visual = _part(model, _sphere(0.205), Vector3(0, 1.755, 0.005), armor)
+    helmet_visual.scale = Vector3(1.0, 0.76, 1.02)
+    _part(model, _box(Vector3(0.34, 0.045, 0.30)), Vector3(0, 1.70, 0.015), fabric_dark)
+    _part(model, _box(Vector3(0.235, 0.055, 0.035)), Vector3(0, 1.69, -0.137), rubber)
+    _part(model, _box(Vector3(0.12, 0.025, 0.018)), Vector3(0, 1.33, -0.205), rebel_red)
 
-    # Backpack
-    _part(model, _box(Vector3(0.36, 0.5, 0.18)), Vector3(0, 1.2, 0.24), dark)
-    _part(model, _box(Vector3(0.06, 0.06, 0.02)), Vector3(0, 1.35, 0.34), neon, true)
+    # Plate carrier, webbing, utility pouches and subdued insignia.
+    _part(model, _capsule(0.19, 0.46), Vector3(0, 1.22, -0.115), armor).scale = Vector3(1.0, 1.0, 0.55)
+    for pouch_x in [-0.145, 0.0, 0.145]:
+        _part(model, _box(Vector3(0.105, 0.13, 0.075)), Vector3(pouch_x, 1.02, -0.205), fabric_dark)
+    _part(model, _box(Vector3(0.075, 0.22, 0.075)), Vector3(-0.205, 1.22, -0.12), trim)
+    _part(model, _box(Vector3(0.075, 0.22, 0.075)), Vector3(0.205, 1.22, -0.12), trim)
 
-    # Arms (pivot at the shoulder)
+    # Backpack with shoulder straps and compact side utility pockets.
+    _part(model, _box(Vector3(0.34, 0.48, 0.19)), Vector3(0, 1.22, 0.235), fabric_dark)
+    _part(model, _box(Vector3(0.13, 0.25, 0.06)), Vector3(-0.205, 1.20, 0.19), fabric)
+    _part(model, _box(Vector3(0.13, 0.25, 0.06)), Vector3(0.205, 1.20, 0.19), fabric)
+
+    # Rounded shoulder joints and articulated upper arms/forearms.
     for side in [-1, 1]:
+        _part(model, _sphere(0.135), Vector3(0.32 * side, 1.43, 0), fabric)
         var shoulder := Node3D.new()
-        shoulder.position = Vector3(0.34 * side, 1.45, 0.0)
+        shoulder.position = Vector3(0.34 * side, 1.43, 0)
         model.add_child(shoulder)
-        _part(shoulder, _box(Vector3(0.11, 0.55, 0.11)), Vector3(0, -0.25, 0), armor)
+        _part(shoulder, _capsule(0.095, 0.43), Vector3(0, -0.23, 0), fabric)
+        _part(shoulder, _sphere(0.09), Vector3(0, -0.43, -0.005), fabric_dark)
+        _part(shoulder, _capsule(0.078, 0.34), Vector3(0, -0.61, -0.015), armor)
+        _part(shoulder, _sphere(0.075), Vector3(0, -0.79, -0.035), rubber)
+        _part(shoulder, _box(Vector3(0.13, 0.12, 0.12)), Vector3(0, -0.24, -0.025), trim)
         arms.append(shoulder)
-    # Original tactical silhouette: plate carrier, pouches, knee pads, boots and helmet details.
-    var fabric := Color(0.24, 0.27, 0.22)
-    var trim := Color(0.38, 0.40, 0.32)
+
+    # Knee protection, boot cuffs and restrained REBEL identity detail.
     for side in [-1, 1]:
-        _part(model, _box(Vector3(0.22, 0.22, 0.12)), Vector3(0.14 * side, 0.48, -0.01), dark)
-        _part(model, _box(Vector3(0.19, 0.12, 0.13)), Vector3(0.14 * side, 0.10, -0.05), fabric)
-        _part(model, _box(Vector3(0.12, 0.18, 0.08)), Vector3(0.14 * side, 0.88, -0.17), trim)
-        _part(model, _box(Vector3(0.16, 0.20, 0.12)), Vector3(0.29 * side, 1.48, 0.0), dark)
-        _part(model, _box(Vector3(0.12, 0.12, 0.08)), Vector3(0.29 * side, 1.46, -0.075), trim)
-    _part(model, _box(Vector3(0.38, 0.34, 0.10)), Vector3(0.0, 1.18, -0.19), fabric)
-    for pouch_x in [-0.16, 0.0, 0.16]:
-        _part(model, _box(Vector3(0.11, 0.14, 0.09)), Vector3(pouch_x, 1.02, -0.245), dark)
-    _part(model, _box(Vector3(0.34, 0.06, 0.34)), Vector3(0.0, 1.78, 0.0), dark)
-    _part(model, _box(Vector3(0.28, 0.05, 0.10)), Vector3(0.0, 1.70, -0.12), trim)
-    _part(model, _box(Vector3(0.18, 0.07, 0.04)), Vector3(0.0, 1.62, -0.215), Color(0.04, 0.08, 0.10))
-    _part(model, _box(Vector3(0.12, 0.05, 0.03)), Vector3(0.0, 1.34, -0.22), neon, true)
+        _part(model, _box(Vector3(0.16, 0.13, 0.055)), Vector3(0.14 * side, 0.47, -0.12), fabric_dark)
+        _part(model, _box(Vector3(0.12, 0.07, 0.035)), Vector3(0.14 * side, 0.48, -0.153), trim)
+    _part(model, _box(Vector3(0.08, 0.12, 0.035)), Vector3(0.235, 1.30, -0.14), rebel_red)
 
 
 func _build_camera() -> void:
@@ -285,7 +306,7 @@ func _process(delta: float) -> void:
     if torso_visual != null:
         torso_visual.scale.y = 1.0 + sin(anim_time * 2.1) * 0.012 * idle_weight
     if helmet_visual != null:
-        helmet_visual.position.y = 1.62 + sin(anim_time * 2.1 + 0.35) * 0.009 * idle_weight
+        helmet_visual.position.y = 1.755 + sin(anim_time * 2.1 + 0.35) * 0.009 * idle_weight
     if speed < 0.2:
         arms[0].rotation.z = sin(anim_time * 1.05) * 0.012
         arms[1].rotation.z = -sin(anim_time * 1.05) * 0.012
