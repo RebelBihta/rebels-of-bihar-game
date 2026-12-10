@@ -45,6 +45,17 @@ const WEAPONS: Dictionary = {
     }
 }
 
+const DAMAGE_FALLOFF: Dictionary = {
+    "carbine": {"start":55.0,"end":180.0,"minimum":0.62},
+    "shotgun": {"start":12.0,"end":42.0,"minimum":0.10},
+    "pistol": {"start":22.0,"end":90.0,"minimum":0.45},
+    "smg": {"start":24.0,"end":105.0,"minimum":0.42},
+    "assault_rifle": {"start":62.0,"end":190.0,"minimum":0.60},
+    "dmr": {"start":95.0,"end":240.0,"minimum":0.72},
+    "sniper": {"start":135.0,"end":300.0,"minimum":0.82},
+    "lmg": {"start":70.0,"end":205.0,"minimum":0.58}
+}
+
 const ATTACHMENTS: Dictionary = {
     "red_dot": {"label":"RED DOT", "kind":"optic"},
     "4x_scope": {"label":"4X SCOPE", "kind":"optic"},
@@ -289,9 +300,16 @@ func _shoot_ray(damage: float, spread: float) -> void:
     var collider: Object = result.get("collider")
     if collider is Node and (collider as Node).is_in_group("damageable"):
         var target := collider as Node
-        if target.has_method("apply_damage"):
-            target.call("apply_damage", damage)
-            hit_confirmed.emit(target.name)
+        var distance := origin.distance_to(hit_position)
+        var falloff: Dictionary = DAMAGE_FALLOFF.get(current_weapon_id(), {"start":60.0,"end":180.0,"minimum":0.6})
+        var falloff_progress := clampf((distance - float(falloff["start"])) / maxf(1.0, float(falloff["end"]) - float(falloff["start"])), 0.0, 1.0)
+        var final_damage := lerpf(damage, damage * float(falloff["minimum"]), falloff_progress)
+        var is_headshot := false
+        if target.has_method("apply_hit"):
+            is_headshot = bool(target.call("apply_hit", final_damage, hit_position))
+        elif target.has_method("apply_damage"):
+            target.call("apply_damage", final_damage)
+        hit_confirmed.emit(target.name + ("  ·  HEADSHOT" if is_headshot else ""))
 
 
 func _spawn_hit_spark(hit_position: Vector3, hit_normal: Vector3) -> void:
