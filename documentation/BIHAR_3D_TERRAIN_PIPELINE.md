@@ -94,3 +94,5 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - DEM is a 30 m surface model resampled to 257x257; it cannot resolve every building, culvert or road crown. Fine infrastructure still needs manual/engineered placement and visual validation.
 
 - LOD visibility ranges are scaled to the installed 6 km AOI: full-detail terrain to 1,800 m from each chunk origin and reduced far terrain from 1,800 m to 5,000 m, so central gameplay and distant map chunks are not accidentally culled.
+
+- Satellite tactical map now supports player-centred 1x / 2x / 4x zoom, a north arrow and a zoom-aware 1 km scale bar. The displayed imagery crop follows the player's location; the Bihar schematic overview remains available as a separate view.
