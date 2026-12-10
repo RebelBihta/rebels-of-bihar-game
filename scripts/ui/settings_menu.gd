@@ -40,6 +40,20 @@ func _ready() -> void:
     volume.value_changed.connect(func(v: float) -> void: GameSettings.set_master_volume(v))
     box.add_child(_row("Master volume", volume))
 
+    var sfx := _slider(0.0, 1.0, 0.05, GameSettings.sfx_volume)
+    sfx.value_changed.connect(func(v: float) -> void: GameSettings.set_sfx_volume(v))
+    box.add_child(_row("Sound effects", sfx))
+
+    var ambient := _slider(0.0, 1.0, 0.05, GameSettings.ambient_volume)
+    ambient.value_changed.connect(func(v: float) -> void: GameSettings.set_ambient_volume(v))
+    box.add_child(_row("Environment", ambient))
+
+    var audio_test := Button.new()
+    audio_test.text = "TEST AUDIO"
+    UIStyle.style_button(audio_test, 16)
+    audio_test.pressed.connect(_test_audio)
+    box.add_child(audio_test)
+
     var mouse := _slider(0.05, 0.5, 0.01, GameSettings.mouse_sensitivity)
     mouse.value_changed.connect(func(v: float) -> void: GameSettings.mouse_sensitivity = v)
     box.add_child(_row("Mouse sensitivity", mouse))
@@ -81,6 +95,20 @@ func _slider(min_v: float, max_v: float, step_v: float, value_v: float) -> HSlid
     s.value = value_v
     s.custom_minimum_size = Vector2(220, 30)
     return s
+
+
+func _test_audio() -> void:
+    var report: Dictionary = AudioManager.audio_self_test()
+    var passed := true
+    for key in report:
+        if not bool(report[key]):
+            passed = false
+            break
+    if passed:
+        AudioManager.play_sfx("ui_click")
+        print("AUDIO_SELF_TEST_PASS: ", report)
+    else:
+        push_warning("AUDIO_SELF_TEST_FAIL: " + str(report))
 
 
 func _on_quality(index: int) -> void:
