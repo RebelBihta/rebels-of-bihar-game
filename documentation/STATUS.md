@@ -192,3 +192,10 @@
 - Replaced the long flat canal water slab and its two long banks with subdivided DEM-following surfaces.
 - Added automated smoke assertions for railway mesh creation, both rails, canal water and sampled-height clearance.
 - This is visual terrain conformation; long railway/canal collision and bridge-deck slope physics still require a dedicated collision mesh and in-engine/device validation. With no processed DEM installed, the procedural fallback remains flat.
+
+
+## Phase 2.21 — Terrain-conforming canal bridge deck and collision
+- Replaced the flat canal crossing slab with a subdivided two-axis deck mesh whose vertices sample the same DEM height function as the terrain.
+- Generated a static trimesh collision shape directly from the deck mesh, keeping the walkable collision surface aligned with the visible deck.
+- Added smoke assertions for deck subdivision, DEM clearance and the matching static collision body.
+- Guardrail placement remains a lightweight prototype detail; full slope-aware guardrail alignment, support piers, vehicle suspension tuning and Android physics QA remain outstanding. Actual DEM and satellite inputs are still absent, so current fallback terrain is flat.
