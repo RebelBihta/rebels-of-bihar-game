@@ -85,7 +85,8 @@ func _draw() -> void:
     if expanded:
         draw_string(ThemeDB.fallback_font, Vector2(22, 34), "REBELS OF BIHAR  /  TACTICAL MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
         draw_string(ThemeDB.fallback_font, Vector2(22, 58), "LIVE POSITION  •  SAFE ZONE  •  LANDMARKS", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.72, 0.82, 0.76))
-        map_rect = Rect2(Vector2(18, 78), size - Vector2(36, 142))
+        var map_side := minf(size.x - 36.0, size.y - 170.0)
+        map_rect = Rect2(Vector2((size.x - map_side) * 0.5, 78), Vector2(map_side, map_side))
     else:
         map_rect = Rect2(Vector2(5, 5), size - Vector2(10, 10))
 
