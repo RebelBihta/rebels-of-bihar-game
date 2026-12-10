@@ -43,6 +43,7 @@ var squad_command := "FOLLOW"
 var self_revive_progress := 0.0
 var self_revive_origin := Vector3.ZERO
 var self_revive_active := false
+var player_out_of_match := false
 var teammate_rescue_target: Node
 var teammate_rescue_progress := 0.0
 const TEAMMATE_RESCUE_DURATION := 4.0
@@ -106,6 +107,7 @@ func start_match(target_player: Node3D, bots: Array, selected_queue: String = "S
     survival_seconds = 0.0
     local_score = 0
     final_placement = 0
+    player_out_of_match = false
     remaining_bots = 0
     total_bots = 0
     for bot in bots:
@@ -190,6 +192,26 @@ func _on_teammate_downed(_teammate: Node) -> void:
 
 func _on_teammate_eliminated(_teammate: Node) -> void:
     phase_changed.emit(phase, "SQUADMATE ELIMINATED  ·  TEAM SUPPORT REDUCED")
+    if phase == PHASE_ACTIVE and player_out_of_match and get_active_squadmate_count() <= 0:
+        _declare_team_wipe()
+
+
+func get_active_squadmate_count() -> int:
+    var count := 0
+    for teammate in squadmates:
+        if is_instance_valid(teammate) and str(teammate.get("state")) != "ELIMINATED":
+            count += 1
+    return count
+
+
+func _declare_team_wipe() -> void:
+    if phase != PHASE_ACTIVE:
+        return
+    plane_root.visible = false
+    final_placement = 2
+    local_score = MatchRules.calculate_local_score(final_placement, eliminations, assists, survival_seconds)
+    _set_phase(PHASE_LOST, "SQUAD ELIMINATED  ·  TEAM WIPE")
+    match_lost.emit()
 
 
 func _spawn_squadmates() -> void:
@@ -433,6 +455,10 @@ func _on_player_eliminated() -> void:
         return
     plane_root.visible = false
     cancel_player_self_revive()
+    if phase == PHASE_ACTIVE and get_active_squadmate_count() > 0:
+        player_out_of_match = true
+        phase_changed.emit(phase, "PLAYER ELIMINATED  ·  SQUAD STILL ALIVE")
+        return
     final_placement = 2 if phase == PHASE_ACTIVE else 0
     local_score = MatchRules.calculate_local_score(final_placement, eliminations, assists, survival_seconds)
     _set_phase(PHASE_LOST, "ELIMINATED  ·  MATCH OVER")
@@ -444,7 +470,7 @@ func _declare_winner() -> void:
         return
     final_placement = 1
     local_score = MatchRules.calculate_local_score(final_placement, eliminations, assists, survival_seconds)
-    _set_phase(PHASE_WON, "WINNER WINNER  ·  BIHTA SURVIVOR")
+    _set_phase(PHASE_WON, "SQUAD CHAMPION  ·  BIHTA SURVIVOR")
     match_won.emit()
 
 
