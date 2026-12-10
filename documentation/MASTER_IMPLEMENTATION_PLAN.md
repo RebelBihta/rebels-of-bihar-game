@@ -82,7 +82,7 @@ This is the implementation contract. It is a plan, not a claim that these system
 - The main scene, autoloads, input map, player controller, test-ground scene and project settings have been inspected.
 - Godot 4.3 headless editor import, main-menu startup and combat-scene startup are automated in GitHub Actions.
 - A mechanics smoke script now checks weapon slots, ammo, loadout, health/armor, practice targets, vehicle enter/exit and parachute deployment.
-- Audio playback is still not implemented/audited because valid sound assets and playback paths are not yet present. Do not claim audio is fixed.
+- Initial procedural audio playback is now wired through named Master, Music, SFX, UI and Ambient buses. Runtime-generated original PCM placeholders cover footsteps, gunfire, reload, impacts, pickups, zone warnings and outdoor ambience. Recorded production sounds/music and real-device listening QA remain outstanding.
 
 ## Current implementation progress (2026-12-06)
 ### Implemented in the offline prototype
@@ -101,7 +101,7 @@ This is the implementation contract. It is a plan, not a claim that these system
 - AI bots, plane-based drop phase, final winner/match-end flow.
 - Multiple vehicle types, vehicle damage and final vehicle physics.
 - Final production Bihar battleground, interiors, cover balancing and final character/weapon art.
-- Audio buses, sound effects, music and audio self-test.
+- Production-quality recorded sound effects/music and device listening QA (initial procedural audio buses, cues and self-test now implemented).
 - Ranked matchmaking, seasons, leaderboards and real multiplayer/backend.
 - Real Android device visual/touch/performance QA.
 
@@ -112,6 +112,14 @@ This is the implementation contract. It is a plan, not a claim that these system
 4. Implement clearly labelled offline AI bots and match-end flow only after the offline core is stable.
 5. Design ranked-only data and scoring, but do not award online ranks before a server-authoritative backend exists.
 6. Evaluate genuinely free backend options and quotas before enabling any online matchmaking.
+
+## Current execution update (2026-12-10 — procedural audio foundation)
+- Added a Godot audio bus layout with Master, Music, SFX, UI and Ambient buses.
+- Added an AudioManager autoload that synthesizes short original PCM WAV placeholder sounds at runtime; no copyrighted audio downloads or paid assets.
+- Wired footstep cadence to player movement; weapon firing, reload, impact confirmation, pickup feedback, safe-zone warning and looping Bihta ambience.
+- Settings now persist independent Master, SFX/UI and Ambient levels and expose an audio self-test.
+- Phase 2 smoke test now checks all five buses, procedural clip creation and ambience playback.
+- The Music bus is reserved but intentionally has no soundtrack yet. These are functional placeholders, not final recorded audio; Android speaker/Bluetooth and Windows listening QA remain required.
 
 ## Current execution update (2026-12-10 — mobile controls hardening)
 - Virtual joystick and action buttons now scale to viewport size with safe bounds for compact landscape screens.
