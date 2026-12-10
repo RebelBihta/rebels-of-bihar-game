@@ -171,3 +171,10 @@
 - When a processed Bihta DEM is installed, the player spawn and saved respawn point are raised to the sampled terrain height plus the existing one-metre clearance. The procedural-ground fallback remains unchanged.
 - This prepares terrain-following spawn placement only; existing roads, buildings, props, targets and vegetation are still authored against the flat prototype ground and need terrain-aware placement before a real DEM can safely become the default map.
 - Copernicus DEM GLO-30 is a freely downloadable global 30 m product for general public users; the official Copernicus Data Space documentation describes its access conditions. Actual raster data is still not bundled in the repository.
+
+
+## Phase 2.18 — Terrain-aware Bihta placement
+- Added a shared terrain-height lookup in the practice scene and used it to offset procedural structures and labels, trees, practice targets, loot pickups and the parked practice SUV when a DEM raster is installed.
+- Flat-ground fallback behavior is unchanged when no DEM is present.
+- Extended the Phase 2 smoke test to verify vehicle, target and loot placement against the shared terrain sampler. The roads and long structures are still single flat meshes anchored at their centre sample; they do not yet bend to local slopes. Terrain-following roads, mesh deformation, navigation and vehicle physics on uneven ground remain future work.
+- Real DEM and aligned satellite raster assets are still not present in the repository. This code prepares placement but does not activate satellite imagery or make the prototype geographically accurate.
