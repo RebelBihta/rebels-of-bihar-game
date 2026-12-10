@@ -45,12 +45,12 @@ The current procedural soldier is a temporary gameplay placeholder and must not 
 - Reworked the temporary player silhouette with rounded anatomical body forms, separate neck/head/helmet, articulated upper/lower arm shapes, legs, boots, plate carrier, pouches and subdued military colors.
 - This is a silhouette improvement only. It is **not photorealistic**, is not a substitute for a rigged human model, and must not be marketed as the final realistic character.
 
-### Shortlisted rigged soldier asset (review before integration)
+### Rigged soldier asset (integrated; final review still required)
 - Candidate: Vinish.Dev **Infantry Soldier** GLB, 17,460 triangles, approx. 1.5 MB, 1.83 m tall, with a 17-bone humanoid skeleton and Idle / Walk / Run clips. It includes field camouflage, helmet, goggles, plate vest and backpack.
 - Source page: https://vinish.dev/free-3d-models/soldiers
 - Direct GLB: https://vinish-models.pages.dev/soldiers/infantry-soldier.glb
 - License: CC BY 4.0; game credits must include: "Infantry Soldier" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. If modified, identify it as recoloured/modified.
-- The player controller now supports loading this GLB at `res://assets/characters/infantry_soldier.glb` and automatically selecting Idle/Walk/Run clips from an imported AnimationPlayer. The binary model itself is not yet present in the repository; the procedural fallback remains active until the user adds the downloaded GLB. Import instructions are in `assets/characters/README.md`.
+- The GLB binary is now committed at `res://assets/characters/infantry_soldier.glb` on `feature/realistic-human-visuals`. The player controller loads the rigged model when import succeeds and automatically selects Idle/Walk/Run clips; the procedural fallback remains only as an import/load safety path. Import and integration notes are in `assets/characters/README.md`.
 - Before release, inspect the GLB in Godot/Blender, confirm textures and animation clips import correctly, attach the weapon to the right-hand bone, add aim/fire/reload/crouch/jump/landing animations, and test Android performance. Attribution is recorded in `documentation/ASSET_CREDITS.md`.
 - If this model's visual style or rig is unsuitable, use an original Blender model or another verified compatible license-safe model; do not ship an unreviewed asset.
 
