@@ -314,6 +314,24 @@ func _run_tests() -> void:
     _check(bool(player.deploy_parachute()), "parachute can be deployed")
     _check(bool(player.get("parachute_deployed")), "parachute state becomes active")
 
+    # Exercise the offline match lifecycle without waiting through real-time flight.
+    var match_flow = scene.get("match_flow")
+    _check(match_flow != null, "offline match flow controller is attached")
+    _check(match_flow.phase == "WAITING", "match starts in a waiting state")
+    _check(scene.get("match_button") != null, "HUD exposes a start match control")
+    _check(match_flow.start_match(player, enemy_bots), "match accepts the local player and offline bots")
+    _check(match_flow.phase == "COUNTDOWN", "match enters the pre-drop countdown")
+    _check(match_flow.begin_airdrop(), "countdown can transition into the aircraft drop")
+    _check(match_flow.phase == "AIRDROP" and bool(player.get("drop_active")), "airdrop starts player freefall")
+    _check(match_flow.get_node("OfflineTransportPlane").visible, "transport plane appears during the drop")
+    _check(bool(player.deploy_parachute()), "parachute deploys during the match airdrop")
+    player.emit_signal("drop_landed")
+    _check(match_flow.phase == "ACTIVE", "landing activates the combat phase")
+    for match_bot in enemy_bots:
+        match_bot.apply_damage(500.0)
+    _check(match_flow.phase == "WON", "eliminating every offline hostile declares the player champion")
+    _check(scene.get("game_over_title").text == "CHAMPION", "winner screen displays the champion result")
+
     var game_over_layer = scene.get("game_over_layer")
     stats.apply_damage(500.0)
     _check(game_over_layer.visible, "elimination screen appears at zero health")
