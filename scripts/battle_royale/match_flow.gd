@@ -247,8 +247,9 @@ func _update_revive(delta: float) -> void:
         var revived := bool(revive_target.call("revive"))
         if revived:
             assists += 1
-            phase_changed.emit(phase, "TEAMMATE REVIVED  ·  45 HP RESTORED")
         cancel_revive()
+        if revived:
+            phase_changed.emit(phase, "TEAMMATE REVIVED  ·  45 HP RESTORED")
 
 
 func get_squadmate_count() -> int:
