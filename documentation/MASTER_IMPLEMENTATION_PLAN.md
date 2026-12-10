@@ -123,3 +123,9 @@ This is the implementation contract. It is a plan, not a claim that these system
 
 ## Current verified baseline
 The repository now contains the unpacked Godot 4.3 source and a passing headless Phase 2 mechanics test run. The latest successful automated run checked editor parsing, main-menu startup, combat-scene startup and the mechanics smoke script. These checks do not replace real-device testing or prove visual quality/performance. Keep the original backup branches and never describe offline prototypes as online battle royale features.
+
+### Current execution update (2026-12-10 — tactical map and weapon visuals)
+- Added a live tactical minimap to the gameplay HUD, with tap-to-expand full-screen view, player marker/facing, landmark markers and live safe-zone ring.
+- Expanded map uses square world proportions and does not pause the match. Mobile touch movement is released/disabled while the map is open.
+- Added procedural firearm detail geometry while preserving existing combat tuning and weapon slot limits.
+- Automated validation is queued in GitHub Actions run 134. Real Android screen-layout, tap-target, frame-rate and soldier/weapon grip checks remain outstanding.
