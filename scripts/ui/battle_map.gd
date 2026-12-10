@@ -109,8 +109,8 @@ func _draw() -> void:
     _draw_location("TECH BASE", 60, 36, Color(0.96, 0.36, 0.40))
     _draw_location("CANAL BRIDGE", 24, -80, Color(0.36, 0.72, 0.94))
 
-    if is_instance_valid(safe_zone) and "current_radius" in safe_zone:
-        var radius: float = float(safe_zone.current_radius)
+    if is_instance_valid(safe_zone):
+        var radius: float = float(safe_zone.get("current_radius"))
         var center := _map_point(0.0, 0.0)
         var rx := radius / (world_extent * 2.0) * map_rect.size.x
         var ry := radius / (world_extent * 2.0) * map_rect.size.y
