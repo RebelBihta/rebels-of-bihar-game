@@ -1,4 +1,6 @@
 extends CharacterBody3D
+
+signal drop_landed
 ## Placeholder third-person soldier (primitive shapes, original design).
 ## Walk / sprint / crouch / jump, over-the-shoulder camera with collision (SpringArm3D).
 ## Final art and real animations come later (Blender); this is the gameplay foundation.
@@ -417,6 +419,7 @@ func _process_drop(delta: float) -> void:
         parachute_deployed = false
         velocity = Vector3.ZERO
         _set_parachute_visible(false)
+        drop_landed.emit()
     elif global_position.y < -20.0:
         drop_active = false
         parachute_deployed = false
