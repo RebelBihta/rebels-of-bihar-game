@@ -40,6 +40,7 @@ func _run_tests() -> void:
     _check(not bool(weapons.get("muzzle_flash").visible), "muzzle flash starts hidden")
     _check(player.get("torso_visual") != null, "soldier torso visual is attached")
     _check(player.get("helmet_visual") != null, "soldier helmet visual is attached")
+    _check(player.get("imported_soldier") != null, "realistic human soldier GLB is instantiated when asset is present")
     _check(vehicle.get("wheels").size() == 8, "vehicle tyres and hubs are included in wheel animation")
     _check(vehicle.get("front_wheel_mounts").size() == 2, "front wheels have independent steering mounts")
     _check(vehicle.get("vehicle_visual") != null, "vehicle body visual supports responsive suspension motion")
