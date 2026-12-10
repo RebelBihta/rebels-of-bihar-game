@@ -1,5 +1,10 @@
 # Development status
 
+## 2026-12-10 — Export-safe terrain raster loading
+- Changed the Bihar DEM loader to load the imported PNG as a Texture2D through Godot's ResourceLoader and read pixels with get_image(), rather than relying on Image.load_from_file() against a res:// path.
+- Updated the Phase 2 smoke test to inspect the imported DEM and satellite Texture2D resources the same way.
+- This is intended to keep packaged PCK/Android builds from depending on loose source files in the editor filesystem. Godot 4.3 CI validation is pending for these commits; Android export/runtime validation remains required.
+
 ## Phase 1 — Foundation
 - Godot 4.3 project source is unpacked and tracked in the repository.
 - Main menu, settings, pause, third-person movement/camera, placeholder Bihta-inspired map (including market and canal bridge landmarks) and touch controls are present.
