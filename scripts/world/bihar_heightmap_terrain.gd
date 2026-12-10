@@ -12,6 +12,9 @@ extends Node3D
 @export var generate_collision := true
 @export var fallback_ground_color := Color(0.34, 0.40, 0.25)
 
+var _height_image: Image
+var _terrain_ready := false
+
 
 func _ready() -> void:
     if not ResourceLoader.exists(heightmap_path):
@@ -25,6 +28,7 @@ func build_terrain() -> void:
     if height_image == null or height_image.is_empty():
         push_error("Could not read terrain heightmap: " + heightmap_path)
         return
+    _height_image = height_image
 
     var albedo: Texture2D
     if ResourceLoader.exists(satellite_texture_path):
@@ -72,6 +76,8 @@ func build_terrain() -> void:
     terrain_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
     add_child(terrain_visual)
 
+    _terrain_ready = true
+
     if generate_collision:
         var body := StaticBody3D.new()
         body.name = "BiharTerrainCollision"
@@ -79,6 +85,28 @@ func build_terrain() -> void:
         collision.shape = terrain_mesh.create_trimesh_shape()
         body.add_child(collision)
         add_child(body)
+
+
+
+## Returns the sampled terrain surface height for a point in this node's local X/Z space.
+## Call after the node has entered the scene tree and built its heightmap mesh.
+func get_height_at_local_position(local_x: float, local_z: float) -> float:
+    if not _terrain_ready or _height_image == null:
+        return 0.0
+    var half := world_size_m * 0.5
+    var u := clampf((local_x + half) / world_size_m, 0.0, 1.0)
+    var v := clampf((local_z + half) / world_size_m, 0.0, 1.0)
+    var px := u * float(_height_image.get_width() - 1)
+    var py := v * float(_height_image.get_height() - 1)
+    var x0 := int(floor(px))
+    var y0 := int(floor(py))
+    var x1 := mini(x0 + 1, _height_image.get_width() - 1)
+    var y1 := mini(y0 + 1, _height_image.get_height() - 1)
+    var fx := px - float(x0)
+    var fy := py - float(y0)
+    var top := lerpf(_height_image.get_pixel(x0, y0).r, _height_image.get_pixel(x1, y0).r, fx)
+    var bottom := lerpf(_height_image.get_pixel(x0, y1).r, _height_image.get_pixel(x1, y1).r, fx)
+    return lerpf(top, bottom, fy) * vertical_scale_m
 
 
 func _make_material(albedo: Texture2D) -> StandardMaterial3D:
