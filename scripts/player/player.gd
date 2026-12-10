@@ -298,7 +298,7 @@ func _process(delta: float) -> void:
     var target_cam := 1.1 if crouching else 1.55
     cam_rig.position.y = lerpf(cam_rig.position.y, target_cam, minf(1.0, 10.0 * delta))
     if camera != null:
-        var target_fov := 68.0 if crouching else (79.0 if speed > WALK_SPEED * 1.35 and is_on_floor() else 72.0)
+        var target_fov := 48.0 if Input.is_action_pressed("aim") else (68.0 if crouching else (79.0 if speed > WALK_SPEED * 1.35 and is_on_floor() else 72.0))
         if drop_active:
             target_fov = 76.0
         camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 3.5))

@@ -53,6 +53,11 @@ func _ready() -> void:
     force.toggled.connect(func(on: bool) -> void: GameSettings.force_touch_controls = on)
     box.add_child(_row("Force touch controls", force))
 
+    var gyro := CheckButton.new()
+    gyro.button_pressed = GameSettings.gyro_enabled
+    gyro.toggled.connect(func(on: bool) -> void: GameSettings.gyro_enabled = on)
+    box.add_child(_row("Gyroscope aim (Android)", gyro))
+
     box.add_child(UIStyle.make_label("Quality change applies fully on next map load.", 13, Color(0.6, 0.6, 0.65)))
 
     var back := Button.new()

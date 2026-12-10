@@ -10,6 +10,8 @@ var master_volume: float = 0.8
 var mouse_sensitivity: float = 0.15  # degrees per pixel
 var touch_sensitivity: float = 0.20  # degrees per pixel
 var force_touch_controls: bool = false
+var gyro_enabled: bool = false
+var gyro_sensitivity: float = 1.0
 
 
 func _ready() -> void:
@@ -63,6 +65,8 @@ func save_settings() -> void:
     cfg.set_value("controls", "mouse_sens", mouse_sensitivity)
     cfg.set_value("controls", "touch_sens", touch_sensitivity)
     cfg.set_value("controls", "force_touch", force_touch_controls)
+    cfg.set_value("controls", "gyro_enabled", gyro_enabled)
+    cfg.set_value("controls", "gyro_sensitivity", gyro_sensitivity)
     cfg.save(SAVE_PATH)
 
 
@@ -75,6 +79,8 @@ func load_settings() -> void:
     mouse_sensitivity = float(cfg.get_value("controls", "mouse_sens", mouse_sensitivity))
     touch_sensitivity = float(cfg.get_value("controls", "touch_sens", touch_sensitivity))
     force_touch_controls = bool(cfg.get_value("controls", "force_touch", force_touch_controls))
+    gyro_enabled = bool(cfg.get_value("controls", "gyro_enabled", gyro_enabled))
+    gyro_sensitivity = clampf(float(cfg.get_value("controls", "gyro_sensitivity", gyro_sensitivity)), 0.1, 3.0)
 
 
 func _register_inputs() -> void:
@@ -87,6 +93,8 @@ func _register_inputs() -> void:
     _key("move_right", KEY_D)
     _key("move_right", KEY_RIGHT)
     _key("jump", KEY_SPACE)
+    if not InputMap.has_action("aim"):
+        InputMap.add_action("aim")
     _key("sprint", KEY_SHIFT)
     _key("crouch", KEY_C)
     _key("crouch", KEY_CTRL)

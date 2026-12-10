@@ -120,3 +120,31 @@
 - Added headless smoke assertions for the spread calculation and HUD reticle attachment.
 - Godot 4.3 GitHub Actions run 93 passed editor parsing, main-menu startup, combat-scene startup and Phase 2 mechanics smoke tests, including responsive reticle assertions.
 - Android touch readability and device performance checks remain pending.
+
+
+## Phase 2.11 — Android BGMI-style HUD and gyro controls
+- Expanded the touch HUD with dedicated Aim, Fire, Jump, Crouch, Sprint, Reload, weapon-swap, two main-slot buttons and a separate pistol-sidearm button; all actions feed the existing InputMap/weapon system. Camera drag and gyro look are connected to the player camera through `look_delta`.
+- Aim now tightens weapon spread and smoothly zooms the third-person camera; weapon damage and ammunition rules are unchanged.
+- Added an on-device HUD editor: tap the top-left HUD strip to toggle edit mode, drag buttons/joystick to reposition, use the adjacent top-strip zones for size down/up and reset. Layout offsets and button sizes persist in `user://mobile_hud.cfg`.
+- Added optional Android gyroscope camera input and a Gyroscope Aim toggle in Settings. Gyro defaults OFF and has a saved sensitivity setting.
+- Added the `aim` input action while preserving PC keyboard/mouse controls and existing pause/settings flow.
+- This is source implementation only. Godot parser/scene tests and physical Android touch, sensor, landscape-layout and FPS validation must pass before calling it device-tested; no APK has been built in this change.
+
+- Added a dedicated PISTOL touch button mapped to the existing `weapon_pistol` action, completing direct touchscreen access to both main slots and the sidearm.
+
+
+## Phase 2.12 — Automated Godot validation foundation
+- Added `.github/workflows/godot-validation.yml`, triggered for pull requests targeting `main`, pushes to `main` and `feature/**`, and manual dispatch.
+- CI installs Godot 4.3 and runs headless resource import/script parsing, main-menu startup, combat-scene startup and the existing Phase 2 regression smoke suite.
+- CI is a source-validation gate only; it does not claim Android export, physical-device testing, or measured FPS results.
+- Android performance work remains measurement-led: profile Low/Medium/High graphics on physical devices, check thermal stability and frame pacing, then tune foliage/prop counts, shadow distance, glow/fog and draw calls without reducing gameplay visibility.
+- Latest CI workflow commit: `a9f54593b9b9019a2c83db6e67ceee0cff88046f`. Workflow run has not yet appeared in the Actions API at documentation time.
+
+
+## Phase 2.13 — Android debug APK automation
+- Verified the in-game touch HUD is instantiated by the gameplay scene and its `look_delta` signal is connected to `player.apply_look_pixels`; both touch-drag and optional gyro input reach the camera-look path.
+- Verified the dedicated pistol, two main-slot and weapon-cycle actions are registered by `GameSettings` and consumed by the weapon system.
+- Added a separate GitHub Actions Android debug-export workflow using the Godot 4.3 Android CI image and the existing `Android Debug` export preset. It is configured to upload the generated debug APK as a workflow artifact.
+- Android debug APK export completed successfully in GitHub Actions run `48468123633` on commit `b42bec843be3ece29c5cecd2d30ba6e8a2280064`. The generated `build/android/RebelsOfBihar-debug.apk` was signed with the standard Android debug keystore; `apksigner verify` passed (v1, v2 and v3 signatures). The uploaded artifact is `RebelsOfBihar-Android-debug` (24,129,712 bytes; artifact ID `16363857611`; expires 2026-12-24). Download: [GitHub Actions artifact](https://github.com/RebelBihta/rebels-of-bihar-game/actions/runs/48468123633/artifacts/16363857611).
+- Build/export success does not mean the game has been tested on a physical phone. Installation, Android touch/gyro/landscape QA, performance profiling, gameplay balancing and a separately configured release-signing key remain pending.
+- The existing Godot validation workflow completed successfully on run `48467370823` (headless parsing, main-menu startup, combat-scene startup and Phase 2 regression tests).

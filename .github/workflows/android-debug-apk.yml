@@ -1,0 +1,67 @@
+name: Android debug APK export
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  export-android-debug:
+    name: Export Android debug APK
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.3
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Prepare Godot Android export environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config"
+          if [ "$HOME" != "/root" ]; then
+            if [ -d /root/.config/godot ]; then
+              cp -a /root/.config/godot "$HOME/.config/"
+            fi
+            if [ -d "/root/.local/share/godot/export_templates/4.3.stable" ]; then
+              cp -a /root/.local/share/godot/export_templates/4.3.stable "$HOME/.local/share/godot/export_templates/"
+            fi
+          fi
+          godot --version
+          test -d "$HOME/.local/share/godot/export_templates/4.3.stable"
+
+      - name: Import project resources
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/android-import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/android-import.log; then
+            exit 1
+          fi
+
+      - name: Export Android debug APK
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p build/android
+          godot --headless --verbose --path . --export-debug "Android Debug" build/android/RebelsOfBihar-debug.apk 2>&1 | tee /tmp/android-export.log
+          test -s build/android/RebelsOfBihar-debug.apk
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RebelsOfBihar-Android-debug
+          path: build/android/RebelsOfBihar-debug.apk
+          if-no-files-found: error
+          retention-days: 14
