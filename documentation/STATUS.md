@@ -318,3 +318,11 @@
 - Static source review found that the player's procedural fallback arms were parented directly under the visual root while the fallback torso/helmet/legs were hidden when the imported GLB soldier loaded. This could leave two detached-looking primitive arms visible over the imported model.
 - Reparented those arm meshes under the fallback visual group, so hiding the fallback group now hides all fallback geometry consistently.
 - Added a Phase 2 smoke assertion for imported soldier activation, fallback visibility, and both arm parent relationships.
+
+
+## Automated asset verification findings (2026-12-10)
+- Latest Godot 4.3 headless workflow passed editor import/script parse, main-scene smoke, combat-scene smoke and Phase 2 mechanics smoke.
+- The automated scene check confirms the player and both practice bots instantiate `soldier_human.glb`; player fallback group is hidden and the two procedural fallback arms are parented under that hidden group.
+- Diagnostic output reports `NO_ANIMATION_PLAYER` for the player GLB instance and both enemy GLB instances. Therefore this asset currently supplies no discoverable AnimationPlayer clips in the imported scene. Name-matched idle/walk/run/aim/reload playback code is only a compatibility hook; it is NOT verified animation playback. The imported soldier mesh should be treated as static until an actually animated rig/clip asset is supplied.
+- Import log reports a non-finite face normal during GLB LOD generation. Phase 2 headless run also emits repeated renderer dummy-storage `mesh_get_surface_count: Parameter "m" is null` errors, although the smoke script reaches `PHASE2_SMOKE_PASS` and CI completes successfully. These warnings/errors are not proven harmless on a real renderer and remain to be isolated.
+- Terrain PNG loading also emits Godot export-safety warnings where `Image.load_from_file` is used. Exported build behaviour has not been verified.
