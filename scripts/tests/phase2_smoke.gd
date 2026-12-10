@@ -132,6 +132,18 @@ func _run_tests() -> void:
     for enemy_bot in enemy_bots:
         _check(enemy_bot.has_method("_has_line_of_sight") and enemy_bot.has_method("_fire_at_target"), "enemy bot includes line-of-sight and hitscan combat logic")
         _check(enemy_bot.is_in_group("damageable") and enemy_bot.has_method("apply_damage"), "enemy bot can be hit by the player weapon system")
+        _check(enemy_bot.has_method("_find_cover_position") and enemy_bot.has_method("_begin_reload") and enemy_bot.has_method("configure_difficulty"), "enemy bot exposes cover, reload and difficulty behaviours")
+        enemy_bot.configure_difficulty("EASY")
+        _check(float(enemy_bot.get("detection_range")) == 22.0 and float(enemy_bot.get("shot_damage")) == 4.0, "easy bot difficulty reduces detection and damage")
+        enemy_bot.configure_difficulty("HARD")
+        _check(float(enemy_bot.get("detection_range")) == 38.0 and float(enemy_bot.get("shot_damage")) == 10.0, "hard bot difficulty increases detection and damage")
+        enemy_bot.configure_difficulty("NORMAL")
+        enemy_bot.set("magazine_ammo", 5)
+        enemy_bot.set("reserve_ammo", 40)
+        enemy_bot.call("_begin_reload")
+        _check(bool(enemy_bot.get("is_reloading")), "enemy bot enters reload state")
+        enemy_bot.call("_finish_reload")
+        _check(int(enemy_bot.get("magazine_ammo")) == 24 and int(enemy_bot.get("reserve_ammo")) == 21, "enemy bot reload transfers reserve ammo into magazine")
     if not enemy_bots.is_empty():
         var bot_health_before := float(enemy_bots[0].get("health"))
         enemy_bots[0].apply_damage(10.0)
