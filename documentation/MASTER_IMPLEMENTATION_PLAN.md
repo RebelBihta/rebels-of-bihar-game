@@ -226,3 +226,9 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Attachments affect ADS FOV, recoil and spread; install/remove and invalid-part handling are covered by Phase 2 smoke assertions.
 - These are local prototype stats and APIs, not online ranked inventory or multiplayer-synchronized equipment.
 - Godot 4.3 CI validation is required before this batch is considered verified; real-device visual and touch QA remain outstanding.
+
+
+## Current execution update (2026-12-10 — optic reticles and weapon switching)
+- Added red-dot and 2x optic reticle modes when aiming; 2x optic narrows camera FOV to 42 degrees.
+- Added a short procedural dip/tilt when switching weapons without changing the two-main-slot plus sidearm rule.
+- Phase 2 smoke assertions cover optic selection, scoped reticle activation and switch feedback. Automated CI and real-device visual QA remain required.
