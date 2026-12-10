@@ -12,6 +12,7 @@ const EnemyBotScript := preload("res://scripts/combat/enemy_bot.gd")
 const LootPickupScript := preload("res://scripts/inventory/loot_pickup.gd")
 const SafeZoneScript := preload("res://scripts/battle_royale/safe_zone.gd")
 const MatchFlowScript := preload("res://scripts/battle_royale/match_flow.gd")
+const MatchRulesScript := preload("res://scripts/battle_royale/match_rules.gd")
 const VehicleControllerScript := preload("res://scripts/vehicles/vehicle_controller.gd")
 const CombatReticleScript := preload("res://scripts/ui/combat_reticle.gd")
 const BattleMapScript := preload("res://scripts/ui/battle_map.gd")
@@ -32,6 +33,7 @@ var safe_zone
 var match_flow
 var match_status_label: Label
 var match_button: Button
+var queue_mode_option: OptionButton
 var game_over_title: Label
 var game_over_subtitle: Label
 var vehicle
@@ -1009,6 +1011,35 @@ func _build_loot_pickups() -> void:
         pickup.pickup_collected.connect(_on_pickup_collected)
         add_child(pickup)
 
+    # Three repeatable local supply caches add extra consumable/ammo choices.
+    var cache_centers: Array[Vector3] = [
+        Vector3(22.0, 0.0, -24.0),
+        Vector3(-28.0, 0.0, -25.0),
+        Vector3(26.0, 0.0, 28.0)
+    ]
+    var cache_offsets: Array[Vector3] = [
+        Vector3(-1.0, 0.0, -0.7), Vector3(1.0, 0.0, -0.7),
+        Vector3(-1.0, 0.0, 0.7), Vector3(1.0, 0.0, 0.7)
+    ]
+    for cache_index in cache_centers.size():
+        var center: Vector3 = cache_centers[cache_index]
+        _box(center, Vector3(1.5, 0.9, 1.1), Color(0.22, 0.25, 0.27))
+        _label("SUPPLY CACHE %02d" % (cache_index + 1), center + Vector3(0.0, 1.5, 0.0))
+        var cache_items: Array[Dictionary] = MatchRulesScript.roll_supply_cache(801103 + cache_index)
+        for item_index in cache_items.size():
+            var item_data: Dictionary = cache_items[item_index]
+            var cache_pickup = LootPickupScript.new()
+            cache_pickup.name = "Cache%02d_%s_%02d" % [cache_index + 1, str(item_data["label"]).replace(" ", "_"), item_index]
+            cache_pickup.pickup_type = int(item_data["type"])
+            cache_pickup.amount = int(item_data["amount"])
+            cache_pickup.label_text = str(item_data["label"])
+            cache_pickup.ammo_weapon_id = str(item_data.get("weapon", "carbine"))
+            var cache_position: Vector3 = center + cache_offsets[item_index]
+            cache_position.y += _terrain_height_at(cache_position.x, cache_position.z)
+            cache_pickup.position = cache_position
+            cache_pickup.pickup_collected.connect(_on_pickup_collected)
+            add_child(cache_pickup)
+
 func _spawn_player() -> void:
     player = PlayerScript.new()
     var spawn_position := SPAWN
@@ -1098,7 +1129,10 @@ func _start_offline_match() -> void:
     if match_flow == null or match_flow.phase != MatchFlowScript.PHASE_WAITING:
         return
     var bots: Array = get_tree().get_nodes_in_group("enemy_bot")
-    if match_flow.start_match(player, bots):
+    var selected_queue := MatchRulesScript.QUEUE_SOLO
+    if queue_mode_option != null and queue_mode_option.item_count > 0:
+        selected_queue = queue_mode_option.get_item_text(queue_mode_option.selected)
+    if match_flow.start_match(player, bots, selected_queue):
         if match_button != null:
             match_button.disabled = true
             match_button.text = "MATCH STARTING..."
@@ -1117,7 +1151,7 @@ func _show_match_result(won: bool) -> void:
     if game_over_layer == null:
         return
     game_over_title.text = "CHAMPION" if won else "ELIMINATED"
-    game_over_subtitle.text = "BIHTA SURVIVOR  ·  OFFLINE TEST MATCH" if won else "MATCH OVER  ·  OFFLINE TEST MATCH"
+    game_over_subtitle.text = match_flow.get_result_summary() + "  ·  OFFLINE TEST DATA"
     game_over_layer.visible = true
     if match_button != null:
         match_button.disabled = true
@@ -1161,6 +1195,15 @@ func _build_hud() -> void:
     match_status_label = UIStyle.make_label("MATCH  ·  WAITING", 13, Color(0.95, 0.72, 0.28))
     match_status_label.position = Vector2(16, 170)
     hud.add_child(match_status_label)
+    queue_mode_option = OptionButton.new()
+    queue_mode_option.name = "OfflineQueueMode"
+    queue_mode_option.add_item("SOLO")
+    queue_mode_option.add_item("DUO")
+    queue_mode_option.add_item("SQUAD")
+    queue_mode_option.position = Vector2(16, 194)
+    queue_mode_option.custom_minimum_size = Vector2(150, 38)
+    queue_mode_option.tooltip_text = "Local prototype team-size rule only; no teammates or online queue are created."
+    hud.add_child(queue_mode_option)
     player.combat_stats.stats_changed.connect(_on_stats_changed)
     player.combat_stats.eliminated.connect(_on_player_eliminated)
     _on_stats_changed(player.combat_stats.health, player.combat_stats.armor)
