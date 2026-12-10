@@ -221,7 +221,7 @@
 
 
 ## Phase 2.25 — Terrain LOD and structural support pass
-- Added per-chunk half-resolution far terrain meshes with distance visibility ranges (near detail to 180 m; far detail to 1,000 m). Full-detail terrain collision remains enabled.
+- Added per-chunk half-resolution far terrain meshes with distance visibility ranges (near detail to 1,800 m; far detail to 5,000 m). Full-detail terrain collision remains enabled.
 - Re-centred chunk mesh nodes so per-chunk visibility distance is measured from each chunk rather than the terrain root.
 - Fixed DEM sampler readiness: terrain height queries become active after the terrain chunks have been built.
 - Upgraded building foundations with level cap slabs, collision and four terrain-cut support piers. Village houses, market shops, station platform elements and industrial containers now use the foundation datum for vertical seating.
@@ -243,3 +243,5 @@
 - Runtime terrain reads the metadata to set 6,000 m world span and actual relief; the Sentinel RGB is used as terrain albedo. Added smoke checks for raster dimensions and metadata binding.
 - Vegetation pass batches grass into three MultiMesh draw groups and conforms road shoulders/edge paint, rocks, grass and small roadside details to sampled DEM heights.
 - Limits: GLO-30 is approximately 30 m source spacing; it is not building-level LiDAR. Android GPU/memory/performance and in-device visual QA remain pending.
+
+- LOD visibility ranges are scaled to the installed 6 km AOI: full-detail terrain to 1,800 m from each chunk origin and reduced far terrain from 1,800 m to 5,000 m, so central gameplay and distant map chunks are not accidentally culled.
