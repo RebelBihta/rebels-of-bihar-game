@@ -852,6 +852,7 @@ func _build_hud() -> void:
     battle_map.player = player
     battle_map.safe_zone = safe_zone
     battle_map.z_index = 5
+    battle_map.expanded_changed.connect(_on_map_expanded)
     hud.add_child(battle_map)
     game_over_layer = CanvasLayer.new()
     game_over_layer.layer = 20
@@ -1032,6 +1033,14 @@ func _on_pickup_collected(label_text: String) -> void:
 func _on_zone_status_changed(text: String) -> void:
     if zone_label != null:
         zone_label.text = text
+
+
+func _on_map_expanded(expanded: bool) -> void:
+    if expanded and touch != null:
+        touch.release_all()
+        touch.set_process_input(false)
+    elif touch != null:
+        touch.set_process_input(true)
 
 
 
