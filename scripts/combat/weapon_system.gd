@@ -68,10 +68,13 @@ var touch_aim_enabled: bool = false
 var default_camera_fov: float = 75.0
 const ATTACHMENTS: Dictionary = {
     "red_dot": {"slot": "optic", "label": "RED DOT", "aim_fov": 50.0, "spread_mult": 1.0, "recoil_mult": 1.0},
+    "scope_2x": {"slot": "optic", "label": "2X SCOPE", "aim_fov": 42.0, "spread_mult": 0.9, "recoil_mult": 1.0},
     "compensator": {"slot": "muzzle", "label": "COMPENSATOR", "aim_fov": 58.0, "spread_mult": 1.0, "recoil_mult": 0.82},
     "angled_grip": {"slot": "underbarrel", "label": "ANGLED GRIP", "aim_fov": 58.0, "spread_mult": 0.84, "recoil_mult": 0.94}
 }
 var installed_attachments: Dictionary = {"carbine": {}, "shotgun": {}, "pistol": {}}
+var weapon_switch_time: float = 0.0
+var previous_weapon_slot: int = 0
 
 
 func _ready() -> void:
@@ -121,6 +124,8 @@ func _update_weapon_motion(delta: float) -> void:
         return
     visual_time += delta
     visual_recoil = move_toward(visual_recoil, 0.0, delta * 4.8)
+    weapon_switch_time = maxf(0.0, weapon_switch_time - delta)
+    var switch_blend := weapon_switch_time / 0.22
     var movement_speed := 0.0
     if player != null:
         var velocity_value: Vector3 = player.velocity
@@ -129,7 +134,9 @@ func _update_weapon_motion(delta: float) -> void:
     var bob := sin(visual_time * 10.0) * 0.012 * bob_amount
     var aim_offset := Vector3(-0.12, 0.055, -0.10) if aiming else Vector3.ZERO
     weapon_visual.position = weapon_home_position + aim_offset + Vector3(0.0, bob - visual_recoil * 0.045, visual_recoil * 0.10)
-    weapon_visual.rotation.x = -visual_recoil * 0.11
+    weapon_visual.rotation.x = -visual_recoil * 0.11 - switch_blend * 0.28
+    weapon_visual.rotation.y = switch_blend * (0.12 if selected_slot > previous_weapon_slot else -0.12)
+    weapon_visual.position.y -= switch_blend * 0.12
     if view_camera != null:
         var target_fov := get_aim_fov() if aiming else default_camera_fov
         view_camera.fov = lerpf(view_camera.fov, target_fov, clampf(delta * 10.0, 0.0, 1.0))
@@ -170,6 +177,15 @@ func get_aim_fov() -> float:
         if str(attachment.get("slot", "")) == "optic":
             optic_fov = float(attachment.get("aim_fov", 58.0))
     return optic_fov
+
+func get_active_optic() -> String:
+    var parts: Dictionary = installed_attachments.get(current_weapon_id(), {})
+    return str(parts.get("optic", ""))
+
+
+func has_scope_overlay() -> bool:
+    return aiming and get_active_optic() in ["red_dot", "scope_2x"]
+
 
 func _get_attachment_multiplier(stat: String) -> float:
     var multiplier := 1.0
@@ -216,7 +232,10 @@ func current_weapon_id() -> String:
 
 
 func select_slot(slot: int) -> void:
+    previous_weapon_slot = selected_slot
     selected_slot = clampi(slot, 0, 2)
+    weapon_switch_time = 0.22
+    spread_bloom = minf(spread_bloom, 0.35)
     _update_weapon_visual()
     _emit_state()
 
