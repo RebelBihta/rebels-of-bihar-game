@@ -61,6 +61,19 @@ func _run_tests() -> void:
     var medkit_world_pickup = scene.find_child("MED_KIT", true, false)
     _check(medkit_world_pickup != null, "world med kit pickup exists")
     _check(is_equal_approx(medkit_world_pickup.position.y, scene.call("_terrain_height_at", medkit_world_pickup.position.x, medkit_world_pickup.position.z)), "loot pickup is aligned to sampled terrain height")
+    var rail_ballast = scene.find_child("BihtaRailwayBallast", true, false)
+    var rail_left = scene.find_child("BihtaRailLeft", true, false)
+    var rail_right = scene.find_child("BihtaRailRight", true, false)
+    var canal_water = scene.find_child("BihtaCanalWater", true, false)
+    _check(rail_ballast != null and rail_ballast.mesh != null, "railway ballast uses a terrain-following mesh")
+    _check(rail_left != null and rail_left.mesh != null and rail_right != null and rail_right.mesh != null, "both railway rails use terrain-following meshes")
+    _check(canal_water != null and canal_water.mesh != null, "canal water surface uses a terrain-following mesh")
+    for terrain_surface in [rail_ballast, rail_left, rail_right, canal_water]:
+        if terrain_surface != null and terrain_surface.mesh != null:
+            var surface_vertices: PackedVector3Array = terrain_surface.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+            _check(surface_vertices.size() >= 130, "terrain-following infrastructure has subdivided geometry")
+            for surface_vertex in surface_vertices:
+                _check(surface_vertex.y > float(scene.call("_terrain_height_at", surface_vertex.x, surface_vertex.z)), "infrastructure surface remains above sampled terrain")
     _check(load("res://shaders/bihta_ground.gdshader") != null, "procedural terrain shader loads")
     _check(load("res://shaders/nh83_asphalt.gdshader") != null, "procedural asphalt shader loads")
     _check(weapons.main_slots.size() == 2, "exactly two main slots exist")
