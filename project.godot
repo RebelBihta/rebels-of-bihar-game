@@ -12,6 +12,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 GameSettings="*res://scripts/core/game_settings.gd"
+AudioManager="*res://scripts/audio/audio_manager.gd"
 
 [display]
 
@@ -20,6 +21,10 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
+
+[audio]
+
+/default_bus_layout="res://default_bus_layout.tres"
 
 [rendering]
 
