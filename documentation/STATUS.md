@@ -7,7 +7,7 @@
 - The match controller tracks the existing offline enemy bots; eliminating all tracked hostiles after landing declares a local champion, while player elimination declares a loss.
 - Added a START MATCH HUD control, phase/status text and a reusable CHAMPION/ELIMINATED result overlay with retry.
 - This remains a local offline prototype using the existing two bots. It is not a 100-player lobby, online matchmaking, authoritative server, or ranked result. Actual flight visuals, terrain landing and device QA remain necessary.
-- Godot 4.3 CI validation for this batch is running; results will be recorded after completion.
+- Godot 4.3 GitHub Actions runs 231 and 232 passed editor import/script parsing, main-menu startup, combat-scene startup and Phase 2 smoke tests, including the new match lifecycle and winner checks.
 
 ## 2026-12-10 — Procedural audio foundation
 - Added named Master, Music, SFX, UI and Ambient buses through the Godot default bus layout.
