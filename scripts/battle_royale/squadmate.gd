@@ -147,8 +147,12 @@ func _physics_process(delta: float) -> void:
         status_label.text = command_mode
 
     var destination := global_position
+    var rescuing_player := _should_rescue_player()
     var cover_target := _nearest_cover(20.0) if combat_enabled and enemy != null else null
-    if cover_target != null and command_mode != "AGGRESSIVE":
+    if rescuing_player:
+        destination = player.global_position + Vector3(1.6, 0.0, 0.0)
+        status_label.text = "RESCUING PLAYER"
+    elif cover_target != null and command_mode != "AGGRESSIVE":
         destination = cover_target.global_position
         status_label.text = "TAKING COVER"
     elif command_mode == "FOLLOW":
@@ -179,6 +183,20 @@ func _nearest_enemy(max_range: float = FIRE_RANGE) -> Node3D:
             best_distance = distance
             best = candidate as Node3D
     return best
+
+
+func _should_rescue_player() -> bool:
+    if not is_instance_valid(player) or not combat_enabled:
+        return false
+    var stats = player.get("combat_stats")
+    if stats == null or not bool(stats.get("is_downed")):
+        return false
+    if global_position.distance_to(player.global_position) > 24.0:
+        return false
+    for hostile in get_tree().get_nodes_in_group("enemy_bot"):
+        if is_instance_valid(hostile) and hostile is Node3D and global_position.distance_to(hostile.global_position) <= 12.0:
+            return false
+    return true
 
 
 func _nearest_cover(max_range: float) -> Node3D:
