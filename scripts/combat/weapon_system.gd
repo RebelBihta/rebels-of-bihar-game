@@ -45,6 +45,16 @@ const WEAPONS: Dictionary = {
     }
 }
 
+const ATTACHMENTS: Dictionary = {
+    "red_dot": {"label":"RED DOT", "kind":"optic"},
+    "4x_scope": {"label":"4X SCOPE", "kind":"optic"},
+    "vertical_grip": {"label":"VERTICAL GRIP", "kind":"grip"},
+    "muzzle_brake": {"label":"MUZZLE BRAKE", "kind":"muzzle"},
+    "suppressor": {"label":"SUPPRESSOR", "kind":"muzzle"},
+    "extended_mag": {"label":"EXTENDED MAG", "kind":"magazine"}
+}
+
+var weapon_attachments: Dictionary = {}
 var main_slots: Array[String] = ["carbine", "shotgun"]
 var selected_slot: int = 0
 var ammo_in_mag: Dictionary = {"carbine": 30, "shotgun": 8, "pistol": 15, "smg": 35, "assault_rifle": 30, "dmr": 20, "sniper": 5, "lmg": 60}
@@ -81,6 +91,7 @@ func _process(delta: float) -> void:
         return
     cooldown = maxf(0.0, cooldown - delta)
     _update_weapon_motion(delta)
+    _update_aim_fov(delta)
 
     if Input.is_action_just_pressed("weapon_slot_1"):
         select_slot(0)
@@ -157,7 +168,48 @@ func select_slot(slot: int) -> void:
 
 
 func _current_spec() -> Dictionary:
-    return WEAPONS[current_weapon_id()]
+    var spec: Dictionary = WEAPONS[current_weapon_id()].duplicate(true)
+    var fitted: Array = weapon_attachments.get(current_weapon_id(), [])
+    for attachment_id in fitted:
+        match str(attachment_id):
+            "red_dot":
+                spec["spread"] = float(spec["spread"]) * 0.92
+            "4x_scope":
+                spec["spread"] = float(spec["spread"]) * 0.74
+            "vertical_grip":
+                spec["recoil"] = float(spec["recoil"]) * 0.78
+            "muzzle_brake":
+                spec["recoil"] = float(spec["recoil"]) * 0.86
+            "suppressor":
+                spec["damage"] = float(spec["damage"]) * 0.97
+            "extended_mag":
+                spec["mag_size"] = int(spec["mag_size"]) + 10
+    return spec
+
+
+func add_attachment(attachment_id: String) -> bool:
+    if not ATTACHMENTS.has(attachment_id):
+        return false
+    var weapon_id := current_weapon_id()
+    var fitted: Array = weapon_attachments.get(weapon_id, [])
+    var kind := str(ATTACHMENTS[attachment_id]["kind"])
+    for existing in fitted:
+        if str(ATTACHMENTS[existing]["kind"]) == kind:
+            return false
+    fitted.append(attachment_id)
+    weapon_attachments[weapon_id] = fitted
+    _emit_state()
+    return true
+
+
+func _update_aim_fov(delta: float) -> void:
+    if view_camera == null:
+        return
+    var aimed := Input.is_action_pressed("aim")
+    var target_fov := 72.0
+    if aimed:
+        target_fov = 42.0 if weapon_attachments.get(current_weapon_id(), []).has("4x_scope") else 58.0
+    view_camera.fov = lerpf(view_camera.fov, target_fov, minf(1.0, delta * 12.0))
 
 
 func get_reticle_gap() -> float:
