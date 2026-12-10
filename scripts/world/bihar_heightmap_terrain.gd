@@ -33,9 +33,15 @@ func _ready() -> void:
 
 
 func build_terrain() -> void:
-    var height_image := Image.load_from_file(heightmap_path)
+    # Load the imported Texture2D through ResourceLoader so the heightmap is
+    # available from exported PCK/Android builds as well as the editor filesystem.
+    var height_texture := load(heightmap_path) as Texture2D
+    if height_texture == null:
+        push_error("Could not load terrain heightmap resource: " + heightmap_path)
+        return
+    var height_image := height_texture.get_image()
     if height_image == null or height_image.is_empty():
-        push_error("Could not read terrain heightmap: " + heightmap_path)
+        push_error("Could not read pixels from terrain heightmap resource: " + heightmap_path)
         return
     _height_image = height_image
 
