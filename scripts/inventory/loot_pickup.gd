@@ -3,12 +3,12 @@ extends Area3D
 
 signal pickup_collected(label_text: String)
 
-enum PickupType { HEALTH, ARMOR, AMMO }
+enum PickupType { HEALTH, ARMOR, AMMO, WEAPON }
 
 @export var pickup_type: int = PickupType.AMMO
 @export var amount: int = 25
 @export var label_text: String = "AMMO"
-@export var ammo_weapon_id: String = "carbine"
+@export var ammo_weapon_id: String = "carbine"\n@export var weapon_pickup_id: String = "assault_rifle"
 
 var visual: MeshInstance3D
 
