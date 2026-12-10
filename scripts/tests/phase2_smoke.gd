@@ -88,6 +88,10 @@ func _run_tests() -> void:
 
     var targets: Array = get_nodes_in_group("damageable")
     _check(targets.size() >= 3, "stationary practice targets are spawned")
+    var target_health_before: float = float(targets[0].get("health"))
+    var headshot := bool(targets[0].call("apply_hit", 10.0, targets[0].to_global(Vector3(0, 1.75, 0))))
+    _check(headshot, "upper-body hit zone registers a headshot")
+    _check(float(targets[0].get("health")) <= target_health_before - 19.9, "headshots apply double damage")
     targets[0].apply_damage(25.0)
     _check(float(targets[0].get("health")) < 100.0, "practice target receives hits")
 
