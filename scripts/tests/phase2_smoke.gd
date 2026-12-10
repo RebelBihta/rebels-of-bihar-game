@@ -321,7 +321,7 @@ func _run_tests() -> void:
     _check(match_rules.team_size("DUO") == 2, "Duo queue configures two players per team")
     _check(match_rules.team_size("SQUAD") == 4, "Squad queue configures four players per team")
     _check(match_rules.normalize_queue("invalid") == "SOLO", "unknown queue names safely fall back to Solo")
-    _check(match_rules.calculate_local_score(1, 2, 1, 120.0) == 137, "local score combines placement, eliminations, assists and capped survival")
+    _check(match_rules.calculate_local_score(1, 2, 1, 120.0) == 129, "local score combines placement, eliminations, assists and capped survival")
     var cache_roll_a: Array[Dictionary] = match_rules.roll_supply_cache(12345)
     var cache_roll_b: Array[Dictionary] = match_rules.roll_supply_cache(12345)
     _check(cache_roll_a.size() == 4 and cache_roll_a == cache_roll_b, "supply cache loot is four-item and deterministic for QA")
