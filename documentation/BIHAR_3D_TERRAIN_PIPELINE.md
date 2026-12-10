@@ -50,3 +50,9 @@ The terrain node exposes `get_height_at_local_position(x, z)`, which bilinearly 
 
 ## DEM scaling reminder
 The grayscale PNG stores normalized relative height, not absolute metres. Set `vertical_scale_m` to the recorded elevation range used during normalization. Keep the minimum elevation in the source credits for provenance; the runtime mesh uses relative height above the local minimum. Do not use a guessed vertical scale for final geographic terrain.
+
+
+## Terrain-aware placement in the Bihta practice scene
+When the processed DEM exists, the practice scene samples its height at each procedural placement point. The sampled elevation offsets boxes/structures, 3D labels, trees, static practice targets, loot pickups and the parked SUV. The player spawn/respawn uses the same sampling API. With no DEM file, the helper returns zero and the existing flat procedural ground behaves as before.
+
+This is point-based vertical placement, not full terrain conformation: long road/rail meshes and building footprints remain flat at their centre sample, and the existing vehicle physics/navigation have not yet been validated on slopes. Do not enable a highly uneven raster as a production map until those systems are adapted and tested.
