@@ -321,8 +321,8 @@ func _terrain_foundation(node_name: String, center_x: float, center_z: float, wi
     var support_material := _mat(Color(0.39, 0.38, 0.35))
     for x_side in [-1.0, 1.0]:
         for z_side in [-1.0, 1.0]:
-            var px := center_x + x_side * (width * 0.5 - 0.35)
-            var pz := center_z + z_side * (length * 0.5 - 0.35)
+            var px: float = center_x + float(x_side) * (width * 0.5 - 0.35)
+            var pz: float = center_z + float(z_side) * (length * 0.5 - 0.35)
             _add_vertical_support(node_name + "Pier_%s_%s" % [str(x_side), str(z_side)], px, pz, base_y - 0.04, 0.55, support_material)
     return top
 
