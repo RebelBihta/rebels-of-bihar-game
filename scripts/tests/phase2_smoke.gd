@@ -266,6 +266,11 @@ func _run_tests() -> void:
     _check(weapons.weapon_switch_time > 0.0, "weapon switch triggers transition feedback")
     _check(weapons.add_reserve_ammo("shotgun", 8), "shotgun ammo pickup adds reserve")
     _check(weapons.get_loadout_text().contains("PISTOL SIDEARM"), "loadout text includes pistol")
+    _check(weapons.pickup_attachment("compensator"), "attachment loot enters player attachment bag")
+    _check(weapons.get_attachment_inventory_text().contains("COMPENSATOR"), "attachment bag displays collected part")
+    _check(weapons.equip_attachment_from_inventory("compensator"), "collected attachment equips to current weapon")
+    _check(int(weapons.attachment_inventory.get("compensator", 0)) == 0, "equipping consumes one attachment from bag")
+    _check(not weapons.equip_attachment_from_inventory("scope_2x"), "attachment cannot be equipped without loot")
 
     var stats = player.get("combat_stats")
     var inventory = player.get("inventory")
@@ -290,6 +295,17 @@ func _run_tests() -> void:
     _check(player.visible, "player model returns after vehicle exit")
 
     var pickup_script = load("res://scripts/inventory/loot_pickup.gd")
+    var attachment_pickup = pickup_script.new()
+    attachment_pickup.pickup_type = 3
+    attachment_pickup.attachment_id = "red_dot"
+    attachment_pickup.amount = 1
+    attachment_pickup.label_text = "TEST RED DOT"
+    root.add_child(attachment_pickup)
+    await process_frame
+    var attachment_count_before := int(weapons.attachment_inventory.get("red_dot", 0))
+    attachment_pickup.call("_on_body_entered", player)
+    _check(int(weapons.attachment_inventory.get("red_dot", 0)) == attachment_count_before + 1, "attachment loot pickup enters attachment bag")
+
     var armor_pickup = pickup_script.new()
     armor_pickup.pickup_type = 1
     armor_pickup.amount = 20
