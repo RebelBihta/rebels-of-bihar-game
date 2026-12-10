@@ -99,6 +99,7 @@ func _run_tests() -> void:
             _check(surface_vertices.size() >= 130, "terrain-following infrastructure has subdivided geometry")
             for surface_vertex in surface_vertices:
                 _check(surface_vertex.y > float(scene.call("_terrain_height_at", surface_vertex.x, surface_vertex.z)), "infrastructure surface remains above sampled terrain")
+    _check(scene.find_child("GrassBatch_0", true, false) is MultiMeshInstance3D, "grass clusters are GPU-batched with MultiMesh")
     _check(load("res://shaders/bihta_ground.gdshader") != null, "procedural terrain shader loads")
     _check(load("res://shaders/nh83_asphalt.gdshader") != null, "procedural asphalt shader loads")
     _check(weapons.main_slots.size() == 2, "exactly two main slots exist")
