@@ -262,3 +262,11 @@
 - Cover is grouped under `combat_cover` for later encounter/AI authoring and uses the existing terrain-aware placement helper, so the pieces follow the installed DEM datum.
 - Added smoke assertions for the cover count and static collision bodies.
 - These are authored environmental cover props, not destructible objects, AI combatants or a complete battle-royale map. Android touch/gameplay feel and cover-height balance still require device playtesting.
+
+
+## Enterable village building prototype
+- Replaced one solid village-house placeholder with a walk-in shell built from separate collision walls, leaving a front doorway and two side-window openings.
+- Added a collision floor/roof, simple interior furniture obstacles and a collectible 30-round carbine-ammo pickup inside the room.
+- Kept the house on the DEM-derived level foundation datum; the other village houses remain lightweight solid placeholders.
+- Added smoke assertions for the enterable-building group and interior loot node.
+- Scope: this is one prototype interior, not yet a full building kit, animated door system, stair-connected multi-floor layout, or complete loot-spawn director. Actual player traversal and Android touch QA remain required.
