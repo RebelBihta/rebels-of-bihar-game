@@ -57,6 +57,7 @@ func _run_tests() -> void:
     _check(dem_image != null and dem_image.get_width() == 257 and dem_image.get_height() == 257, "real Bihta Copernicus DEM raster is installed at 257x257")
     _check(satellite_image != null and satellite_image.get_width() == 2048 and satellite_image.get_height() == 2048, "real Bihta Sentinel-2 RGB texture is installed at 2048x2048")
     _check(dem_metadata is Dictionary and float(dem_metadata.get("world_size_m", 0.0)) == 6000.0, "Bihta DEM metadata defines the georeferenced 6 km terrain span")
+    var terrain_instance = scene.get("terrain_instance")
     _check(terrain_instance != null and is_equal_approx(float(terrain_instance.get("world_size_m")), 6000.0), "game terrain loads the real DEM world extent")
     _check(scene.has_method("_terrain_height_at"), "practice scene exposes DEM surface-height placement helper")
     _check(scene.has_method("_terrain_strip_x"), "practice scene exposes subdivided terrain-following strip builder")
