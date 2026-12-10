@@ -34,6 +34,7 @@ var match_flow
 var match_status_label: Label
 var match_button: Button
 var queue_mode_option: OptionButton
+var revive_button: Button
 var game_over_title: Label
 var game_over_subtitle: Label
 var vehicle
@@ -1133,6 +1134,8 @@ func _start_offline_match() -> void:
     if queue_mode_option != null and queue_mode_option.item_count > 0:
         selected_queue = queue_mode_option.get_item_text(queue_mode_option.selected)
     if match_flow.start_match(player, bots, selected_queue):
+        if queue_mode_option != null:
+            queue_mode_option.disabled = true
         if match_button != null:
             match_button.disabled = true
             match_button.text = "MATCH STARTING..."
@@ -1145,6 +1148,31 @@ func _on_match_phase_changed(_phase: String, detail: String) -> void:
         match_status_label.text = detail
     if hit_label != null and _phase in [MatchFlowScript.PHASE_AIRDROP, MatchFlowScript.PHASE_ACTIVE]:
         hit_label.text = detail
+    _refresh_revive_button()
+
+
+func _begin_teammate_revive() -> void:
+    if match_flow != null and match_flow.begin_revive_nearest():
+        if revive_button != null:
+            revive_button.text = "REVIVING..."
+            revive_button.disabled = true
+    elif hit_label != null:
+        hit_label.text = "GET CLOSER TO A DOWNED TEAMMATE"
+
+
+func _refresh_revive_button() -> void:
+    if revive_button == null or match_flow == null:
+        return
+    var has_squad := match_flow.configured_team_size > 1
+    revive_button.visible = has_squad
+    var reviving := is_instance_valid(match_flow.revive_target)
+    revive_button.disabled = not has_squad or match_flow.phase != MatchFlowScript.PHASE_ACTIVE or match_flow.get_downed_squadmate_count() <= 0 or reviving
+    revive_button.text = "REVIVING..." if reviving else "REVIVE TEAMMATE"
+
+
+func _on_queue_mode_selected(_index: int) -> void:
+    if revive_button != null:
+        revive_button.visible = queue_mode_option.selected > 0
 
 
 func _show_match_result(won: bool) -> void:
@@ -1202,8 +1230,18 @@ func _build_hud() -> void:
     queue_mode_option.add_item("SQUAD")
     queue_mode_option.position = Vector2(16, 194)
     queue_mode_option.custom_minimum_size = Vector2(150, 38)
-    queue_mode_option.tooltip_text = "Local prototype team-size rule only; no teammates or online queue are created."
+    queue_mode_option.tooltip_text = "Offline prototype team sizes. Duo and Squad spawn local AI companions; no online party is created."
+    queue_mode_option.item_selected.connect(_on_queue_mode_selected)
     hud.add_child(queue_mode_option)
+    revive_button = Button.new()
+    revive_button.name = "ReviveTeammateButton"
+    revive_button.text = "REVIVE TEAMMATE"
+    revive_button.position = Vector2(16, 238)
+    revive_button.custom_minimum_size = Vector2(174, 38)
+    revive_button.visible = false
+    revive_button.disabled = true
+    revive_button.pressed.connect(_begin_teammate_revive)
+    hud.add_child(revive_button)
     player.combat_stats.stats_changed.connect(_on_stats_changed)
     player.combat_stats.eliminated.connect(_on_player_eliminated)
     _on_stats_changed(player.combat_stats.health, player.combat_stats.armor)
