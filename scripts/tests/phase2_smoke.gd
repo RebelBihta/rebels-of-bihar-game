@@ -68,6 +68,15 @@ func _run_tests() -> void:
     _check(rail_ballast != null and rail_ballast.mesh != null, "railway ballast uses a terrain-following mesh")
     _check(rail_left != null and rail_left.mesh != null and rail_right != null and rail_right.mesh != null, "both railway rails use terrain-following meshes")
     _check(canal_water != null and canal_water.mesh != null, "canal water surface uses a terrain-following mesh")
+    var bridge_deck = scene.find_child("BihtaCanalBridgeDeck", true, false)
+    var bridge_collision = scene.find_child("BihtaCanalBridgeDeckCollision", true, false)
+    _check(bridge_deck != null and bridge_deck.mesh != null, "canal bridge deck conforms to sampled terrain")
+    _check(bridge_collision != null and bridge_collision is StaticBody3D, "bridge deck has a static collision body")
+    if bridge_deck != null and bridge_deck.mesh != null:
+        var deck_vertices: PackedVector3Array = bridge_deck.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+        _check(deck_vertices.size() >= 400, "bridge deck is subdivided across both axes")
+        for deck_vertex in deck_vertices:
+            _check(is_equal_approx(deck_vertex.y, float(scene.call("_terrain_height_at", deck_vertex.x, deck_vertex.z)) + 1.0), "bridge deck follows sampled DEM with clearance")
     for terrain_surface in [rail_ballast, rail_left, rail_right, canal_water]:
         if terrain_surface != null and terrain_surface.mesh != null:
             var surface_vertices: PackedVector3Array = terrain_surface.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
