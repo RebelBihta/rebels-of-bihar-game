@@ -134,32 +134,13 @@ func _on_body_entered(body: Node3D) -> void:
                 var swap_result: Dictionary = weapons.call("pickup_ground_weapon", weapon_id, weapon_slot_index, rarity, weapon_magazine, weapon_reserve)
                 collected = bool(swap_result.get("accepted", false))
                 if collected:
-                    _spawn_displaced_weapon(swap_result)
+                    var world: Node = get_tree().current_scene
+                    if world == null:
+                        world = body.get_parent()
+                    if world != null and world.has_method("spawn_ground_weapon"):
+                        world.call_deferred("spawn_ground_weapon", swap_result, global_position + Vector3(0.9, 0.0, 0.0))
+                    else:
+                        push_warning("Weapon replaced but dropped weapon could not be spawned: " + str(swap_result.get("weapon_id", "")))
     if collected:
         pickup_collected.emit(label_text)
         queue_free()
-
-
-
-func _spawn_displaced_weapon(weapon_data: Dictionary) -> void:
-    var world := get_parent()
-    if world == null or not weapon_data.has("weapon_id"):
-        return
-    var dropped = get_script().new()
-    dropped.name = "Dropped_" + str(weapon_data["weapon_id"]).to_upper()
-    dropped.pickup_type = PickupType.WEAPON
-    dropped.weapon_id = str(weapon_data["weapon_id"])
-    dropped.weapon_slot_index = int(weapon_data.get("slot_index", 0))
-    dropped.rarity = int(weapon_data.get("rarity", 0))
-    dropped.weapon_magazine = int(weapon_data.get("magazine", 0))
-    dropped.weapon_reserve = int(weapon_data.get("reserve", 0))
-    dropped.label_text = {
-        "carbine": "R-12 CARBINE",
-        "shotgun": "BREACH-8 SHOTGUN",
-        "smg": "V-9 COMPACT SMG",
-        "dmr": "S-14 MARKSMAN"
-    }.get(dropped.weapon_id, dropped.weapon_id)
-    world.add_child(dropped)
-    dropped.global_position = global_position + Vector3(0.9, 0.0, 0.0)
-    if world.has_method("_on_pickup_collected"):
-        dropped.pickup_collected.connect(Callable(world, "_on_pickup_collected"))
