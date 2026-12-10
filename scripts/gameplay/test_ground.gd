@@ -400,10 +400,11 @@ func _build_railway_and_station() -> void:
 
     # Station platform, canopy and building
     _terrain_foundation("BihtaStationPlatformFoundation", -30.0, -31.0, 22.0, 4.0)
-    _box(Vector3(-30, 0.3, -31), Vector3(22, 0.6, 4), Color(0.6, 0.6, 0.62), Vector3.ZERO, true, true)
+    var station_base_y := _terrain_foundation_base_y(-30.0, -31.0, 22.0, 4.0)
+    _box_at_foundation_base(Vector3(-30, 0.3, -31), Vector3(22, 0.6, 4), Color(0.6, 0.6, 0.62), station_base_y, Vector3.ZERO, true, true)
     for x in [-38, -30, -22]:
-        _box(Vector3(x, 2.6, -31), Vector3(0.3, 4, 0.3), Color(0.25, 0.25, 0.3), Vector3.ZERO, true)
-    _box(Vector3(-30, 4.75, -31), Vector3(22, 0.3, 5), Color(0.7, 0.2, 0.15), Vector3.ZERO, false)
+        _box_at_foundation_base(Vector3(x, 2.6, -31), Vector3(0.3, 4, 0.3), Color(0.25, 0.25, 0.3), station_base_y)
+    _box_at_foundation_base(Vector3(-30, 4.75, -31), Vector3(22, 0.3, 5), Color(0.7, 0.2, 0.15), station_base_y, Vector3.ZERO, false)
     _box(Vector3(-30, 2.5, -38), Vector3(12, 5, 7), Color(0.75, 0.68, 0.55), Vector3.ZERO, true, true)
     _label("BIHTA STATION (placeholder)", Vector3(-30, 8, -38))
 
@@ -416,9 +417,10 @@ func _build_village() -> void:
     for cx in cols:
         for cz in rows:
             _terrain_foundation("VillageHouseFoundation_%d_%d" % [cx, cz], float(cx), float(cz), 6.4, 6.4)
+            var house_base_y := _terrain_foundation_base_y(float(cx), float(cz), 6.4, 6.4)
             var c: Color = palette[i % palette.size()]
-            _box(Vector3(cx, 1.6, cz), Vector3(6, 3.2, 6), c, Vector3.ZERO, true, true)
-            _box(Vector3(cx, 3.35, cz), Vector3(7, 0.3, 7), Color(0.4, 0.2, 0.15), Vector3.ZERO, true)
+            _box_at_foundation_base(Vector3(cx, 1.6, cz), Vector3(6, 3.2, 6), c, house_base_y, Vector3.ZERO, true, true)
+            _box_at_foundation_base(Vector3(cx, 3.35, cz), Vector3(7, 0.3, 7), Color(0.4, 0.2, 0.15), house_base_y)
             i += 1
     _label("VILLAGE (placeholder)", Vector3(-66, 7, 35))
 
@@ -434,9 +436,10 @@ func _build_bihta_market() -> void:
     var index := 0
     for x in [-78, -66, -54, -42]:
         _terrain_foundation("MarketShopFoundation_%d" % x, float(x), 68.0, 8.6, 6.6)
+        var shop_base_y := _terrain_foundation_base_y(float(x), 68.0, 8.6, 6.6)
         var base_color: Color = shop_colors[index % shop_colors.size()]
-        _box(Vector3(x, 1.45, 68), Vector3(8, 2.9, 6), base_color, Vector3.ZERO, true, true)
-        _box(Vector3(x, 3.05, 68), Vector3(8.6, 0.28, 6.6), Color(0.16, 0.17, 0.2), Vector3.ZERO, true)
+        _box_at_foundation_base(Vector3(x, 1.45, 68), Vector3(8, 2.9, 6), base_color, shop_base_y, Vector3.ZERO, true, true)
+        _box_at_foundation_base(Vector3(x, 3.05, 68), Vector3(8.6, 0.28, 6.6), Color(0.16, 0.17, 0.2), shop_base_y, Vector3.ZERO, true)
         _box(Vector3(x, 2.35, 64.8), Vector3(7.2, 0.55, 0.18), Color(0.88, 0.72, 0.38), Vector3.ZERO, false, false, true)
         _box(Vector3(x, 1.1, 64.2), Vector3(7.4, 0.18, 1.2), base_color.lightened(0.2), Vector3.ZERO, false)
         _box(Vector3(x - 2.4, 0.45, 63.8), Vector3(0.8, 0.9, 0.8), Color(0.45, 0.28, 0.14), Vector3.ZERO, true)
@@ -452,6 +455,10 @@ func _build_canal_bridge() -> void:
     _terrain_strip_x("BihtaCanalSouthBank", 0.0, -75.9, 200.0, 0.8, _mat(Color(0.42, 0.43, 0.42)), 0.23, 128)
     # Raised deck follows the DEM and uses the exact same mesh for collision.
     _terrain_patch_xz("BihtaCanalBridgeDeck", 24.0, -80.0, 12.0, 18.0, _mat(Color(0.34, 0.36, 0.39)), 1.0, 16, 24)
+    # Four concrete piers carry the bridge deck down to the sampled canal banks.
+    for px in [19.0, 29.0]:
+        for pz in [-86.0, -74.0]:
+            _add_vertical_support("BihtaCanalBridgePier_%d_%d" % [int(px), int(pz)], px, pz, _terrain_height_at(px, pz) + 0.92, 1.0, _mat(Color(0.42, 0.43, 0.44)))
     # Guardrails and reflective deck markings remain lightweight visual details.
     _box(Vector3(17.9, 1.65, -80), Vector3(0.35, 1.25, 18), Color(0.58, 0.6, 0.62), Vector3.ZERO, true)
     _box(Vector3(30.1, 1.65, -80), Vector3(0.35, 1.25, 18), Color(0.58, 0.6, 0.62), Vector3.ZERO, true)
@@ -466,11 +473,12 @@ func _build_industrial_yard() -> void:
     for x in [38, 48, 58]:
         for z in [-48, -56, -64]:
             _terrain_foundation("IndustrialContainerFoundation_%d_%d" % [x, z], float(x), float(z), 6.8, 3.0)
+            var container_base_y := _terrain_foundation_base_y(float(x), float(z), 6.8, 3.0)
             var rot := Vector3(0, 90 if n % 2 == 0 else 0, 0)
             var c: Color = colors[n % colors.size()]
-            _box(Vector3(x, 1.3, z), Vector3(6, 2.6, 2.4), c, rot, true, true)
+            _box_at_foundation_base(Vector3(x, 1.3, z), Vector3(6, 2.6, 2.4), c, container_base_y, rot, true, true)
             if n % 3 == 0:
-                _box(Vector3(x, 3.9, z), Vector3(6, 2.6, 2.4), colors[(n + 1) % colors.size()], rot, true)
+                _box_at_foundation_base(Vector3(x, 3.9, z), Vector3(6, 2.6, 2.4), colors[(n + 1) % colors.size()], container_base_y, rot, true)
             n += 1
     _label("INDUSTRIAL YARD (placeholder)", Vector3(48, 8, -56))
 
