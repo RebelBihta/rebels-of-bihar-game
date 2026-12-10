@@ -158,7 +158,7 @@ func _build_model() -> void:
     for side in [-1, 1]:
         var shoulder := Node3D.new()
         shoulder.position = Vector3(0.34 * side, 1.45, 0.0)
-        model.add_child(shoulder)
+        placeholder_visual.add_child(shoulder)
         _part(shoulder, _box(Vector3(0.11, 0.55, 0.11)), Vector3(0, -0.25, 0), armor)
         arms.append(shoulder)
     # Original tactical silhouette: plate carrier, pouches, knee pads, boots and helmet details.
