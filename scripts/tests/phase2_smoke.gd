@@ -342,6 +342,8 @@ func _run_tests() -> void:
     _check(match_flow.get_squadmate_count() == 3, "Squad queue spawns three offline AI teammates alongside the player")
     _check(scene.get("revive_button") != null, "HUD exposes a teammate revive control")
     _check(scene.get("squad_command_option") != null, "HUD exposes squad tactical commands")
+    _check(scene.get("share_medkit_button") != null, "HUD exposes teammate medkit sharing")
+    _check(scene.get("self_revive_button") != null, "HUD exposes player self revive control")
     _check(match_flow.issue_squad_command("HOLD"), "active squad accepts hold-position command")
     _check(match_flow.get_squad_command() == "HOLD" and str(match_flow.squadmates[0].command_mode) == "HOLD", "hold command propagates to every local teammate")
     _check(match_flow.issue_squad_command("AGGRESSIVE") and str(match_flow.squadmates[1].command_mode) == "AGGRESSIVE", "aggressive command propagates to squad AI")
