@@ -12,6 +12,7 @@ const LootPickupScript := preload("res://scripts/inventory/loot_pickup.gd")
 const SafeZoneScript := preload("res://scripts/battle_royale/safe_zone.gd")
 const VehicleControllerScript := preload("res://scripts/vehicles/vehicle_controller.gd")
 const CombatReticleScript := preload("res://scripts/ui/combat_reticle.gd")
+const BattleMapScript := preload("res://scripts/ui/battle_map.gd")
 const MENU_SCENE := "res://scenes/boot/main_menu.tscn"
 const SPAWN := Vector3(0.0, 1.0, 12.0)
 
@@ -22,6 +23,7 @@ var weapon_label: Label
 var hit_label: Label
 var stats_label: Label
 var zone_label: Label
+var battle_map
 var safe_zone
 var vehicle
 var drive_button: Button
@@ -843,6 +845,14 @@ func _build_hud() -> void:
     menu_btn.offset_bottom = 58
     menu_btn.pressed.connect(func() -> void: _set_paused(true))
     hud.add_child(menu_btn)
+
+    # Always-visible tactical minimap. Tap it to open the live full-screen map.
+    battle_map = BattleMapScript.new()
+    battle_map.name = "BattleMap"
+    battle_map.player = player
+    battle_map.safe_zone = safe_zone
+    battle_map.z_index = 5
+    hud.add_child(battle_map)
     game_over_layer = CanvasLayer.new()
     game_over_layer.layer = 20
     game_over_layer.process_mode = Node.PROCESS_MODE_ALWAYS
