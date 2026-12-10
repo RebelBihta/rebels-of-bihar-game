@@ -335,8 +335,7 @@ func _build_world() -> void:
     if terrain_data_available:
         var terrain := BiharTerrainScript.new()
         terrain.name = "BihtaDEMDrivenTerrain"
-        terrain.world_size_m = 200.0
-        terrain.vertical_scale_m = 35.0
+        # Real geographic span and vertical relief are loaded from the DEM metadata.
         terrain.grid_resolution = 257
         terrain.generate_collision = true
         add_child(terrain)
