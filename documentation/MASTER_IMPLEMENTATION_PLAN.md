@@ -262,3 +262,12 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Muzzle flash now includes a brief local light pulse. Existing impact sparks remain active for hitscan contacts.
 - Added smoke assertions for all weapon variants, muzzle light and casing-effect availability.
 - These are lightweight original procedural meshes/effects, not external photorealistic assets or production animation. Device QA is still needed.
+
+
+## Current execution update (2026-12-10 — third-person weapon grip and combat pose)
+- Added a stable model-space weapon grip socket and parented the procedural weapon visual to it.
+- Added blended upper-arm poses for aiming, firing and reload on the procedural fallback soldier.
+- Reload presentation now stages magazine removal and reseating, with a bolt-pull visual near the end of the cycle; ammo transfer timing is unchanged.
+- Smoke tests assert socket availability, weapon attachment, player combat-pose hooks and reload bolt availability.
+- The imported GLB's bone names are not assumed. Its existing best-effort locomotion clips remain in place; hand-bone retargeting, authored reload/fire animations and full skeletal combat blending remain future work.
+- Godot 4.3 automated validation is required for this batch. Android/Windows device grip alignment, animation appearance and performance QA remain outstanding.
