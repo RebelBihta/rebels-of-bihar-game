@@ -42,7 +42,7 @@ func apply_damage(amount: float) -> void:
 
 
 func heal(amount: float) -> bool:
-    if amount <= 0.0 or health >= MAX_HEALTH:
+    if is_downed or amount <= 0.0 or health >= MAX_HEALTH:
         return false
     var before := health
     health = minf(MAX_HEALTH, health + amount)
