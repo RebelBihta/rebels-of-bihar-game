@@ -1014,6 +1014,7 @@ func _build_loot_pickups() -> void:
         pickup.label_text = str(data["label"])
         pickup.ammo_weapon_id = str(data.get("weapon", "carbine"))
         pickup.attachment_id = str(data.get("attachment", "red_dot"))
+        pickup.rarity = int(data.get("rarity", 0))
         var pickup_position: Vector3 = data["position"]
         pickup_position.y += _terrain_height_at(pickup_position.x, pickup_position.z)
         pickup.position = pickup_position
@@ -1044,6 +1045,7 @@ func _build_loot_pickups() -> void:
             cache_pickup.label_text = str(item_data["label"])
             cache_pickup.ammo_weapon_id = str(item_data.get("weapon", "carbine"))
             cache_pickup.attachment_id = str(item_data.get("attachment", "red_dot"))
+            cache_pickup.rarity = int(item_data.get("rarity", 0))
             var cache_position: Vector3 = center + cache_offsets[item_index]
             cache_position.y += _terrain_height_at(cache_position.x, cache_position.z)
             cache_pickup.position = cache_position
@@ -1361,12 +1363,19 @@ func _build_hud() -> void:
 
     loadout_panel = PanelContainer.new()
     loadout_panel.position = Vector2(16, 176)
-    loadout_panel.custom_minimum_size = Vector2(290, 218)
+    loadout_panel.custom_minimum_size = Vector2(310, 350)
     loadout_panel.visible = false
     var loadout_box := VBoxContainer.new()
     loadout_box.add_child(UIStyle.make_label("TWO MAIN SLOTS  +  PISTOL", 14, UIStyle.RED))
     loadout_label = UIStyle.make_label("", 12, Color(0.9, 0.92, 0.96))
     loadout_box.add_child(loadout_label)
+    loadout_box.add_child(UIStyle.make_label("ATTACHMENT BAG  ·  EQUIP TO CURRENT WEAPON", 12, Color(0.72, 0.76, 0.84)))
+    for attachment_id in ["red_dot", "scope_2x", "compensator", "angled_grip"]:
+        var equip_button := Button.new()
+        equip_button.text = "EQUIP  ·  " + str(player.weapon_system.ATTACHMENTS[attachment_id]["label"])
+        equip_button.custom_minimum_size.y = 34
+        equip_button.pressed.connect(_equip_attachment.bind(attachment_id))
+        loadout_box.add_child(equip_button)
     loadout_panel.add_child(loadout_box)
     hud.add_child(loadout_panel)
 
@@ -1603,6 +1612,16 @@ func _on_aim_toggled(enabled: bool) -> void:
 func _on_weapon_state_changed(text: String) -> void:
     if weapon_label != null:
         weapon_label.text = text
+    if loadout_label != null and player != null:
+        loadout_label.text = player.weapon_system.get_loadout_text()
+
+
+func _equip_attachment(attachment_id: String) -> void:
+    if player != null and player.weapon_system.equip_attachment_from_inventory(attachment_id):
+        if hit_label != null:
+            hit_label.text = "EQUIPPED  ·  " + str(player.weapon_system.ATTACHMENTS[attachment_id]["label"])
+    elif hit_label != null:
+        hit_label.text = "NO LOOT  ·  " + str(player.weapon_system.ATTACHMENTS[attachment_id]["label"])
     if loadout_label != null and player != null:
         loadout_label.text = player.weapon_system.get_loadout_text()
 
