@@ -172,6 +172,42 @@ func _terrain_height_at(x: float, z: float) -> float:
     return 0.0
 
 
+## Builds a subdivided east-west surface whose vertices follow the sampled DEM.
+## Used for roads and other long, shallow surfaces that must not remain flat.
+func _terrain_strip_x(node_name: String, center_x: float, center_z: float, length: float, width: float, material: Material, y_offset: float = 0.03, segments: int = 64) -> MeshInstance3D:
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var safe_segments := maxi(2, segments)
+    for i in range(safe_segments + 1):
+        var t := float(i) / float(safe_segments)
+        var x := center_x - length * 0.5 + t * length
+        for side in [-1.0, 1.0]:
+            var z := center_z + side * width * 0.5
+            surface.add_vertex(Vector3(x, _terrain_height_at(x, z) + y_offset, z))
+    for i in range(safe_segments):
+        var a := i * 2
+        var b := a + 1
+        var c := a + 2
+        var d := a + 3
+        surface.add_index(a)
+        surface.add_index(c)
+        surface.add_index(b)
+        surface.add_index(b)
+        surface.add_index(c)
+        surface.add_index(d)
+    surface.generate_normals()
+    var strip_mesh := surface.commit()
+    if strip_mesh == null:
+        return null
+    var strip := MeshInstance3D.new()
+    strip.name = node_name
+    strip.mesh = strip_mesh
+    strip.material_override = material
+    strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(strip)
+    return strip
+
+
 func _build_world() -> void:
     # Ground (200 x 200 m) + invisible boundary walls.
     # World-space procedural shader adds layered grass/soil variation without texture downloads.
@@ -221,14 +257,17 @@ func _build_world() -> void:
 
 
 func _build_road() -> void:
-    var asphalt := _box(Vector3(0, 0.02, 0), Vector3(200, 0.04, 8), Color(0.12, 0.12, 0.13), Vector3.ZERO, false)
+    var asphalt_material: Material = _mat(Color(0.12, 0.12, 0.13))
     var asphalt_shader := load("res://shaders/nh83_asphalt.gdshader") as Shader
     if asphalt_shader != null:
-        var asphalt_material := ShaderMaterial.new()
-        asphalt_material.shader = asphalt_shader
-        asphalt.get_child(0).material_override = asphalt_material
+        var shader_material := ShaderMaterial.new()
+        shader_material.shader = asphalt_shader
+        asphalt_material = shader_material
+    _terrain_strip_x("NH83TerrainRoad", 0.0, 0.0, 200.0, 8.0, asphalt_material, 0.025, 128)
+
+    var marking_material := _mat(Color(0.9, 0.9, 0.85))
     for x in range(-96, 100, 8):
-        _box(Vector3(x, 0.045, 0), Vector3(3, 0.02, 0.25), Color(0.9, 0.9, 0.85), Vector3.ZERO, false)
+        _terrain_strip_x("NH83LaneMarking", float(x), 0.0, 3.0, 0.25, marking_material, 0.055, 3)
     _label("NH-83 (road)", Vector3(0, 4, 6))
 
 
