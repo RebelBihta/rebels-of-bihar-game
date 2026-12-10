@@ -360,6 +360,78 @@ func _build_weapon_visual() -> void:
     foregrip.material_override = _weapon_material(Color(0.07, 0.08, 0.085))
     weapon_visual.add_child(foregrip)
 
+    # Additional low-cost firearm details: handguard vents, receiver controls,
+    # trigger guard, pistol grip, iron sights and textured magazine ribs.
+    for vent_index in range(5):
+        var vent := MeshInstance3D.new()
+        var vent_mesh := BoxMesh.new()
+        vent_mesh.size = Vector3(0.012, 0.045, 0.075)
+        vent.mesh = vent_mesh
+        vent.position = Vector3(0.071, -0.005, -0.38 + vent_index * 0.075)
+        vent.material_override = _weapon_material(Color(0.012, 0.016, 0.019))
+        weapon_visual.add_child(vent)
+
+    var trigger_guard := MeshInstance3D.new()
+    var guard_mesh := BoxMesh.new()
+    guard_mesh.size = Vector3(0.018, 0.105, 0.16)
+    trigger_guard.mesh = guard_mesh
+    trigger_guard.position = Vector3(0.0, -0.16, 0.19)
+    trigger_guard.material_override = _weapon_material(Color(0.025, 0.03, 0.035), true)
+    weapon_visual.add_child(trigger_guard)
+
+    var trigger := MeshInstance3D.new()
+    var trigger_mesh := BoxMesh.new()
+    trigger_mesh.size = Vector3(0.018, 0.065, 0.025)
+    trigger.mesh = trigger_mesh
+    trigger.position = Vector3(0.0, -0.17, 0.16)
+    trigger.material_override = _weapon_material(Color(0.48, 0.49, 0.46), true)
+    weapon_visual.add_child(trigger)
+
+    var pistol_grip := MeshInstance3D.new()
+    var grip_detail_mesh := BoxMesh.new()
+    grip_detail_mesh.size = Vector3(0.105, 0.23, 0.13)
+    pistol_grip.mesh = grip_detail_mesh
+    pistol_grip.position = Vector3(0.0, -0.24, 0.23)
+    pistol_grip.rotation.x = deg_to_rad(-12.0)
+    pistol_grip.material_override = _weapon_material(Color(0.045, 0.052, 0.055))
+    weapon_visual.add_child(pistol_grip)
+
+    var rear_sight := MeshInstance3D.new()
+    var sight_mesh := BoxMesh.new()
+    sight_mesh.size = Vector3(0.11, 0.055, 0.035)
+    rear_sight.mesh = sight_mesh
+    rear_sight.position = Vector3(0.0, 0.16, 0.16)
+    rear_sight.material_override = _weapon_material(Color(0.035, 0.04, 0.045), true)
+    weapon_visual.add_child(rear_sight)
+
+    var front_sight := MeshInstance3D.new()
+    var front_sight_mesh := BoxMesh.new()
+    front_sight_mesh.size = Vector3(0.045, 0.075, 0.035)
+    front_sight.mesh = front_sight_mesh
+    front_sight.position = Vector3(0.0, 0.15, -0.55)
+    front_sight.material_override = _weapon_material(Color(0.035, 0.04, 0.045), true)
+    weapon_visual.add_child(front_sight)
+
+    var charging_handle := MeshInstance3D.new()
+    var handle_mesh := CylinderMesh.new()
+    handle_mesh.top_radius = 0.025
+    handle_mesh.bottom_radius = 0.025
+    handle_mesh.height = 0.10
+    charging_handle.mesh = handle_mesh
+    charging_handle.rotation.z = PI * 0.5
+    charging_handle.position = Vector3(0.09, 0.075, 0.12)
+    charging_handle.material_override = _weapon_material(Color(0.18, 0.19, 0.18), true)
+    weapon_visual.add_child(charging_handle)
+
+    for rib_index in range(4):
+        var rib := MeshInstance3D.new()
+        var rib_mesh := BoxMesh.new()
+        rib_mesh.size = Vector3(0.11, 0.012, 0.012)
+        rib.mesh = rib_mesh
+        rib.position = Vector3(0.0, -0.13 - rib_index * 0.035, 0.06)
+        rib.material_override = _weapon_material(Color(0.16, 0.17, 0.17))
+        weapon_visual.add_child(rib)
+
     var muzzle := MeshInstance3D.new()
     var muzzle_mesh := CylinderMesh.new()
     muzzle_mesh.top_radius = 0.035
