@@ -139,3 +139,11 @@
 - CI is a source-validation gate only; it does not claim Android export, physical-device testing, or measured FPS results.
 - Android performance work remains measurement-led: profile Low/Medium/High graphics on physical devices, check thermal stability and frame pacing, then tune foliage/prop counts, shadow distance, glow/fog and draw calls without reducing gameplay visibility.
 - Latest CI workflow commit: `a9f54593b9b9019a2c83db6e67ceee0cff88046f`. Workflow run has not yet appeared in the Actions API at documentation time.
+
+
+## Phase 2.13 — Android debug APK automation
+- Verified the in-game touch HUD is instantiated by the gameplay scene and its `look_delta` signal is connected to `player.apply_look_pixels`; both touch-drag and optional gyro input reach the camera-look path.
+- Verified the dedicated pistol, two main-slot and weapon-cycle actions are registered by `GameSettings` and consumed by the weapon system.
+- Added a separate GitHub Actions Android debug-export workflow using the Godot 4.3 Android CI image and the existing `Android Debug` export preset. It is configured to upload the generated debug APK as a workflow artifact.
+- The APK workflow is an automated build attempt only. Its first run must complete successfully before an APK can be described as built; installation, touch/sensor QA, performance profiling and release signing remain separate tasks.
+- The existing Godot validation workflow completed successfully on run `48467370823` (headless parsing, main-menu startup, combat-scene startup and Phase 2 regression tests).
