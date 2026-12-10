@@ -120,6 +120,7 @@ This is the implementation contract. It is a plan, not a claim that these system
 - The controller tracks the two existing offline enemy bots and declares a local champion only after all are eliminated; player elimination produces a loss state.
 - Added START MATCH, live phase/status text and CHAMPION/ELIMINATED result UI with retry.
 - This is not an online lobby, full 100-player match, server-authoritative game or ranked award. More bots, balanced spawn/flight design, real-device QA and multiplayer backend remain separate work.
+- Godot 4.3 GitHub Actions runs 231 and 232 passed editor import/script parsing, main-menu startup, combat-scene startup and Phase 2 smoke tests, including the new match lifecycle and winner checks.
 
 ## Current execution update (2026-12-10 — procedural audio foundation)
 - Added a Godot audio bus layout with Master, Music, SFX, UI and Ambient buses.
