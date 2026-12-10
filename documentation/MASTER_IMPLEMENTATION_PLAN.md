@@ -239,3 +239,9 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Added red-dot, compensator and angled-grip loot pickups to the Bihta practice range. The loadout summary displays collected attachment inventory.
 - Tuned prototype damage/recoil slightly across carbine, shotgun and pistol; final balance needs real playtesting.
 - Phase 2 smoke tests cover attachment loot pickup, storage and equip consumption. Godot CI must pass before marking verified; online inventory persistence and multiplayer authority are not implemented.
+
+
+## 2026-12-10 — loot rarity and attachment equip interface
+- Supply crates can roll attachments with weighted rarity: rare red-dot/compensator, epic angled grip, legendary 2x scope. Four deterministic item rolls per cache are retained for reproducible tests.
+- Attachment pickups display rarity labels and distinct rarity colors. The weapon loadout UI exposes equip buttons for every attachment and consumes bag inventory on equip.
+- Tests verify rarity labels and fixed cache roll count. No online economy, persistence, or ranked server loot authority exists yet.
