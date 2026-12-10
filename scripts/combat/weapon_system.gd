@@ -62,6 +62,10 @@ var visual_recoil: float = 0.0
 var visual_time: float = 0.0
 var reload_visual_elapsed: float = 0.0
 var reload_visual_duration: float = 1.0
+var spread_bloom: float = 0.0
+var aiming: bool = false
+var touch_aim_enabled: bool = false
+var default_camera_fov: float = 75.0
 
 
 func _ready() -> void:
@@ -71,6 +75,7 @@ func _ready() -> void:
 func setup(owner_player: CharacterBody3D, camera: Camera3D) -> void:
     player = owner_player
     view_camera = camera
+    default_camera_fov = camera.fov
     _build_weapon_visual()
     shot_fired.connect(_on_shot_fired_visual)
     shot_fired.connect(func() -> void: AudioManager.play_sfx("gunfire"))
@@ -81,6 +86,8 @@ func _process(delta: float) -> void:
     if player == null or view_camera == null or get_tree().paused:
         return
     cooldown = maxf(0.0, cooldown - delta)
+    spread_bloom = move_toward(spread_bloom, 0.0, delta * (5.5 if aiming else 3.2))
+    set_aiming(Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or touch_aim_enabled)
     _update_weapon_motion(delta)
 
     if Input.is_action_just_pressed("weapon_slot_1"):
@@ -114,8 +121,12 @@ func _update_weapon_motion(delta: float) -> void:
         movement_speed = Vector2(velocity_value.x, velocity_value.z).length()
     var bob_amount := clampf(movement_speed / 8.0, 0.0, 1.0)
     var bob := sin(visual_time * 10.0) * 0.012 * bob_amount
-    weapon_visual.position = weapon_home_position + Vector3(0.0, bob - visual_recoil * 0.045, visual_recoil * 0.10)
+    var aim_offset := Vector3(-0.12, 0.055, -0.10) if aiming else Vector3.ZERO
+    weapon_visual.position = weapon_home_position + aim_offset + Vector3(0.0, bob - visual_recoil * 0.045, visual_recoil * 0.10)
     weapon_visual.rotation.x = -visual_recoil * 0.11
+    if view_camera != null:
+        var target_fov := 58.0 if aiming else default_camera_fov
+        view_camera.fov = lerpf(view_camera.fov, target_fov, clampf(delta * 10.0, 0.0, 1.0))
     if magazine_visual != null:
         var reload_phase := 0.0
         if reloading:
@@ -129,6 +140,20 @@ func _update_weapon_motion(delta: float) -> void:
 func _on_shot_fired_visual() -> void:
     visual_recoil = minf(1.0, visual_recoil + float(_current_spec().get("recoil", 0.25)) * 0.22)
     _show_muzzle_flash()
+
+
+func set_aiming(enabled: bool) -> void:
+    aiming = enabled
+
+
+func toggle_touch_aim() -> void:
+    touch_aim_enabled = not touch_aim_enabled
+    set_aiming(touch_aim_enabled)
+    _emit_state()
+
+
+func get_recoil_strength() -> float:
+    return float(_current_spec().get("recoil", 0.25)) * (0.58 if aiming else 1.0)
 
 
 func current_weapon_id() -> String:
@@ -156,7 +181,8 @@ func get_reticle_gap() -> float:
     var air_spread := 7.0 if airborne else 0.0
     var stance_spread := -2.0 if player != null and player.crouching else 0.0
     var weapon_spread := float(_current_spec().get("spread", 0.006)) * 180.0
-    return clampf(6.0 + movement_spread + air_spread + stance_spread + weapon_spread + visual_recoil * 13.0, 5.0, 34.0)
+    var aim_scale := 0.42 if aiming else 1.0
+    return clampf((6.0 + movement_spread + air_spread + stance_spread + weapon_spread + spread_bloom * 8.0 + visual_recoil * 13.0) * aim_scale, 3.0, 38.0)
 
 
 func get_hud_text() -> String:
@@ -187,11 +213,14 @@ func _try_fire() -> void:
     ammo_in_mag[id] = loaded - 1
     cooldown = float(spec["interval"])
     var pellets := int(spec["pellets"])
+    var recoil_strength := get_recoil_strength()
+    spread_bloom = minf(2.2, spread_bloom + (0.12 if aiming else 0.24) * recoil_strength + (0.12 if pellets > 1 else 0.0))
+    var shot_spread := float(spec["spread"]) * (0.58 if aiming else 1.0) + spread_bloom * 0.0018
     for _i in range(pellets):
-        _shoot_ray(float(spec["damage"]), float(spec["spread"]))
+        _shoot_ray(float(spec["damage"]), shot_spread)
 
     if player != null:
-        player.apply_look(Vector2(0.0, -float(spec["recoil"])))
+        player.apply_look(Vector2(0.0, -recoil_strength))
     shot_fired.emit()
     _emit_state()
 
