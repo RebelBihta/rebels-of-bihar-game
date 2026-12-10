@@ -34,6 +34,47 @@ func _run_tests() -> void:
     _check(player.is_in_group("player"), "player group is registered")
     _check(player.get("camera") != null, "third-person camera is attached for stance and sprint FOV")
 
+    # Exercise the same virtual InputMap actions used by the Android touch HUD.
+    var touch_script = load("res://scripts/ui/touch_controls.gd")
+    _check(touch_script != null, "mobile touch controls script loads")
+    var touch_test = touch_script.new()
+    root.add_child(touch_test)
+    await process_frame
+    touch_test.size = Vector2(1280.0, 720.0)
+    var jump_center: Vector2 = touch_test.call("_center", touch_test.get("buttons")[0])
+    touch_test.call("_touch_down", 11, jump_center)
+    _check(Input.is_action_pressed("jump"), "touch jump button presses the shared jump action")
+    touch_test.call("_touch_up", 11)
+    _check(not Input.is_action_pressed("jump"), "touch jump action releases when finger lifts")
+
+    var fire_center: Vector2 = touch_test.call("_center", touch_test.get("buttons")[3])
+    touch_test.call("_touch_down", 21, fire_center)
+    touch_test.call("_touch_down", 22, fire_center)
+    touch_test.call("_touch_up", 22)
+    _check(Input.is_action_pressed("fire"), "second finger cannot steal an already-held fire button")
+    touch_test.call("_touch_up", 21)
+    _check(not Input.is_action_pressed("fire"), "fire action releases only after its owning finger lifts")
+
+    var crouch_center: Vector2 = touch_test.call("_center", touch_test.get("buttons")[1])
+    touch_test.call("_touch_down", 31, crouch_center)
+    touch_test.call("_touch_up", 31)
+    _check(Input.is_action_pressed("crouch"), "sticky crouch remains enabled after tap release")
+    touch_test.call("release_all")
+    _check(not Input.is_action_pressed("crouch"), "release_all clears sticky mobile actions")
+
+    touch_test.size = Vector2(640.0, 360.0)
+    _check(float(touch_test.call("_ui_scale")) >= 0.72, "mobile control scale has a safe lower bound")
+    var compact_jump_center: Vector2 = touch_test.call("_center", touch_test.get("buttons")[0])
+    _check(compact_jump_center.x > 0.0 and compact_jump_center.x < 640.0 and compact_jump_center.y > 0.0 and compact_jump_center.y < 360.0, "scaled action buttons stay inside a compact landscape viewport")
+    touch_test.size = Vector2(1280.0, 720.0)
+    touch_test.call("_touch_down", 41, Vector2(100.0, 300.0))
+    touch_test.call("_touch_drag", 41, Vector2(180.0, 300.0), Vector2(80.0, 0.0))
+    _check(Input.is_action_pressed("move_right"), "left virtual joystick drives shared movement actions")
+    touch_test.call("_touch_up", 41)
+    _check(not Input.is_action_pressed("move_right"), "virtual joystick releases movement when finger lifts")
+    touch_test.queue_free()
+    await process_frame
+
     var weapons = player.get("weapon_system")
     _check(weapons != null, "weapon controller is attached")
     _check(weapons.get("weapon_visual") != null, "detailed weapon visual is attached")
