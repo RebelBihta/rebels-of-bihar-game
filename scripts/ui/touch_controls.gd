@@ -1,16 +1,18 @@
 extends Control
 ## On-screen controls for phones: floating move stick (left side), look-drag (right side)
-## and Jump / Crouch / Sprint / Fire / Reload / Swap buttons. It feeds the same InputMap actions as the keyboard,
-## so the player script does not care which input device is used.
+## and Jump / Crouch / Sprint / Fire / Reload / Swap buttons. It feeds the same InputMap actions as the keyboard.
+## Layout scales with the viewport and releases all held actions when the app loses focus.
 
 signal look_delta(delta_pixels: Vector2)
 
+const BASE_WIDTH := 1280.0
+const BASE_HEIGHT := 720.0
 const STICK_RADIUS := 100.0
 const KNOB_RADIUS := 42.0
 const DEADZONE := 0.15
 const RED := Color(1.0, 0.15, 0.2)
 
-# rel = fraction of screen size, off = pixel offset from that point.
+# rel = fraction of screen size, off = pixel offset from that point at 1280x720.
 var buttons: Array[Dictionary] = [
     {"name": "JUMP", "action": "jump", "rel": Vector2(1, 1), "off": Vector2(-95, -150), "radius": 50.0, "sticky": false, "touch": -1, "on": false},
     {"name": "CROUCH", "action": "crouch", "rel": Vector2(1, 1), "off": Vector2(-290, -95), "radius": 38.0, "sticky": true, "touch": -1, "on": false},
@@ -27,29 +29,33 @@ var stick_pos := Vector2.ZERO
 
 
 func _ready() -> void:
-    process_mode = Node.PROCESS_MODE_PAUSABLE
+    process_mode = Node.PROCESS_MODE_ALWAYS
     mouse_filter = Control.MOUSE_FILTER_IGNORE
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     resized.connect(queue_redraw)
+
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+        release_all()
 
 
 func _exit_tree() -> void:
     release_all()
 
 
-func release_all() -> void:
-    stick_touch = -1
-    look_touch = -1
-    _set_move(Vector2.ZERO)
-    for b in buttons:
-        b["touch"] = -1
-        b["on"] = false
-        _set_action(b["action"], 0.0)
-    queue_redraw()
+func _ui_scale() -> float:
+    if size.x <= 0.0 or size.y <= 0.0:
+        return 1.0
+    return clampf(minf(size.x / BASE_WIDTH, size.y / BASE_HEIGHT), 0.72, 1.35)
 
 
 func _center(b: Dictionary) -> Vector2:
-    return size * b["rel"] + b["off"]
+    return size * b["rel"] + b["off"] * _ui_scale()
+
+
+func _button_radius(b: Dictionary) -> float:
+    return float(b["radius"]) * _ui_scale()
 
 
 func _input(event: InputEvent) -> void:
@@ -64,22 +70,33 @@ func _input(event: InputEvent) -> void:
 
 func _touch_down(index: int, pos: Vector2) -> void:
     for b in buttons:
-        if pos.distance_to(_center(b)) <= b["radius"] * 1.25:
+        if pos.distance_to(_center(b)) <= _button_radius(b) * 1.25:
+            # Ignore a second finger on an already-held button; never steal the
+            # first finger's ownership or leave a virtual action stuck.
+            if int(b["touch"]) != -1:
+                return
             b["touch"] = index
             if b["sticky"]:
                 b["on"] = not b["on"]
             else:
                 b["on"] = true
             _set_action(b["action"], 1.0 if b["on"] else 0.0)
+            get_viewport().set_input_as_handled()
             queue_redraw()
             return
-    if pos.x < size.x * 0.45 and stick_touch == -1:
+
+    # Keep the left stick away from top HUD labels and the lower edge.
+    if pos.x < size.x * 0.45 and pos.y > size.y * 0.18 and pos.y < size.y * 0.88 and stick_touch == -1:
         stick_touch = index
         stick_origin = pos
         stick_pos = pos
+        get_viewport().set_input_as_handled()
         queue_redraw()
-    elif look_touch == -1:
+    # The right look zone deliberately avoids the top HUD/map and bottom action
+    # cluster so dragging over buttons does not unexpectedly rotate the camera.
+    elif pos.x >= size.x * 0.45 and pos.y > size.y * 0.20 and pos.y < size.y * 0.76 and look_touch == -1:
         look_touch = index
+        get_viewport().set_input_as_handled()
 
 
 func _touch_up(index: int) -> void:
@@ -90,7 +107,7 @@ func _touch_up(index: int) -> void:
     if index == look_touch:
         look_touch = -1
     for b in buttons:
-        if b["touch"] == index:
+        if int(b["touch"]) == index:
             b["touch"] = -1
             if not b["sticky"]:
                 b["on"] = false
@@ -100,12 +117,14 @@ func _touch_up(index: int) -> void:
 
 func _touch_drag(index: int, pos: Vector2, rel: Vector2) -> void:
     if index == stick_touch:
-        var offset := (pos - stick_origin).limit_length(STICK_RADIUS)
+        var offset := (pos - stick_origin).limit_length(STICK_RADIUS * _ui_scale())
         stick_pos = stick_origin + offset
-        _set_move(offset / STICK_RADIUS)
+        _set_move(offset / (STICK_RADIUS * _ui_scale()))
+        get_viewport().set_input_as_handled()
         queue_redraw()
     elif index == look_touch:
         look_delta.emit(rel)
+        get_viewport().set_input_as_handled()
 
 
 func _set_move(v: Vector2) -> void:
@@ -125,17 +144,19 @@ func _set_action(action: String, strength: float) -> void:
 
 
 func _draw() -> void:
+    var scale_ui := _ui_scale()
     var font := ThemeDB.fallback_font
-    var origin := stick_origin if stick_touch != -1 else Vector2(170, size.y - 150)
+    var origin := stick_origin if stick_touch != -1 else Vector2(170, size.y - 150) * scale_ui
     var knob := stick_pos if stick_touch != -1 else origin
-    draw_circle(origin, STICK_RADIUS, Color(1, 1, 1, 0.07))
-    draw_arc(origin, STICK_RADIUS, 0.0, TAU, 48, Color(1, 1, 1, 0.35), 2.0)
-    draw_circle(knob, KNOB_RADIUS, Color(RED.r, RED.g, RED.b, 0.35))
-    draw_arc(knob, KNOB_RADIUS, 0.0, TAU, 32, RED, 2.0)
+    var stick_radius := STICK_RADIUS * scale_ui
+    draw_circle(origin, stick_radius, Color(1, 1, 1, 0.07))
+    draw_arc(origin, stick_radius, 0.0, TAU, 48, Color(1, 1, 1, 0.35), 2.0 * scale_ui)
+    draw_circle(knob, KNOB_RADIUS * scale_ui, Color(RED.r, RED.g, RED.b, 0.35))
+    draw_arc(knob, KNOB_RADIUS * scale_ui, 0.0, TAU, 32, RED, 2.0 * scale_ui)
     for b in buttons:
         var c := _center(b)
-        var r: float = b["radius"]
+        var r := _button_radius(b)
         var fill := Color(RED.r, RED.g, RED.b, 0.45) if b["on"] else Color(1, 1, 1, 0.1)
         draw_circle(c, r, fill)
-        draw_arc(c, r, 0.0, TAU, 40, Color(1, 1, 1, 0.5), 2.0)
-        draw_string(font, c + Vector2(-r, 6), b["name"], HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 14, Color.WHITE)
+        draw_arc(c, r, 0.0, TAU, 40, Color(1, 1, 1, 0.5), 2.0 * scale_ui)
+        draw_string(font, c + Vector2(-r, 6.0 * scale_ui), b["name"], HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, maxi(10, int(round(14.0 * scale_ui))), Color.WHITE)
