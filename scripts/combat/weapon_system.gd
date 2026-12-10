@@ -311,6 +311,7 @@ func _build_weapon_visual() -> void:
     var receiver := MeshInstance3D.new()
     var receiver_mesh := BoxMesh.new()
     receiver_mesh.size = Vector3(0.13, 0.14, 0.62)
+    receiver.name = "Receiver"
     receiver.mesh = receiver_mesh
     receiver.material_override = _weapon_material(Color(0.055, 0.065, 0.08))
     weapon_visual.add_child(receiver)
@@ -320,6 +321,7 @@ func _build_weapon_visual() -> void:
     barrel_mesh.top_radius = 0.025
     barrel_mesh.bottom_radius = 0.035
     barrel_mesh.height = 0.42
+    barrel.name = "Barrel"
     barrel.mesh = barrel_mesh
     barrel.rotation.x = PI * 0.5
     barrel.position.z = -0.46
@@ -329,6 +331,7 @@ func _build_weapon_visual() -> void:
     var stock := MeshInstance3D.new()
     var stock_mesh := BoxMesh.new()
     stock_mesh.size = Vector3(0.11, 0.12, 0.24)
+    stock.name = "Stock"
     stock.mesh = stock_mesh
     stock.position.z = 0.38
     stock.material_override = _weapon_material(Color(0.09, 0.1, 0.12))
@@ -346,6 +349,7 @@ func _build_weapon_visual() -> void:
     var optic := MeshInstance3D.new()
     var optic_mesh := BoxMesh.new()
     optic_mesh.size = Vector3(0.105, 0.12, 0.13)
+    optic.name = "Optic"
     optic.mesh = optic_mesh
     optic.position = Vector3(0.0, 0.18, -0.12)
     optic.material_override = _weapon_material(Color(0.045, 0.06, 0.065))
@@ -362,6 +366,7 @@ func _build_weapon_visual() -> void:
     var magazine := MeshInstance3D.new()
     var magazine_mesh := BoxMesh.new()
     magazine_mesh.size = Vector3(0.105, 0.25, 0.17)
+    magazine.name = "Magazine"
     magazine.mesh = magazine_mesh
     magazine.position = Vector3(0.0, -0.18, 0.06)
     magazine_visual = magazine
@@ -372,6 +377,7 @@ func _build_weapon_visual() -> void:
     var foregrip := MeshInstance3D.new()
     var grip_mesh := BoxMesh.new()
     grip_mesh.size = Vector3(0.085, 0.19, 0.10)
+    foregrip.name = "Foregrip"
     foregrip.mesh = grip_mesh
     foregrip.position = Vector3(0.0, -0.13, -0.27)
     foregrip.material_override = _weapon_material(Color(0.07, 0.08, 0.085))
@@ -382,6 +388,7 @@ func _build_weapon_visual() -> void:
     muzzle_mesh.top_radius = 0.035
     muzzle_mesh.bottom_radius = 0.045
     muzzle_mesh.height = 0.12
+    muzzle.name = "Muzzle"
     muzzle.mesh = muzzle_mesh
     muzzle.rotation.x = PI * 0.5
     muzzle.position.z = -0.72
@@ -435,12 +442,62 @@ func _update_weapon_visual() -> void:
     if weapon_visual == null:
         return
     var id := current_weapon_id()
+    var receiver := weapon_visual.get_node_or_null("Receiver") as MeshInstance3D
+    var barrel := weapon_visual.get_node_or_null("Barrel") as MeshInstance3D
+    var stock := weapon_visual.get_node_or_null("Stock") as MeshInstance3D
+    var optic := weapon_visual.get_node_or_null("Optic") as MeshInstance3D
+    var magazine := weapon_visual.get_node_or_null("Magazine") as MeshInstance3D
+    var foregrip := weapon_visual.get_node_or_null("Foregrip") as MeshInstance3D
+    var barrel_length := 0.42
+    var receiver_length := 0.62
+    var magazine_height := 0.25
+    var overall_scale := Vector3.ONE
     if id == "pistol":
-        weapon_visual.scale = Vector3(0.62, 0.62, 0.62)
+        overall_scale = Vector3(0.62, 0.62, 0.62)
+        barrel_length = 0.20
+        receiver_length = 0.40
+        magazine_height = 0.16
     elif id == "shotgun":
-        weapon_visual.scale = Vector3(1.08, 1.0, 1.18)
-    else:
-        weapon_visual.scale = Vector3.ONE
+        overall_scale = Vector3(1.0, 1.0, 1.28)
+        barrel_length = 0.58
+        receiver_length = 0.72
+        magazine_height = 0.12
+    elif id == "sniper":
+        overall_scale = Vector3(1.0, 1.0, 1.38)
+        barrel_length = 0.76
+        receiver_length = 0.70
+        magazine_height = 0.12
+    elif id == "dmr":
+        overall_scale = Vector3(1.0, 1.0, 1.16)
+        barrel_length = 0.56
+        receiver_length = 0.68
+    elif id == "smg":
+        overall_scale = Vector3(0.90, 0.94, 0.82)
+        barrel_length = 0.28
+        receiver_length = 0.50
+        magazine_height = 0.30
+    elif id == "lmg":
+        overall_scale = Vector3(1.12, 1.08, 1.12)
+        barrel_length = 0.62
+        receiver_length = 0.72
+        magazine_height = 0.34
+    elif id == "assault_rifle":
+        overall_scale = Vector3(1.02, 1.0, 1.08)
+        barrel_length = 0.50
+    weapon_visual.scale = overall_scale
+    if receiver != null and receiver.mesh is BoxMesh:
+        (receiver.mesh as BoxMesh).size = Vector3(0.13, 0.14, receiver_length)
+    if barrel != null and barrel.mesh is CylinderMesh:
+        (barrel.mesh as CylinderMesh).height = barrel_length
+        barrel.position.z = -0.31 - barrel_length * 0.35
+    if stock != null:
+        stock.visible = id != "pistol"
+    if optic != null:
+        optic.visible = id != "shotgun" and id != "pistol"
+    if magazine != null and magazine.mesh is BoxMesh:
+        (magazine.mesh as BoxMesh).size = Vector3(0.105, magazine_height, 0.17)
+    if foregrip != null:
+        foregrip.visible = id in ["carbine", "assault_rifle", "dmr", "sniper", "lmg"]
 
 
 func add_reserve_ammo(weapon_id: String, amount: int) -> bool:
