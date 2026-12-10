@@ -1163,7 +1163,7 @@ func _begin_teammate_revive() -> void:
 func _refresh_revive_button() -> void:
     if revive_button == null or match_flow == null:
         return
-    var has_squad := match_flow.configured_team_size > 1
+    var has_squad: bool = match_flow.configured_team_size > 1
     revive_button.visible = has_squad
     var reviving := is_instance_valid(match_flow.revive_target)
     revive_button.disabled = not has_squad or match_flow.phase != MatchFlowScript.PHASE_ACTIVE or match_flow.get_downed_squadmate_count() <= 0 or reviving
