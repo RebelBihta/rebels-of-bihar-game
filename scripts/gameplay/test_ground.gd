@@ -2090,6 +2090,24 @@ func _build_multistorey_rooftop_poi() -> void:
     _box(Vector3(center.x + 5.4, 4.28, center.y + 4.0), Vector3(0.62, 1.0, 3.2), upper_cover, Vector3.ZERO, true)
     _box(Vector3(center.x - 0.5, 4.28, center.y - 5.0), Vector3(3.4, 1.0, 0.62), upper_cover, Vector3.ZERO, true)
 
+    # Exterior combat courtyard: staggered low cover protects both approach
+    # flanks while preserving a wide, straight route through the front door.
+    var exterior_cover := Color(0.43, 0.44, 0.41)
+    var exterior_sandbag := Color(0.57, 0.49, 0.36)
+    # Front approach, split left/right so the doorway remains unobstructed.
+    _box(Vector3(center.x - 7.0, 0.62, front_z - 12.0), Vector3(4.8, 1.24, 0.72), exterior_cover, Vector3(0.0, -8.0, 0.0), true)
+    _box(Vector3(center.x + 7.0, 0.62, front_z - 12.0), Vector3(4.8, 1.24, 0.72), exterior_cover, Vector3(0.0, 8.0, 0.0), true)
+    _box(Vector3(center.x - 10.0, 0.48, front_z - 23.0), Vector3(5.0, 0.96, 0.68), exterior_sandbag, Vector3(0.0, 12.0, 0.0), true)
+    _box(Vector3(center.x + 10.0, 0.48, front_z - 23.0), Vector3(5.0, 0.96, 0.68), exterior_sandbag, Vector3(0.0, -12.0, 0.0), true)
+    # West flank cover and rear service-side cover; keep the east stair lane clear.
+    _box(Vector3(center.x - 13.0, 0.78, center.y + 1.0), Vector3(0.8, 1.56, 5.2), exterior_cover, Vector3.ZERO, true)
+    _box(Vector3(center.x - 11.0, 0.52, center.y + 12.0), Vector3(5.4, 1.04, 0.72), exterior_sandbag, Vector3.ZERO, true)
+    _box(Vector3(center.x + 8.0, 0.55, center.y + 14.0), Vector3(5.0, 1.1, 0.72), exterior_cover, Vector3(0.0, -10.0, 0.0), true)
+    # Small hard-cover blocks create short repositioning options, not a wall.
+    _box(Vector3(center.x - 17.0, 0.8, front_z - 16.0), Vector3(2.2, 1.6, 2.2), Color(0.36, 0.38, 0.37), Vector3.ZERO, true)
+    _box(Vector3(center.x + 16.0, 0.8, front_z - 5.0), Vector3(2.2, 1.6, 2.2), Color(0.36, 0.38, 0.37), Vector3.ZERO, true)
+    _label("COMBAT BLOCK COURTYARD", Vector3(center.x, 3.2, front_z - 29.0))
+
     # Flat reinforced rooftop deck and low parapet rails.
     _box(Vector3(center.x, 7.02, center.y), Vector3(width + 0.5, 0.34, depth + 0.5), trim, Vector3.ZERO, true)
     _box(Vector3(center.x, 7.75, center.y + depth * 0.5), Vector3(width, 1.1, 0.22), trim, Vector3.ZERO, true)
