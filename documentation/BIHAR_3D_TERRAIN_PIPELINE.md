@@ -164,3 +164,10 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - Rebuilt authored connector road meshes to insert intermediate vertices at no more than approximately 24 m spacing, sampling the DEM height at both road edges. This reduces long flat spans and visible terrain gaps on elevation changes.
 - Road meshes keep lightweight visual-only geometry; the terrain collision remains the authoritative ground collision.
 - These authored routes are gameplay layout additions, not survey-accurate road centre-lines. Verify visual placement, intersections and vehicle traversal in the Android build before treating the layout as final.
+
+
+## Natural waterways, crossings and village expansion (2026-12-11)
+- Added a broad seasonal river corridor across the expanded Bihta-Amhara gameplay area plus a narrower drainage channel, both sampled against the existing DEM surface.
+- Added two raised, collision-enabled bridge crossings with guardrails and map labels.
+- Expanded the authored village-sector set from four to seven clusters, retaining collision-enabled low-rise houses.
+- These waterways and route/building layouts are gameplay-authored approximations, not surveyed hydrology, cadastral data or verified real-world bridge locations. Validate bridge alignment, water appearance, player traversal and vehicle clearance on device.
