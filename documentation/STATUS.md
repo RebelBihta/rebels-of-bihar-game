@@ -58,3 +58,11 @@
 - Build run: https://github.com/RebelBihta/rebels-of-bihar-game/actions/runs/48745567405
 - Artifact is a debug/test build, not a signed production release. It has not yet been installed and tested on a physical Android device.
 - Automated export confirms packaging only; it does not prove touch ergonomics, gameplay correctness, frame rate, memory use, thermal stability or release readiness.
+
+
+## 2026-12-11 — Player sinking / DEM elevation recovery fix
+- Registered the generated Bihta DEM terrain as a ground-height provider.
+- Player fall recovery now compares player Y against the sampled terrain elevation instead of a fixed world-space `-30m` threshold.
+- Aircraft drop starts relative to the actual terrain surface (`ground + 110m`), and parachute deployment/failed-drop recovery use terrain-relative height checks.
+- Godot validation is running for this change: https://github.com/RebelBihta/rebels-of-bihar-game/actions/runs/48747019050
+- Physical Android reproduction is still required to confirm the reported sinking issue is resolved in the installed build.
