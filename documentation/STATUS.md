@@ -47,6 +47,14 @@
 2. Fix issues found by device testing; profile frame time, memory, loading and thermal behavior on a mid-range phone.
 3. Finish map traversal, cover, interiors, spawn fairness and safe-zone balancing.
 4. Improve bot navigation/combat and match pacing while clearly labelling all bots as offline AI.
-5. Complete Android export signing/configuration and produce an installable test APK.
+5. Install the exported debug APK on a physical Android phone; verify launch, landscape orientation, touch controls, gameplay, audio, memory and thermal performance. Configure production signing only after QA.
 6. Design ranked-only tiers/scoring and season rules, but keep online rank awards disabled until a server-authoritative backend exists.
 7. Evaluate genuinely free backend quotas and terms; implement real Solo/Duo/Squad matchmaking only after server validation and network/load testing.
+
+
+## 2026-12-11 — Android debug APK export
+- Added a repeatable Godot 4.3 Android debug export workflow using Java 17 and Android SDK build tools.
+- Android export completed successfully; APK artifact: `RebelsOfBihar-Android-Debug`.
+- Build run: https://github.com/RebelBihta/rebels-of-bihar-game/actions/runs/48745567405
+- Artifact is a debug/test build, not a signed production release. It has not yet been installed and tested on a physical Android device.
+- Automated export confirms packaging only; it does not prove touch ergonomics, gameplay correctness, frame rate, memory use, thermal stability or release readiness.
