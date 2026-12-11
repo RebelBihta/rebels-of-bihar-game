@@ -2062,6 +2062,13 @@ func _build_multistorey_rooftop_poi() -> void:
     _box(Vector3(center.x - width * 0.5, 7.75, center.y), Vector3(0.22, 1.1, depth), trim, Vector3.ZERO, true)
     _box(Vector3(center.x + width * 0.5, 7.75, center.y), Vector3(0.22, 1.1, depth), trim, Vector3.ZERO, true)
 
+    # Rooftop firing positions: low collision-backed cover leaves clear
+    # movement lanes between the stair landing and the parapet.
+    var roof_cover := Color(0.38, 0.41, 0.40)
+    _box(Vector3(center.x + 5.2, 7.72, center.y + 0.6), Vector3(3.8, 1.05, 0.62), roof_cover, Vector3.ZERO, true)
+    _box(Vector3(center.x + 1.2, 7.72, center.y - 5.0), Vector3(4.2, 1.05, 0.62), roof_cover, Vector3.ZERO, true)
+    _box(Vector3(center.x + 6.5, 7.72, center.y + 4.6), Vector3(0.62, 1.05, 3.4), roof_cover, Vector3.ZERO, true)
+
     # Main exterior stair flight reaches the upper-floor opening.
     for i in range(18):
         var rise := float(i + 1) * 0.20
