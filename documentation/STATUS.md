@@ -147,3 +147,10 @@
 - Added three low, collision-backed upper-floor cover pieces positioned away from the main stair axis to preserve a central traversal route.
 - Geometry is static and gameplay-authored. Window sightlines, cover balance, stair clearance, collision seams and mobile performance still require in-game QA.
 - Godot validation and Android debug export are triggered for this revision; check the latest Actions runs before using a new APK.
+
+## 2026-12-11 — Two-storey combat block exterior courtyard
+- Added a gameplay-authored exterior courtyard around the two-storey rooftop combat POI.
+- Split front-approach cover leaves a clear central path to the entrance; offset sandbag and concrete pieces provide flank-to-flank repositioning options.
+- Added west-flank and rear service-side cover while deliberately keeping the east exterior stair lane open.
+- Added a small courtyard landmark label. All new cover uses collision-enabled geometry.
+- Geometry placement, ground clearance, entrance traversal, stair-lane clearance, combat balance and Android performance remain subject to in-game QA.
