@@ -141,7 +141,7 @@ func _draw_bihta_minimap() -> void:
                 _iso_point(x0, z0), _iso_point(x0 + 25.0, z0),
                 _iso_point(x0 + 25.0, z0 + 25.0), _iso_point(x0, z0 + 25.0)
             ])
-            var shade := tile_colors[posmod(x * 3 + z * 5, tile_colors.size())]
+            var shade: Color = tile_colors[posmod(x * 3 + z * 5, tile_colors.size())]
             draw_colored_polygon(tile, shade)
             draw_polyline(PackedVector2Array([tile[0], tile[1], tile[2], tile[3], tile[0]]), Color(0.42, 0.58, 0.39, 0.28), 0.7, true)
 
