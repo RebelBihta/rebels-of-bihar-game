@@ -111,3 +111,11 @@
 - Added an elevated lookout POI with four DEM-grounded supports, a collision-enabled deck, guarded edges, low cover and a gradual 20-step stair approach.
 - The lookout is an authored gameplay landmark for elevated sightlines and rotation choices, not a surveyed real-world structure.
 - Automated Godot validation and Android debug export are triggered by this change. Stair traversal, collision, sightline fairness and mobile performance still require device QA.
+
+
+## 2026-12-11 — Distributed Bihta combat-cover lanes
+- Added three authored cover clusters around the market approach, industrial yard and woodland edge.
+- Clusters combine waist-high concrete/sandbag-style barriers and industrial container hard cover, with intentional gaps to preserve multiple traversal routes.
+- Added readable in-world POI labels for each combat lane. All props use collision-enabled static geometry and reuse the existing material/box helpers.
+- These are gameplay-authored cover layouts, not surveyed real-world tactical structures. Cover height, weapon line-of-sight, bot navigation, player traversal and mobile frame-time still need in-game QA.
+- Code commit: e752101f5b91e050a1d2e23ca87fefcfee061dcd. Godot validation and Android debug export must pass on this revision before a new APK is treated as available.
