@@ -388,6 +388,20 @@ func _set_prone(on: bool) -> void:
     _set_stance(on, false)
 
 
+func _ground_height_at_world_position(world_x: float, world_z: float) -> float:
+    # Resolve the live DEM surface so fall recovery and aircraft drops work at
+    # the actual local elevation instead of assuming the map is at Y=0.
+    for terrain in get_tree().get_nodes_in_group("terrain_height_provider"):
+        if is_instance_valid(terrain) and terrain.has_method("get_height_at_local_position"):
+            var local_point: Vector3 = terrain.to_local(Vector3(world_x, 0.0, world_z))
+            return float(terrain.call("get_height_at_local_position", local_point.x, local_point.z))
+    return 0.0
+
+
+func _ground_height_below_player() -> float:
+    return _ground_height_at_world_position(global_position.x, global_position.z)
+
+
 func _physics_process(delta: float) -> void:
     if drop_active:
         _process_drop(delta)
@@ -441,8 +455,10 @@ func _physics_process(delta: float) -> void:
 
     move_and_slide()
 
-    # Fell off the map: respawn.
-    if global_position.y < -30.0:
+    # Recover relative to the real DEM elevation, not an arbitrary world Y.
+    # This prevents a player falling through a high-elevation part of the map
+    # for hundreds of metres before the old -30m rescue threshold is reached.
+    if global_position.y < _ground_height_below_player() - 20.0:
         global_position = spawn_point
         velocity = Vector3.ZERO
 
@@ -585,13 +601,18 @@ func apply_damage(amount: float) -> void:
 func start_drop() -> void:
     drop_active = true
     parachute_deployed = false
-    global_position = Vector3(0.0, 58.0, 0.0)
+    var drop_x := 0.0
+    var drop_z := 0.0
+    var ground_y := _ground_height_at_world_position(drop_x, drop_z)
+    # Keep the aircraft jump safely above the highest nearby terrain surface.
+    global_position = Vector3(drop_x, ground_y + 110.0, drop_z)
     velocity = Vector3(0.0, -3.0, 0.0)
     _set_parachute_visible(false)
 
 
 func deploy_parachute() -> bool:
-    if not drop_active or parachute_deployed or global_position.y < 5.0:
+    var safe_deploy_height := _ground_height_below_player() + 5.0
+    if not drop_active or parachute_deployed or global_position.y < safe_deploy_height:
         return false
     parachute_deployed = true
     _build_parachute_visual()
@@ -624,7 +645,7 @@ func _process_drop(delta: float) -> void:
         velocity = Vector3.ZERO
         _set_parachute_visible(false)
         drop_landed.emit()
-    elif global_position.y < -20.0:
+    elif global_position.y < _ground_height_below_player() - 20.0:
         drop_active = false
         parachute_deployed = false
         global_position = spawn_point
