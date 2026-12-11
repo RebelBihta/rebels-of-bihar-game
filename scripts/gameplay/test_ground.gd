@@ -1813,7 +1813,7 @@ func _build_outskirts_house(center: Vector2, variant: int) -> void:
         _box(Vector3(center.x + side * (width * 0.5 - wall_thickness * 0.5), wall_height * 0.5, center.y), Vector3(wall_thickness, wall_height, depth), wall_color)
     var front_segment_width := (width - doorway_width) * 0.5
     for side in [-1.0, 1.0]:
-        var segment_x := center.x + side * (doorway_width * 0.5 + front_segment_width * 0.5)
+        var segment_x: float = center.x + side * (doorway_width * 0.5 + front_segment_width * 0.5)
         _box(Vector3(segment_x, wall_height * 0.5, front_z), Vector3(front_segment_width, wall_height, wall_thickness), wall_color)
     # Lintel above the doorway, roof slab, and simple interior furnishing.
     _box(Vector3(center.x, 3.35, front_z), Vector3(doorway_width, 0.7, wall_thickness), wall_color)
