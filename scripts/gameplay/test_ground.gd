@@ -1792,6 +1792,7 @@ func _add_bihta_road(node_name: String, points: PackedVector2Array, width: float
 
 
 func _build_outskirts_house(center: Vector2, variant: int) -> void:
+    # Small collision-enabled rural house with a real doorway and walkable interior.
     var palettes := [
         Color(0.76, 0.62, 0.43),
         Color(0.69, 0.48, 0.34),
@@ -1801,11 +1802,148 @@ func _build_outskirts_house(center: Vector2, variant: int) -> void:
     var wall_color: Color = palettes[variant % palettes.size()]
     var width := 8.0 if variant % 3 == 0 else 6.5
     var depth := 7.0 if variant % 2 == 0 else 8.5
-    _box(Vector3(center.x, 2.0, center.y), Vector3(width, 4.0, depth), wall_color, Vector3.ZERO, true, true)
-    _box(Vector3(center.x, 4.25, center.y), Vector3(width + 0.7, 0.55, depth + 0.7), Color(0.42, 0.22, 0.16), Vector3(0, 0, 0), true)
-    _box(Vector3(center.x, 1.25, center.y - depth * 0.5 - 0.035), Vector3(1.2, 2.5, 0.12), Color(0.22, 0.14, 0.10), Vector3.ZERO, false)
+    var wall_height := 3.8
+    var wall_thickness := 0.28
+    var doorway_width := 1.65
+    var front_z := center.y - depth * 0.5
+    # Floor, rear wall, side walls and split front wall leave a clear entrance.
+    _box(Vector3(center.x, 0.12, center.y), Vector3(width - 0.25, 0.24, depth - 0.25), Color(0.36, 0.33, 0.28), Vector3.ZERO, true, true)
+    _box(Vector3(center.x, wall_height * 0.5, center.y + depth * 0.5), Vector3(width, wall_height, wall_thickness), wall_color)
     for side in [-1.0, 1.0]:
-        _box(Vector3(center.x + side * width * 0.27, 2.45, center.y - depth * 0.5 - 0.045), Vector3(1.0, 0.9, 0.08), Color(0.20, 0.31, 0.34), Vector3.ZERO, false)
+        _box(Vector3(center.x + side * (width * 0.5 - wall_thickness * 0.5), wall_height * 0.5, center.y), Vector3(wall_thickness, wall_height, depth), wall_color)
+    var front_segment_width := (width - doorway_width) * 0.5
+    for side in [-1.0, 1.0]:
+        var segment_x := center.x + side * (doorway_width * 0.5 + front_segment_width * 0.5)
+        _box(Vector3(segment_x, wall_height * 0.5, front_z), Vector3(front_segment_width, wall_height, wall_thickness), wall_color)
+    # Lintel above the doorway, roof slab, and simple interior furnishing.
+    _box(Vector3(center.x, 3.35, front_z), Vector3(doorway_width, 0.7, wall_thickness), wall_color)
+    _box(Vector3(center.x, 4.12, center.y), Vector3(width + 0.65, 0.42, depth + 0.65), Color(0.42, 0.22, 0.16), Vector3.ZERO, true)
+    _box(Vector3(center.x + width * 0.23, 0.48, center.y + depth * 0.18), Vector3(1.3, 0.65, 0.85), Color(0.31, 0.22, 0.14), Vector3.ZERO, true)
+    _box(Vector3(center.x - width * 0.22, 0.16, center.y + depth * 0.2), Vector3(1.0, 0.32, 0.7), Color(0.26, 0.25, 0.21), Vector3.ZERO, true)
+    # Door frame makes the opening readable without blocking player movement.
+    for side in [-1.0, 1.0]:
+        _box(Vector3(center.x + side * doorway_width * 0.5, 1.25, front_z - 0.06), Vector3(0.12, 2.5, 0.14), Color(0.25, 0.15, 0.09), Vector3.ZERO, false)
+    _box(Vector3(center.x, 2.52, front_z - 0.06), Vector3(doorway_width + 0.12, 0.12, 0.14), Color(0.25, 0.15, 0.09), Vector3.ZERO, false)
+    _label("ENTERABLE HOUSE", Vector3(center.x, 5.2, center.y - depth * 0.5 - 2.0))
+
+
+func _spawn_outskirts_loot(position_xz: Vector2, loot_index: int) -> void:
+    var pickup = LootPickupScript.new()
+    var loot_type := loot_index % 4
+    pickup.pickup_type = loot_type
+    pickup.amount = 35 if loot_type == 0 else (50 if loot_type == 1 else (40 if loot_type == 2 else 1))
+    pickup.label_text = ["MED KIT", "ARMOR PLATE", "CARBINE AMMO", "RED DOT OPTIC"][loot_type]
+    pickup.ammo_weapon_id = "carbine"
+    pickup.attachment_id = "red_dot"
+    pickup.position = Vector3(position_xz.x, _terrain_height_at(position_xz.x, position_xz.y) + 0.15, position_xz.y)
+    pickup.name = "VillageLoot_%02d_%s" % [loot_index, pickup.label_text.replace(" ", "_")]
+    pickup.pickup_collected.connect(_on_pickup_collected)
+    add_child(pickup)
+
+
+func _build_outskirts_hills() -> void:
+    # Low, traversable authored ridges sit above the DEM and use matching mesh collision.
+    var hill_sites: Array[Vector2] = [
+        Vector2(-2200.0, 250.0),
+        Vector2(350.0, 2550.0),
+        Vector2(2450.0, -620.0)
+    ]
+    for hill_index in range(hill_sites.size()):
+        var center: Vector2 = hill_sites[hill_index]
+        var radius_x := 135.0
+        var radius_z := 105.0
+        var segments_x := 18
+        var segments_z := 14
+        var surface := SurfaceTool.new()
+        surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+        for iz in range(segments_z + 1):
+            var z := center.y - radius_z + (float(iz) / float(segments_z)) * radius_z * 2.0
+            for ix in range(segments_x + 1):
+                var x := center.x - radius_x + (float(ix) / float(segments_x)) * radius_x * 2.0
+                var nx := (x - center.x) / radius_x
+                var nz := (z - center.y) / radius_z
+                var ridge := exp(-2.2 * (nx * nx + nz * nz))
+                var y := _terrain_height_at(x, z) + 24.0 * ridge
+                surface.add_vertex(Vector3(x, y, z))
+        for iz in range(segments_z):
+            for ix in range(segments_x):
+                var a := iz * (segments_x + 1) + ix
+                var b := a + 1
+                var d := a + segments_x + 1
+                var e := d + 1
+                surface.add_index(a)
+                surface.add_index(d)
+                surface.add_index(b)
+                surface.add_index(b)
+                surface.add_index(d)
+                surface.add_index(e)
+        surface.generate_normals()
+        var hill_mesh := surface.commit()
+        if hill_mesh == null:
+            continue
+        var hill_visual := MeshInstance3D.new()
+        hill_visual.name = "BihtaCombatRidge_%02d" % hill_index
+        hill_visual.mesh = hill_mesh
+        hill_visual.material_override = _mat(Color(0.31, 0.34, 0.27))
+        hill_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+        add_child(hill_visual)
+        var hill_body := StaticBody3D.new()
+        hill_body.name = hill_visual.name + "Collision"
+        var hill_collision := CollisionShape3D.new()
+        hill_collision.shape = hill_mesh.create_trimesh_shape()
+        hill_body.add_child(hill_collision)
+        add_child(hill_body)
+        _label("RIDGE / HIGH-GROUND", Vector3(center.x, 29.0, center.y))
+
+
+func _build_forest_belts() -> void:
+    # Three instanced forest belts: two mesh batches per belt keep draw calls low.
+    var forest_centres: Array[Vector2] = [
+        Vector2(-1850.0, 420.0),
+        Vector2(720.0, 1900.0),
+        Vector2(2520.0, -820.0)
+    ]
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.12
+    trunk_mesh.bottom_radius = 0.19
+    trunk_mesh.height = 1.0
+    var canopy_mesh := SphereMesh.new()
+    canopy_mesh.radius = 1.0
+    canopy_mesh.height = 2.0
+    var trunk_multimesh := MultiMesh.new()
+    trunk_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    trunk_multimesh.mesh = trunk_mesh
+    var canopy_multimesh := MultiMesh.new()
+    canopy_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    canopy_multimesh.mesh = canopy_mesh
+    var tree_count := 180
+    trunk_multimesh.instance_count = tree_count
+    canopy_multimesh.instance_count = tree_count
+    for tree_index in range(tree_count):
+        var forest_index := tree_index % forest_centres.size()
+        var forest_center: Vector2 = forest_centres[forest_index]
+        var angle := rng.randf_range(0.0, TAU)
+        var radius := sqrt(rng.randf()) * 190.0
+        var tx := forest_center.x + cos(angle) * radius
+        var tz := forest_center.y + sin(angle) * radius * 0.62
+        var ground_y := _terrain_height_at(tx, tz)
+        var trunk_height := rng.randf_range(3.2, 5.2)
+        var canopy_scale := rng.randf_range(2.0, 2.9)
+        trunk_multimesh.set_instance_transform(tree_index, Transform3D(Basis.from_scale(Vector3(1.0, trunk_height, 1.0)), Vector3(tx, ground_y + trunk_height * 0.5, tz)))
+        canopy_multimesh.set_instance_transform(tree_index, Transform3D(Basis.from_scale(Vector3(canopy_scale, canopy_scale * 1.2, canopy_scale)), Vector3(tx, ground_y + trunk_height + canopy_scale * 0.42, tz)))
+    var trunk_instance := MultiMeshInstance3D.new()
+    trunk_instance.name = "BihtaForestTrunks"
+    trunk_instance.multimesh = trunk_multimesh
+    trunk_instance.material_override = _mat(Color(0.25, 0.16, 0.10))
+    add_child(trunk_instance)
+    var canopy_instance := MultiMeshInstance3D.new()
+    canopy_instance.name = "BihtaForestCanopies"
+    canopy_instance.multimesh = canopy_multimesh
+    canopy_instance.material_override = _mat(Color(0.13, 0.29, 0.13))
+    add_child(canopy_instance)
+    _label("BIHTA FOREST BELT", Vector3(forest_centres[0].x, 14.0, forest_centres[0].y))
+    _label("FOREST COMBAT ZONE", Vector3(forest_centres[1].x, 14.0, forest_centres[1].y))
+    _label("WOODLAND OUTSKIRTS", Vector3(forest_centres[2].x, 14.0, forest_centres[2].y))
 
 
 func _build_bihta_outskirts() -> void:
@@ -1875,6 +2013,8 @@ func _build_bihta_outskirts() -> void:
             var column := house_index % 3
             var offset := Vector2(float(column) * 22.0 - 22.0, float(row) * 24.0 - 12.0)
             _build_outskirts_house(origin + offset, village_index + house_index)
+            if (house_index == 1 or house_index == 4) and village_index % 2 == 0:
+                _spawn_outskirts_loot(origin + offset + Vector2(0.0, 0.7), village_index * 10 + house_index)
         _label("BIHTA VILLAGE SECTOR %02d" % [village_index + 1], Vector3(origin.x, 11.0, origin.y - 42.0))
 
     # Industrial/logistics yards: large readable sheds, fenced perimeters,
@@ -1921,3 +2061,5 @@ func _build_bihta_outskirts() -> void:
         var trunk_height := rng.randf_range(3.5, 6.0)
         _box(Vector3(tx, trunk_height * 0.5, tz), Vector3(0.55, trunk_height, 0.55), Color(0.25, 0.16, 0.10), Vector3.ZERO, false)
         _box(Vector3(tx, trunk_height + 2.0, tz), Vector3(3.8, 4.2, 3.8), Color(0.16, 0.30, 0.14), Vector3.ZERO, false)
+    _build_outskirts_hills()
+    _build_forest_belts()
