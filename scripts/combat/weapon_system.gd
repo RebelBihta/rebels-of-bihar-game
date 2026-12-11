@@ -84,7 +84,7 @@ var muzzle_flash: MeshInstance3D
 var muzzle_flash_timer: Timer
 var magazine_visual: MeshInstance3D
 var bolt_visual: MeshInstance3D
-var weapon_home_position := Vector3.ZERO
+var weapon_home_position := Vector3(0.0, 0.20, -0.22) # Keep the pistol grip seated in the right palm
 var visual_recoil: float = 0.0
 var visual_time: float = 0.0
 var reload_visual_elapsed: float = 0.0
@@ -536,7 +536,7 @@ func _build_weapon_visual() -> void:
     weapon_visual.name = "WeaponVisual"
     var socket: Node3D = player.get_weapon_socket() if player.has_method("get_weapon_socket") else player.model
     socket.add_child(weapon_visual)
-    weapon_visual.position = Vector3.ZERO
+    weapon_visual.position = weapon_home_position
 
     var receiver := MeshInstance3D.new()
     var receiver_mesh := BoxMesh.new()
