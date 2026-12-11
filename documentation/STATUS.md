@@ -497,3 +497,11 @@
 - Prone and crouch are mutually exclusive. Returning to a taller stance checks overhead clearance before changing the collider.
 - Imported animation clips are selected by runtime name discovery when prone/lying/crawling clips exist; otherwise the existing animation fallback remains.
 - This is a functional stance/controller foundation, not a final authored prone locomotion or weapon-crawl animation. Real Android/Windows input, collision and visual QA remain required.
+
+
+## 2026-12-11 — Safe mainline integration workspace
+- Created `integration/soldier-hud-mainline-2026-12-11` directly from current `main` to avoid merging the older branches that are 320 commits behind.
+- Reviewed the current player controller: it already has runtime right-hand bone discovery, a `BoneAttachment3D` weapon socket with fallback, and name-matched animation hooks.
+- Reviewed the current mobile HUD: JUMP, CROUCH, SPRINT, FIRE, SWAP, RELOAD and PRONE are present with multi-touch ownership and focus-loss cleanup.
+- Documented a non-destructive validation path for the candidate `infantry_soldier.glb`; it is not yet installed in mainline and must pass Godot import, skeleton/clip, weapon grip and physical device QA before replacing the current model.
+- No old PR was merged and no existing asset or release was overwritten. See `INTEGRATION_PLAN.md`.
