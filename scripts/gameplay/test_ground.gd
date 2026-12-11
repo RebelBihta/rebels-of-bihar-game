@@ -1738,21 +1738,35 @@ func _retry_practice() -> void:
 func _add_bihta_road(node_name: String, points: PackedVector2Array, width: float, material: Material) -> void:
     if points.size() < 2:
         return
+
+    # Densify long control-point segments so the road follows the DEM surface
+    # smoothly instead of bridging hundreds of metres with one flat quad.
+    var dense_points := PackedVector2Array()
+    for segment_index in range(points.size() - 1):
+        var segment_start: Vector2 = points[segment_index]
+        var segment_end: Vector2 = points[segment_index + 1]
+        var segment_length := segment_start.distance_to(segment_end)
+        var steps := maxi(1, int(ceil(segment_length / 24.0)))
+        for step in range(steps):
+            dense_points.append(segment_start.lerp(segment_end, float(step) / float(steps)))
+    dense_points.append(points[points.size() - 1])
+
     var surface := SurfaceTool.new()
     surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-    for i in range(points.size()):
-        var previous := points[maxi(0, i - 1)]
-        var following := points[mini(points.size() - 1, i + 1)]
+    for i in range(dense_points.size()):
+        var previous := dense_points[maxi(0, i - 1)]
+        var following := dense_points[mini(dense_points.size() - 1, i + 1)]
         var direction := (following - previous).normalized()
         var perpendicular := Vector2(-direction.y, direction.x) * width * 0.5
-        var point := points[i]
+        var point := dense_points[i]
         var left := point + perpendicular
         var right := point - perpendicular
-        surface.set_uv(Vector2(0.0, float(i) / float(points.size() - 1)))
-        surface.add_vertex(Vector3(left.x, _terrain_height_at(left.x, left.y) + 0.045, left.y))
-        surface.set_uv(Vector2(1.0, float(i) / float(points.size() - 1)))
-        surface.add_vertex(Vector3(right.x, _terrain_height_at(right.x, right.y) + 0.045, right.y))
-    for i in range(points.size() - 1):
+        var road_v := float(i) / float(dense_points.size() - 1)
+        surface.set_uv(Vector2(0.0, road_v))
+        surface.add_vertex(Vector3(left.x, _terrain_height_at(left.x, left.y) + 0.055, left.y))
+        surface.set_uv(Vector2(1.0, road_v))
+        surface.add_vertex(Vector3(right.x, _terrain_height_at(right.x, right.y) + 0.055, right.y))
+    for i in range(dense_points.size() - 1):
         var a := i * 2
         var b := a + 1
         var c := a + 2
@@ -1772,6 +1786,8 @@ func _add_bihta_road(node_name: String, points: PackedVector2Array, width: float
     road.mesh = road_mesh
     road.material_override = material
     road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    road.set_meta("road_width_m", width)
+    road.set_meta("road_sample_spacing_m", 24.0)
     add_child(road)
 
 
@@ -1810,6 +1826,11 @@ func _build_bihta_outskirts() -> void:
     _add_bihta_road("BihtaOuterNorthSouthRoad", PackedVector2Array([Vector2(900, -2850), Vector2(880, -1800), Vector2(940, -700), Vector2(900, 450), Vector2(920, 1600), Vector2(900, 2850)]), 10.0, asphalt)
     _add_bihta_road("AmharaVillageConnector", PackedVector2Array([Vector2(-2600, -1700), Vector2(-1900, -1550), Vector2(-1200, -1450), Vector2(-500, -1300), Vector2(250, -1120)]), 7.0, road_edge)
     _add_bihta_road("EducationCorridorConnector", PackedVector2Array([Vector2(900, 450), Vector2(1250, 900), Vector2(1650, 1400), Vector2(2150, 1900), Vector2(2700, 2350)]), 9.0, road_edge)
+    _add_bihta_road("BihtaVillageNorthConnector", PackedVector2Array([Vector2(-2300, -1400), Vector2(-1650, -950), Vector2(-950, -520), Vector2(-250, -160), Vector2(450, 120)]), 7.0, asphalt)
+    _add_bihta_road("IndustrialWestAccess", PackedVector2Array([Vector2(-1450, 1050), Vector2(-1100, 760), Vector2(-700, 460), Vector2(-350, 180)]), 8.0, asphalt)
+    _add_bihta_road("IndustrialEastAccess", PackedVector2Array([Vector2(1550, -1750), Vector2(1650, -1250), Vector2(1980, -850), Vector2(2320, -420)]), 8.0, asphalt)
+    _add_bihta_road("CampusServiceLoopNorth", PackedVector2Array([Vector2(1650, 2050), Vector2(1750, 2450), Vector2(2200, 2580), Vector2(2500, 2400)]), 7.0, road_edge)
+    _add_bihta_road("VillageMarketLink", PackedVector2Array([Vector2(350, -1050), Vector2(600, -700), Vector2(980, -420), Vector2(1380, -180)]), 6.0, road_edge)
     for x in range(-2600, 2701, 100):
         _terrain_strip_x("OuterRoadCentreMarking", float(x), -900.0, 3.5, 0.18, road_lines, 0.065, 2)
     for x in range(-2500, 2501, 500):
