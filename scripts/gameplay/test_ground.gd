@@ -2019,6 +2019,69 @@ func _build_watchtower_poi() -> void:
 
 
 
+
+## Two-storey enterable combat block with exterior access and rooftop stairs.
+## Layout is authored for gameplay and is not a surveyed real-world building.
+func _build_multistorey_rooftop_poi() -> void:
+    var center := Vector2(-2450.0, 2250.0)
+    var wall := Color(0.66, 0.59, 0.46)
+    var trim := Color(0.27, 0.29, 0.29)
+    var floor := Color(0.35, 0.34, 0.31)
+    var width := 18.0
+    var depth := 14.0
+    var wall_h := 3.35
+    var thick := 0.28
+    var front_z := center.y - depth * 0.5
+    var side_x := center.x + width * 0.5
+
+    # Ground floor: collision floor and four walls with a front entrance.
+    _box(Vector3(center.x, 0.14, center.y), Vector3(width, 0.28, depth), floor, Vector3.ZERO, true, true)
+    _box(Vector3(center.x, wall_h * 0.5, center.y + depth * 0.5), Vector3(width, wall_h, thick), wall)
+    _box(Vector3(center.x - width * 0.5, wall_h * 0.5, center.y), Vector3(thick, wall_h, depth), wall)
+    _box(Vector3(center.x + width * 0.5, wall_h * 0.5, center.y), Vector3(thick, wall_h, depth), wall)
+    var door_w := 2.0
+    var segment_w := (width - door_w) * 0.5
+    for side in [-1.0, 1.0]:
+        var sx: float = center.x + side * (door_w * 0.5 + segment_w * 0.5)
+        _box(Vector3(sx, wall_h * 0.5, front_z), Vector3(segment_w, wall_h, thick), wall)
+    _box(Vector3(center.x, wall_h - 0.28, front_z), Vector3(door_w, 0.56, thick), wall)
+
+    # Upper floor slab is the walkable second-storey floor.
+    _box(Vector3(center.x, 3.55, center.y), Vector3(width, 0.30, depth), floor, Vector3.ZERO, true)
+    # Upper storey perimeter walls; the east wall has a wide stair landing opening.
+    _box(Vector3(center.x, 5.25, center.y + depth * 0.5), Vector3(width, wall_h, thick), wall)
+    _box(Vector3(center.x - width * 0.5, 5.25, center.y), Vector3(thick, wall_h, depth), wall)
+    _box(Vector3(center.x + width * 0.5, 4.65, center.y - 3.0), Vector3(thick, 2.15, 8.0), wall)
+    _box(Vector3(center.x + width * 0.5, 5.25, center.y + 5.4), Vector3(thick, wall_h, 3.2), wall)
+    _box(Vector3(center.x + width * 0.5, 6.78, center.y - 3.0), Vector3(thick, 0.28, 8.0), wall)
+    _box(Vector3(center.x, 5.25, front_z), Vector3(width, wall_h, thick), wall)
+
+    # Flat reinforced rooftop deck and low parapet rails.
+    _box(Vector3(center.x, 7.02, center.y), Vector3(width + 0.5, 0.34, depth + 0.5), trim, Vector3.ZERO, true)
+    _box(Vector3(center.x, 7.75, center.y + depth * 0.5), Vector3(width, 1.1, 0.22), trim, Vector3.ZERO, true)
+    _box(Vector3(center.x - width * 0.5, 7.75, center.y), Vector3(0.22, 1.1, depth), trim, Vector3.ZERO, true)
+    _box(Vector3(center.x + width * 0.5, 7.75, center.y), Vector3(0.22, 1.1, depth), trim, Vector3.ZERO, true)
+
+    # Main exterior stair flight reaches the upper-floor opening.
+    for i in range(18):
+        var rise := float(i + 1) * 0.20
+        var sx := side_x + 10.0 - float(i) * 0.58
+        _box(Vector3(sx, rise - 0.10, center.y - 3.0), Vector3(0.82, 0.20, 2.4), Color(0.43, 0.41, 0.37), Vector3.ZERO, true)
+
+    # Second stair flight runs from the upper landing to the roof deck.
+    for i in range(18):
+        var rise := 3.60 + float(i + 1) * 0.20
+        var sz := center.y + 5.0 - float(i) * 0.48
+        _box(Vector3(center.x - 4.0, rise - 0.10, sz), Vector3(2.4, 0.20, 0.72), Color(0.43, 0.41, 0.37), Vector3.ZERO, true)
+
+    # Stair guardrails and roof cover keep access readable without closing routes.
+    _box(Vector3(side_x + 5.2, 2.0, center.y - 3.0), Vector3(0.16, 3.8, 0.16), trim, Vector3.ZERO, true)
+    _box(Vector3(center.x - 4.0, 5.8, center.y + 5.2), Vector3(0.16, 3.4, 0.16), trim, Vector3.ZERO, true)
+    _box(Vector3(center.x + 3.5, 7.35, center.y - 2.0), Vector3(4.0, 0.7, 0.35), Color(0.34, 0.37, 0.36), Vector3.ZERO, true)
+    _label("BIHTA TWO-STOREY COMBAT BLOCK", Vector3(center.x, 10.0, center.y - 10.0))
+    _label("ROOFTOP ACCESS", Vector3(center.x + 7.0, 9.0, center.y - 3.0))
+
+
 ## Distributed cover clusters create readable combat lanes across the outer Bihta map.
 ## These are gameplay-authored props, not surveyed real-world military structures.
 func _build_outskirts_combat_cover() -> void:
@@ -2175,3 +2238,4 @@ func _build_bihta_outskirts() -> void:
     _build_forest_belts()
     _build_watchtower_poi()
     _build_outskirts_combat_cover()
+    _build_multistorey_rooftop_poi()
