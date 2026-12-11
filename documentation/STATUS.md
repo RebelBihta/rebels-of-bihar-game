@@ -96,3 +96,12 @@
 - Expanded collision-enabled low-rise village clusters from four to seven sectors.
 - Updated the terrain pipeline documentation. These authored watercourses/bridges are gameplay approximations and need visual, traversal and vehicle-clearance QA; they are not survey-verified real-world hydrology or bridge placements.
 - Godot validation and Android debug export triggered for this revision; see latest Actions runs.
+
+
+## 2026-12-11 — Forest, high-ground, interiors and loot expansion
+- Added three batched woodland belts (180 instanced trees total) to add concealment and alternate combat routes while limiting draw-call growth.
+- Added three DEM-aware ridge meshes with matching collision, creating traversable high-ground positions.
+- Reworked the seven-sector outskirts houses into walkable interiors with split front walls and a clear doorway, collision-enabled floor/walls/roof and basic interior props.
+- Added deterministic med kit, armor, carbine ammo and red-dot loot pickups inside selected houses, reusing the existing pickup/inventory flow.
+- These are authored gameplay locations, not surveyed land-use or topographic claims. Visual, collision, traversal, loot reach and mobile performance QA remain required.
+- Godot validation and Android debug export are triggered for this revision; check the latest Actions runs before installing a build.
