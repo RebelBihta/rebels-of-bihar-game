@@ -1946,6 +1946,78 @@ func _build_forest_belts() -> void:
     _label("WOODLAND OUTSKIRTS", Vector3(forest_centres[2].x, 14.0, forest_centres[2].y))
 
 
+
+## Raised tactical lookout with collision-backed access stairs and cover.
+## The location is an authored gameplay landmark, not a surveyed real-world tower.
+func _build_watchtower_poi() -> void:
+    var center := Vector2(-900.0, 2350.0)
+    var platform_height := 7.2
+    var platform_size := Vector3(8.0, 0.45, 7.0)
+    var platform_top_y := _terrain_height_at(center.x, center.y) + platform_height
+
+    # Four load-bearing supports reach from the DEM surface to the platform.
+    for x_side in [-1.0, 1.0]:
+        for z_side in [-1.0, 1.0]:
+            _add_vertical_support(
+                "BihtaLookoutSupport_%d_%d" % [int(x_side), int(z_side)],
+                center.x + x_side * 3.35,
+                center.y + z_side * 2.85,
+                platform_top_y,
+                0.42,
+                _mat(Color(0.30, 0.25, 0.19))
+            )
+
+    # Collision-enabled deck and three guarded edges; the west edge stays open
+    # for the staircase landing.
+    _box(
+        Vector3(center.x, platform_height - platform_size.y * 0.5, center.y),
+        platform_size,
+        Color(0.38, 0.31, 0.22),
+        Vector3.ZERO,
+        true
+    )
+    for z_side in [-1.0, 1.0]:
+        _box(
+            Vector3(center.x, platform_height + 0.58, center.y + z_side * 3.35),
+            Vector3(8.0, 1.16, 0.18),
+            Color(0.25, 0.28, 0.27),
+            Vector3.ZERO,
+            true
+        )
+    _box(
+        Vector3(center.x + 3.9, platform_height + 0.58, center.y),
+        Vector3(0.18, 1.16, 6.7),
+        Color(0.25, 0.28, 0.27),
+        Vector3.ZERO,
+        true
+    )
+
+    # Twenty shallow, overlapping steps form a gradual climb from the west.
+    var stair_count := 20
+    var stair_rise := platform_height / float(stair_count)
+    for step_index in range(stair_count):
+        var step_x := center.x - 19.0 + float(step_index) * 0.82
+        var step_top := float(step_index + 1) * stair_rise
+        _box(
+            Vector3(step_x, step_top - 0.12, center.y),
+            Vector3(1.05, 0.24, 3.0),
+            Color(0.42, 0.36, 0.27),
+            Vector3.ZERO,
+            true
+        )
+
+    # Low cover on the deck gives the lookout a tactical purpose without
+    # enclosing the player or blocking the stair landing.
+    _box(
+        Vector3(center.x + 1.8, platform_height + 0.95, center.y + 1.75),
+        Vector3(2.2, 1.0, 0.28),
+        Color(0.32, 0.36, 0.34),
+        Vector3.ZERO,
+        true
+    )
+    _label("BIHTA LOOKOUT / HIGH GROUND", Vector3(center.x, platform_height + 3.0, center.y - 5.0))
+
+
 func _build_bihta_outskirts() -> void:
     # The installed 6 km Bihta-Amhara DEM is the ground reference. These
     # authored districts expand gameplay coverage; they are not survey-accurate
@@ -2063,3 +2135,4 @@ func _build_bihta_outskirts() -> void:
         _box(Vector3(tx, trunk_height + 2.0, tz), Vector3(3.8, 4.2, 3.8), Color(0.16, 0.30, 0.14), Vector3.ZERO, false)
     _build_outskirts_hills()
     _build_forest_belts()
+    _build_watchtower_poi()
