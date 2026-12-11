@@ -179,3 +179,9 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - Rebuilt the expanded village houses as collision-enabled floor/wall/roof sections with a clear doorway, simple interior props and walkable interiors.
 - Added deterministic village loot pickups (med kits, armor plates, carbine ammo and a red-dot attachment) inside selected houses. Pickups use the existing inventory/weapon pickup flow.
 - Forests and ridges are authored gameplay landmarks, not surveyed forest boundaries or real hill formations. Device testing must check collision seams, entry clearance, visibility, frame time and loot pickup reach.
+
+
+## Tactical lookout POI (2026-12-11)
+- Added a raised lookout deck on four supports sampled to the local DEM, with collision-backed deck, three guarded edges, low cover and a gradual 20-step approach stair.
+- This authored landmark adds a high-ground rotation/combat option to the Bihta gameplay blockout; it is not a surveyed real-world tower location.
+- Verify stair climbability, collision seams, cover balance, player exposure and Android frame cost in the exported build.
