@@ -288,3 +288,10 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - [x] Check headroom before transitioning to a taller capsule; discover optional prone/lying/crawling imported clips by name.
 - [ ] Author and retarget proper prone locomotion, prone ADS/reload/fire clips and weapon-ground clearance.
 - [ ] Validate the stance on Android and Windows, including slopes, ceilings, stairs, camera clipping and touch-button placement.
+
+
+## Current execution update (2026-12-11 — prone combat presentation)
+- Imported soldier animation lookup now prefers dedicated prone-idle clips while stationary and prone-crawl clips while moving, with safe generic prone/lying/crawling fallbacks when the asset lacks dedicated names.
+- Weapon presentation now applies stance-aware offsets: a small crouch adjustment and a forward, slightly elevated prone offset intended to reduce ground intersection; prone movement bob is damped and the weapon pitch is adjusted subtly.
+- Phase 2 smoke coverage checks the stance offset API and verifies prone, crouch and standing offset relationships.
+- This is procedural presentation groundwork, not authored/retargeted animation or verified muzzle-ground clearance. Actual GLB clip availability, sight alignment, firing/reload animation and Android/Windows visual QA remain required.
