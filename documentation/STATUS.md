@@ -105,3 +105,9 @@
 - Added deterministic med kit, armor, carbine ammo and red-dot loot pickups inside selected houses, reusing the existing pickup/inventory flow.
 - These are authored gameplay locations, not surveyed land-use or topographic claims. Visual, collision, traversal, loot reach and mobile performance QA remain required.
 - Godot validation and Android debug export are triggered for this revision; check the latest Actions runs before installing a build.
+
+
+## 2026-12-11 — Bihta tactical lookout landmark
+- Added an elevated lookout POI with four DEM-grounded supports, a collision-enabled deck, guarded edges, low cover and a gradual 20-step stair approach.
+- The lookout is an authored gameplay landmark for elevated sightlines and rotation choices, not a surveyed real-world structure.
+- Automated Godot validation and Android debug export are triggered by this change. Stair traversal, collision, sightline fairness and mobile performance still require device QA.
