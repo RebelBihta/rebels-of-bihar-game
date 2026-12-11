@@ -476,7 +476,11 @@ func _process(delta: float) -> void:
     if imported_animation_player != null and imported_soldier != null:
         var combat_animation_playing := false
         if prone:
-            combat_animation_playing = _play_soldier_animation(["prone", "lying", "crawling"])
+            var prone_moving := speed > 0.2
+            if prone_moving:
+                combat_animation_playing = _play_soldier_animation(["prone_crawl", "crawl", "crawling", "prone", "lying"])
+            else:
+                combat_animation_playing = _play_soldier_animation(["prone_idle", "lying_idle", "prone", "lying", "crawling"])
         elif combat_reload_pose:
             combat_animation_playing = _play_soldier_animation(["reload", "reloading", "rifle_reload"])
         elif combat_aim_pose:
