@@ -119,3 +119,11 @@
 - Added readable in-world POI labels for each combat lane. All props use collision-enabled static geometry and reuse the existing material/box helpers.
 - These are gameplay-authored cover layouts, not surveyed real-world tactical structures. Cover height, weapon line-of-sight, bot navigation, player traversal and mobile frame-time still need in-game QA.
 - Code commit: e752101f5b91e050a1d2e23ca87fefcfee061dcd. Godot validation and Android debug export must pass on this revision before a new APK is treated as available.
+
+
+## 2026-12-11 — Two-storey enterable rooftop combat POI
+- Added an authored two-storey combat block at the north-west outskirts gameplay sector.
+- Includes collision-backed ground floor, walkable upper-floor slab, perimeter walls with stair landing opening, flat rooftop deck, low parapet rails, and two exterior stair flights linking ground-to-upper-floor and upper-floor-to-roof.
+- Added in-world labels for the building and rooftop access. The building uses existing terrain-relative box placement so its structures follow the sampled local DEM elevation.
+- This is a gameplay-authored building layout, not a surveyed real-world structure. Stair traversal, doorway clearance, collision seams, rooftop edge safety, player camera clearance, and bot navigation remain subject to in-game QA.
+- Code commit: daf7115cfc150314b78f5ba71e474ac38b0cf74b. CI validation and Android export are pending for this revision.
