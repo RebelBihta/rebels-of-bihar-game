@@ -171,3 +171,11 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - Added two raised, collision-enabled bridge crossings with guardrails and map labels.
 - Expanded the authored village-sector set from four to seven clusters, retaining collision-enabled low-rise houses.
 - These waterways and route/building layouts are gameplay-authored approximations, not surveyed hydrology, cadastral data or verified real-world bridge locations. Validate bridge alignment, water appearance, player traversal and vehicle clearance on device.
+
+
+## Forest belts, combat ridges and enterable village houses (2026-12-11)
+- Added three authored woodland belts using batched MultiMesh trunk/canopy instances to limit draw-call growth on mobile.
+- Added three low, smooth high-ground ridges generated over the DEM samples, with a matching trimesh collision surface for traversal and combat positioning.
+- Rebuilt the expanded village houses as collision-enabled floor/wall/roof sections with a clear doorway, simple interior props and walkable interiors.
+- Added deterministic village loot pickups (med kits, armor plates, carbine ammo and a red-dot attachment) inside selected houses. Pickups use the existing inventory/weapon pickup flow.
+- Forests and ridges are authored gameplay landmarks, not surveyed forest boundaries or real hill formations. Device testing must check collision seams, entry clearance, visibility, frame time and loot pickup reach.
