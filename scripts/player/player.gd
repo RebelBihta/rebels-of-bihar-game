@@ -208,7 +208,7 @@ func _build_model() -> void:
             model.add_child(imported_soldier)
             placeholder_visual.visible = false
             imported_animation_player = _find_animation_player(imported_soldier)
-            _play_soldier_animation(["idle", "Idle", "Idle_Armed", "mixamo.com"])
+            _play_soldier_animation(["Idle_Armed", "armed_idle", "rifle_idle", "idle", "Idle", "mixamo.com"])
         else:
             push_warning("soldier_human.glb root is not Node3D; using fallback soldier.")
     else:
@@ -504,7 +504,7 @@ func _process(delta: float) -> void:
 
     # Lightweight upper-body weapon pose for the procedural fallback rig.
     combat_fire_pose_time = maxf(0.0, combat_fire_pose_time - delta)
-    var pose_target := 1.0 if combat_aim_pose or combat_reload_pose or combat_fire_pose_time > 0.0 else 0.0
+    var pose_target := 1.0 if weapon_system != null or combat_aim_pose or combat_reload_pose or combat_fire_pose_time > 0.0 else 0.0
     combat_pose_blend = move_toward(combat_pose_blend, pose_target, delta * 5.5)
     if placeholder_visual != null and placeholder_visual.visible and arms.size() >= 2:
         var left_target := 0.92 * combat_pose_blend
@@ -555,7 +555,7 @@ func _process(delta: float) -> void:
             elif speed > 0.25:
                 _play_soldier_animation(["walk", "locomotion"])
             else:
-                _play_soldier_animation(["idle", "Idle", "mixamo.com"])
+                _play_soldier_animation(["Idle_Armed", "armed_idle", "rifle_idle", "idle", "Idle", "mixamo.com"])
     var target_cam := 0.62 if prone else (1.1 if crouching else 1.55)
     cam_rig.position.y = lerpf(cam_rig.position.y, target_cam, minf(1.0, 10.0 * delta))
     if camera != null:
