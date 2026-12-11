@@ -141,3 +141,9 @@
 - Added three low, collision-backed interior cover pieces while preserving a central movement lane from the front entrance toward the stair-side area.
 - Openings are static geometry, not animated/interactable windows or doors.
 - Stair clearance, window sightlines, collision seams, and player traversal still require physical Android gameplay QA.
+
+## 2026-12-11 — Upper-floor firing windows and combat cover
+- Added framed rear, front and west-side firing-window openings to the second storey of the two-storey combat block; the east-side stair landing opening remains intact.
+- Added three low, collision-backed upper-floor cover pieces positioned away from the main stair axis to preserve a central traversal route.
+- Geometry is static and gameplay-authored. Window sightlines, cover balance, stair clearance, collision seams and mobile performance still require in-game QA.
+- Godot validation and Android debug export are triggered for this revision; check the latest Actions runs before using a new APK.
