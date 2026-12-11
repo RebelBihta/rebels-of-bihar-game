@@ -1949,8 +1949,7 @@ func _build_forest_belts() -> void:
 
 ## Raised tactical lookout with collision-backed access stairs and cover.
 ## The location is an authored gameplay landmark, not a surveyed real-world tower.
-func _build_watchtower_poi()
-    _build_outskirts_combat_cover() -> void:
+func _build_watchtower_poi() -> void:
     var center := Vector2(-900.0, 2350.0)
     var platform_height := 7.2
     var platform_size := Vector3(8.0, 0.45, 7.0)
@@ -2175,3 +2174,4 @@ func _build_bihta_outskirts() -> void:
     _build_outskirts_hills()
     _build_forest_belts()
     _build_watchtower_poi()
+    _build_outskirts_combat_cover()
