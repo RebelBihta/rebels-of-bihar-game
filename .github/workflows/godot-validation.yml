@@ -1,0 +1,74 @@
+name: Godot Validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "feature/**"]
+    paths:
+      - "scripts/**"
+      - "scenes/**"
+      - "project.godot"
+      - "export_presets.cfg"
+      - ".github/workflows/godot-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Godot 4.3 headless validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.3
+        shell: bash
+        run: |
+          curl -fsSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo install /tmp/godot/Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+
+      - name: Import resources and parse scripts
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-editor.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-editor.log; then
+            exit 1
+          fi
+
+      - name: Main menu startup
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 3 2>&1 | tee /tmp/godot-main.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|InputMap action" /tmp/godot-main.log; then
+            exit 1
+          fi
+
+      - name: Offline match scene startup
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 3 res://scenes/gameplay/test_ground.tscn 2>&1 | tee /tmp/godot-match.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|InputMap action" /tmp/godot-match.log; then
+            exit 1
+          fi
+
+      - name: Phase 2 gameplay regression suite
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://scripts/tests/phase2_smoke.gd 2>&1 | tee /tmp/godot-phase2.log
+          if grep -E "PHASE2_SMOKE_FAIL|SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-phase2.log; then
+            exit 1
+          fi
