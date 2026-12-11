@@ -127,3 +127,10 @@
 - Added in-world labels for the building and rooftop access. The building uses existing terrain-relative box placement so its structures follow the sampled local DEM elevation.
 - This is a gameplay-authored building layout, not a surveyed real-world structure. Stair traversal, doorway clearance, collision seams, rooftop edge safety, player camera clearance, and bot navigation remain subject to in-game QA.
 - Code commit: daf7115cfc150314b78f5ba71e474ac38b0cf74b. CI validation and Android export are pending for this revision.
+
+
+## 2026-12-11 — Rooftop firing positions
+- Added three low, collision-backed rooftop cover pieces to the two-storey combat block.
+- Cover is positioned to create protected firing angles while preserving a central movement route from the rooftop stair landing.
+- This is an authored gameplay layout; rooftop traversal, camera clearance, firing lines and cover balance still require physical-device gameplay QA.
+- Godot validation and Android debug export are triggered for this revision; use the latest successful Actions run before treating a new APK as available.
