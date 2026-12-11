@@ -134,3 +134,10 @@
 - Cover is positioned to create protected firing angles while preserving a central movement route from the rooftop stair landing.
 - This is an authored gameplay layout; rooftop traversal, camera clearance, firing lines and cover balance still require physical-device gameplay QA.
 - Godot validation and Android debug export are triggered for this revision; use the latest successful Actions run before treating a new APK as available.
+
+
+## 2026-12-11 — Combat-block windows and interior cover
+- Added framed rear and west-side firing-window openings to the ground floor of the two-storey combat block.
+- Added three low, collision-backed interior cover pieces while preserving a central movement lane from the front entrance toward the stair-side area.
+- Openings are static geometry, not animated/interactable windows or doors.
+- Stair clearance, window sightlines, collision seams, and player traversal still require physical Android gameplay QA.
