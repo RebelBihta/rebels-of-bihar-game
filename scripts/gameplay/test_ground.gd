@@ -2036,8 +2036,17 @@ func _build_multistorey_rooftop_poi() -> void:
 
     # Ground floor: collision floor and four walls with a front entrance.
     _box(Vector3(center.x, 0.14, center.y), Vector3(width, 0.28, depth), floor, Vector3.ZERO, true, true)
-    _box(Vector3(center.x, wall_h * 0.5, center.y + depth * 0.5), Vector3(width, wall_h, thick), wall)
-    _box(Vector3(center.x - width * 0.5, wall_h * 0.5, center.y), Vector3(thick, wall_h, depth), wall)
+    # Rear firing window: split wall sections retain a clear, framed opening.
+    var rear_z := center.y + depth * 0.5
+    _box(Vector3(center.x - 5.0, wall_h * 0.5, rear_z), Vector3(8.0, wall_h, thick), wall)
+    _box(Vector3(center.x + 5.0, wall_h * 0.5, rear_z), Vector3(8.0, wall_h, thick), wall)
+    _box(Vector3(center.x, 0.92, rear_z), Vector3(2.0, 0.48, thick), wall)
+    _box(Vector3(center.x, 2.88, rear_z), Vector3(2.0, 0.94, thick), wall)
+    # West-side window opening for cross-room sightlines.
+    _box(Vector3(center.x - width * 0.5, wall_h * 0.5, center.y - 4.25), Vector3(thick, wall_h, 5.5), wall)
+    _box(Vector3(center.x - width * 0.5, wall_h * 0.5, center.y + 4.25), Vector3(thick, wall_h, 5.5), wall)
+    _box(Vector3(center.x - width * 0.5, 0.92, center.y), Vector3(thick, 0.48, 3.0), wall)
+    _box(Vector3(center.x - width * 0.5, 2.88, center.y), Vector3(thick, 0.94, 3.0), wall)
     _box(Vector3(center.x + width * 0.5, wall_h * 0.5, center.y), Vector3(thick, wall_h, depth), wall)
     var door_w := 2.0
     var segment_w := (width - door_w) * 0.5
@@ -2045,6 +2054,13 @@ func _build_multistorey_rooftop_poi() -> void:
         var sx: float = center.x + side * (door_w * 0.5 + segment_w * 0.5)
         _box(Vector3(sx, wall_h * 0.5, front_z), Vector3(segment_w, wall_h, thick), wall)
     _box(Vector3(center.x, wall_h - 0.28, front_z), Vector3(door_w, 0.56, thick), wall)
+
+    # Interior combat cover: low barriers protect both sides while leaving
+    # a central route between the front entrance and the stair-side opening.
+    var interior_cover := Color(0.42, 0.43, 0.40)
+    _box(Vector3(center.x - 4.8, 0.68, center.y - 0.2), Vector3(3.6, 1.08, 0.72), interior_cover, Vector3.ZERO, true)
+    _box(Vector3(center.x + 1.0, 0.68, center.y + 3.8), Vector3(3.2, 1.08, 0.72), interior_cover, Vector3.ZERO, true)
+    _box(Vector3(center.x - 6.2, 0.62, center.y + 4.8), Vector3(0.72, 0.96, 2.8), interior_cover, Vector3.ZERO, true)
 
     # Upper floor slab is the walkable second-storey floor.
     _box(Vector3(center.x, 3.55, center.y), Vector3(width, 0.30, depth), floor, Vector3.ZERO, true)
