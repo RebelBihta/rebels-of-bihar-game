@@ -295,3 +295,11 @@ The repository now contains the unpacked Godot 4.3 source and a passing headless
 - Weapon presentation now applies stance-aware offsets: a small crouch adjustment and a forward, slightly elevated prone offset intended to reduce ground intersection; prone movement bob is damped and the weapon pitch is adjusted subtly.
 - Phase 2 smoke coverage checks the stance offset API and verifies prone, crouch and standing offset relationships.
 - This is procedural presentation groundwork, not authored/retargeted animation or verified muzzle-ground clearance. Actual GLB clip availability, sight alignment, firing/reload animation and Android/Windows visual QA remain required.
+
+
+## Current execution update (2026-12-11 — tactical camera controls)
+- Added Q/E keyboard lean input with smoothed camera roll and lateral pivot movement; releasing lean returns toward neutral.
+- Added V shoulder switching with right-shoulder default and mirrored camera pivot.
+- Added Android touch actions for LEAN L, LEAN R and SHOULDER through the existing multi-touch button system.
+- Added Phase 2 smoke assertions for shoulder toggling and lean input state.
+- This is a camera presentation prototype only: player collision and server hitboxes do not lean, so it is not yet competitive cover-peeking. ADS reticle alignment, obstruction/cover tests, UI spacing and real Android/Windows QA remain required.
