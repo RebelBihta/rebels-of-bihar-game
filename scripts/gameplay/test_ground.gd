@@ -2064,13 +2064,31 @@ func _build_multistorey_rooftop_poi() -> void:
 
     # Upper floor slab is the walkable second-storey floor.
     _box(Vector3(center.x, 3.55, center.y), Vector3(width, 0.30, depth), floor, Vector3.ZERO, true)
-    # Upper storey perimeter walls; the east wall has a wide stair landing opening.
-    _box(Vector3(center.x, 5.25, center.y + depth * 0.5), Vector3(width, wall_h, thick), wall)
-    _box(Vector3(center.x - width * 0.5, 5.25, center.y), Vector3(thick, wall_h, depth), wall)
+    # Upper-storey rear and front firing windows use split wall sections,
+    # with solid sills and lintels to keep the openings framed and collision-safe.
+    for rear_side in [-1.0, 1.0]:
+        _box(Vector3(center.x + rear_side * 5.25, 5.25, center.y + depth * 0.5), Vector3(7.5, wall_h, thick), wall)
+    _box(Vector3(center.x, 4.35, center.y + depth * 0.5), Vector3(3.0, 0.45, thick), wall)
+    _box(Vector3(center.x, 6.32, center.y + depth * 0.5), Vector3(3.0, 1.2, thick), wall)
+    # West-side window adds a cross-building angle; east wall retains the stair landing.
+    for west_side in [-1.0, 1.0]:
+        _box(Vector3(center.x - width * 0.5, 5.25, center.y + west_side * 4.25), Vector3(thick, wall_h, 5.5), wall)
+    _box(Vector3(center.x - width * 0.5, 4.35, center.y), Vector3(thick, 0.45, 3.0), wall)
+    _box(Vector3(center.x - width * 0.5, 6.32, center.y), Vector3(thick, 1.2, 3.0), wall)
     _box(Vector3(center.x + width * 0.5, 4.65, center.y - 3.0), Vector3(thick, 2.15, 8.0), wall)
     _box(Vector3(center.x + width * 0.5, 5.25, center.y + 5.4), Vector3(thick, wall_h, 3.2), wall)
     _box(Vector3(center.x + width * 0.5, 6.78, center.y - 3.0), Vector3(thick, 0.28, 8.0), wall)
-    _box(Vector3(center.x, 5.25, front_z), Vector3(width, wall_h, thick), wall)
+    for front_side in [-1.0, 1.0]:
+        _box(Vector3(center.x + front_side * 5.25, 5.25, front_z), Vector3(7.5, wall_h, thick), wall)
+    _box(Vector3(center.x, 4.35, front_z), Vector3(3.0, 0.45, thick), wall)
+    _box(Vector3(center.x, 6.32, front_z), Vector3(3.0, 1.2, thick), wall)
+
+    # Upper-floor firing cover sits off the stair axis, leaving the central
+    # landing-to-room route open for player movement and weapon handling.
+    var upper_cover := Color(0.40, 0.42, 0.40)
+    _box(Vector3(center.x + 5.0, 4.28, center.y - 1.0), Vector3(3.2, 1.0, 0.62), upper_cover, Vector3.ZERO, true)
+    _box(Vector3(center.x + 5.4, 4.28, center.y + 4.0), Vector3(0.62, 1.0, 3.2), upper_cover, Vector3.ZERO, true)
+    _box(Vector3(center.x - 0.5, 4.28, center.y - 5.0), Vector3(3.4, 1.0, 0.62), upper_cover, Vector3.ZERO, true)
 
     # Flat reinforced rooftop deck and low parapet rails.
     _box(Vector3(center.x, 7.02, center.y), Vector3(width + 0.5, 0.34, depth + 0.5), trim, Vector3.ZERO, true)
