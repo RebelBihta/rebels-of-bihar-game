@@ -81,3 +81,10 @@
 - Soldier animation selection now prioritizes armed/rifle idle clips before generic idle clips.
 - Procedural fallback arms stay in a ready-to-hold pose whenever the weapon system is active, instead of dropping into an unarmed arm-swing idle pose.
 - Automated validation triggered for this update; correct hand alignment still needs visual confirmation in the Android build because imported GLB bone orientation and animation clips determine the final pose.
+
+
+## 2026-12-11 — Bihta map road-network expansion
+- Added five additional Bihta/Amhara connector roads linking village sectors, industrial yards, the education/campus corridor and market approach.
+- Authored road meshes now interpolate long route segments to roughly 24 m samples and conform both edges to the installed DEM height sampler, reducing terrain gaps along elevation changes.
+- Updated terrain pipeline documentation. Roads remain visual-only; terrain collision is still authoritative.
+- Godot and Android export validation are triggered for this commit. In-game route placement, vehicle traversal and Android performance still require device QA.
