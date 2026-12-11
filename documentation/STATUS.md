@@ -88,3 +88,11 @@
 - Authored road meshes now interpolate long route segments to roughly 24 m samples and conform both edges to the installed DEM height sampler, reducing terrain gaps along elevation changes.
 - Updated terrain pipeline documentation. Roads remain visual-only; terrain collision is still authoritative.
 - Godot and Android export validation are triggered for this commit. In-game route placement, vehicle traversal and Android performance still require device QA.
+
+
+## 2026-12-11 — River, bridges and village-sector map pass
+- Added a seasonal river corridor and a secondary drainage channel across the expanded Bihta-Amhara map, following sampled DEM heights.
+- Added two raised collision-enabled bridge crossings with guardrails and labels.
+- Expanded collision-enabled low-rise village clusters from four to seven sectors.
+- Updated the terrain pipeline documentation. These authored watercourses/bridges are gameplay approximations and need visual, traversal and vehicle-clearance QA; they are not survey-verified real-world hydrology or bridge placements.
+- Godot validation and Android debug export triggered for this revision; see latest Actions runs.
