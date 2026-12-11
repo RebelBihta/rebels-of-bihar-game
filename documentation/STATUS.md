@@ -74,3 +74,10 @@
 - Expanded Bihar overview and satellite-map screens remain separate and unchanged.
 - Godot validation for this minimap change: https://github.com/RebelBihta/rebels-of-bihar-game/actions/runs/48747216106 (pending at time of update).
 - This is an isometric 2.5D drawing in the HUD, not a live 3D-rendered camera viewport. A true live 3D map viewport can be a later upgrade if device performance allows.
+
+
+## 2026-12-11 — Firearm hand-grip / armed-idle correction
+- Weapon visual is now offset relative to the right-hand socket so the pistol grip is positioned at the palm rather than leaving the receiver origin at the hand.
+- Soldier animation selection now prioritizes armed/rifle idle clips before generic idle clips.
+- Procedural fallback arms stay in a ready-to-hold pose whenever the weapon system is active, instead of dropping into an unarmed arm-swing idle pose.
+- Automated validation triggered for this update; correct hand alignment still needs visual confirmation in the Android build because imported GLB bone orientation and animation clips determine the final pose.
