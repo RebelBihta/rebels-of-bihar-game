@@ -1831,15 +1831,42 @@ func _build_bihta_outskirts() -> void:
     _add_bihta_road("IndustrialEastAccess", PackedVector2Array([Vector2(1550, -1750), Vector2(1650, -1250), Vector2(1980, -850), Vector2(2320, -420)]), 8.0, asphalt)
     _add_bihta_road("CampusServiceLoopNorth", PackedVector2Array([Vector2(1650, 2050), Vector2(1750, 2450), Vector2(2200, 2580), Vector2(2500, 2400)]), 7.0, road_edge)
     _add_bihta_road("VillageMarketLink", PackedVector2Array([Vector2(350, -1050), Vector2(600, -700), Vector2(980, -420), Vector2(1380, -180)]), 6.0, road_edge)
+    # Seasonal river corridor and smaller drainage channels add natural
+    # landmarks and alternate movement routes across the playable region.
+    var river_material := _mat(Color(0.055, 0.25, 0.36))
+    _add_bihta_road("BihtaSeasonalRiver", PackedVector2Array([
+        Vector2(-2850, 1550), Vector2(-2250, 1250), Vector2(-1650, 1320),
+        Vector2(-1050, 900), Vector2(-420, 760), Vector2(180, 420),
+        Vector2(820, 520), Vector2(1450, 180), Vector2(2100, 80),
+        Vector2(2800, -360)
+    ]), 34.0, river_material)
+    _add_bihta_road("AmharaDrainageChannel", PackedVector2Array([
+        Vector2(-2600, -2500), Vector2(-1950, -2200), Vector2(-1300, -2350),
+        Vector2(-650, -2050), Vector2(0, -2200), Vector2(650, -1850),
+        Vector2(1300, -1950), Vector2(1950, -1600), Vector2(2700, -1450)
+    ]), 15.0, _mat(Color(0.08, 0.30, 0.40)))
+    # Two raised, collision-enabled crossings over the seasonal river.
+    for bridge_data in [
+        {"p": Vector2(-420, 760), "angle": -28.0, "length": 58.0},
+        {"p": Vector2(1450, 180), "angle": -28.0, "length": 58.0}
+    ]:
+        var bridge_point: Vector2 = bridge_data["p"]
+        var bridge_angle: float = float(bridge_data["angle"])
+        var bridge_length: float = float(bridge_data["length"])
+        _box(Vector3(bridge_point.x, 1.8, bridge_point.y), Vector3(bridge_length, 0.55, 12.0), Color(0.36, 0.38, 0.39), Vector3(0, bridge_angle, 0), true, true)
+        for rail_side in [-1.0, 1.0]:
+            _box(Vector3(bridge_point.x, 2.65, bridge_point.y + rail_side * 5.6), Vector3(bridge_length, 1.1, 0.28), Color(0.52, 0.55, 0.56), Vector3(0, bridge_angle, 0), true)
+        _label("RIVER CROSSING", Vector3(bridge_point.x, 5.0, bridge_point.y - 10.0))
     for x in range(-2600, 2701, 100):
         _terrain_strip_x("OuterRoadCentreMarking", float(x), -900.0, 3.5, 0.18, road_lines, 0.065, 2)
     for x in range(-2500, 2501, 500):
         _label("BIHTA OUTER CONNECTOR", Vector3(float(x), 5.0, -875.0))
 
-    # Four compact village clusters with collision-enabled low-rise houses.
+    # Seven compact village clusters with collision-enabled low-rise houses.
     var village_centres := [
         Vector2(-2200, -1450), Vector2(-1150, -1250),
-        Vector2(350, -1050), Vector2(2050, 1250)
+        Vector2(350, -1050), Vector2(2050, 1250),
+        Vector2(-2250, 650), Vector2(750, 1750), Vector2(2450, -2150)
     ]
     for village_index in range(village_centres.size()):
         var origin: Vector2 = village_centres[village_index]
