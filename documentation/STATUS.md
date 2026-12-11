@@ -66,3 +66,11 @@
 - Aircraft drop starts relative to the actual terrain surface (`ground + 110m`), and parachute deployment/failed-drop recovery use terrain-relative height checks.
 - Godot validation is running for this change: https://github.com/RebelBihta/rebels-of-bihar-game/actions/runs/48747019050
 - Physical Android reproduction is still required to confirm the reported sinking issue is resolved in the installed build.
+
+
+## 2026-12-11 — 3D-style tactical minimap
+- Reworked the compact Bihta HUD minimap into an isometric 3D-style tactical display.
+- Added layered terrain tiles, raised landmark/building blocks, elevated road/rail/canal corridors, safe-zone outline, and a directional player marker that reflects player heading and elevation.
+- Expanded Bihar overview and satellite-map screens remain separate and unchanged.
+- Godot validation for this minimap change: https://github.com/RebelBihta/rebels-of-bihar-game/actions/runs/48747216106 (pending at time of update).
+- This is an isometric 2.5D drawing in the HUD, not a live 3D-rendered camera viewport. A true live 3D map viewport can be a later upgrade if device performance allows.
