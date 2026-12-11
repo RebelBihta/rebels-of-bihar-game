@@ -18,6 +18,7 @@ var _terrain_ready := false
 
 
 func _ready() -> void:
+    add_to_group("terrain_height_provider")
     var metadata_path := "res://assets/maps/bihar/bihta_dem_metadata.json"
     if FileAccess.file_exists(metadata_path):
         var parsed = JSON.parse_string(FileAccess.get_file_as_string(metadata_path))
