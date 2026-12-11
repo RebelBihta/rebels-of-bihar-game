@@ -163,11 +163,13 @@ func _update_weapon_motion(delta: float) -> void:
     if player != null:
         var velocity_value: Vector3 = player.velocity
         movement_speed = Vector2(velocity_value.x, velocity_value.z).length()
-    var bob_amount := clampf(movement_speed / 8.0, 0.0, 1.0)
+    var is_prone := bool(player.get("prone"))
+    var bob_amount := clampf(movement_speed / 8.0, 0.0, 1.0) * (0.18 if is_prone else 1.0)
     var bob := sin(visual_time * 10.0) * 0.012 * bob_amount
     var aim_offset := Vector3(-0.12, 0.055, -0.10) if aiming else Vector3.ZERO
-    weapon_visual.position = weapon_home_position + aim_offset + Vector3(0.0, bob - visual_recoil * 0.045, visual_recoil * 0.10)
-    weapon_visual.rotation.x = -visual_recoil * 0.11 - switch_blend * 0.28
+    var stance_offset := get_stance_weapon_offset()
+    weapon_visual.position = weapon_home_position + aim_offset + stance_offset + Vector3(0.0, bob - visual_recoil * 0.045, visual_recoil * 0.10)
+    weapon_visual.rotation.x = (-0.07 if is_prone else 0.0) - visual_recoil * 0.11 - switch_blend * 0.28
     weapon_visual.rotation.y = switch_blend * (0.12 if selected_slot > previous_weapon_slot else -0.12)
     weapon_visual.position.y -= switch_blend * 0.12
     if view_camera != null:
@@ -203,6 +205,17 @@ func _on_shot_fired_visual() -> void:
         player.notify_combat_shot()
     _show_muzzle_flash()
     _eject_casing()
+
+
+func get_stance_weapon_offset() -> Vector3:
+    if player == null:
+        return Vector3.ZERO
+    if bool(player.get("prone")):
+        # Keep the muzzle forward and slightly elevated from the ground plane.
+        return Vector3(0.0, 0.12, -0.16)
+    if bool(player.get("crouching")):
+        return Vector3(0.0, 0.03, -0.04)
+    return Vector3.ZERO
 
 
 func set_aiming(enabled: bool) -> void:
