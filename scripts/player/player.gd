@@ -25,6 +25,9 @@ var spawn_point := Vector3(0.0, 1.0, 10.0)
 var gravity: float = 9.8
 var yaw: float = 0.0  # radians
 var pitch_deg: float = -12.0
+var shoulder_side: float = 1.0
+var lean_input: float = 0.0
+var lean_blend: float = 0.0
 var crouching: bool = false
 var prone: bool = false
 var anim_time: float = 0.0
@@ -65,6 +68,7 @@ func _ready() -> void:
     add_to_group("player")
     gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
     _ensure_prone_input_action()
+    _ensure_tactical_input_actions()
     collision_layer = 2
     collision_mask = 1
     _build_collider()
@@ -286,7 +290,7 @@ func _build_camera() -> void:
     add_child(cam_rig)
 
     pitch_pivot = Node3D.new()
-    pitch_pivot.position = Vector3(0.45, 0, 0)  # over-the-shoulder offset
+    pitch_pivot.position = Vector3(0.45 * shoulder_side, 0, 0)  # shoulder-side camera offset
     cam_rig.add_child(pitch_pivot)
 
     spring_arm = SpringArm3D.new()
@@ -336,6 +340,32 @@ func _ensure_prone_input_action() -> void:
         InputMap.action_add_event("prone", key)
 
 
+func _ensure_tactical_input_actions() -> void:
+    var bindings := {"lean_left": KEY_Q, "lean_right": KEY_E, "shoulder_swap": KEY_V}
+    for action_name in bindings:
+        if not InputMap.has_action(action_name):
+            InputMap.add_action(action_name)
+            var key := InputEventKey.new()
+            key.physical_keycode = bindings[action_name]
+            InputMap.action_add_event(action_name, key)
+
+
+func toggle_shoulder() -> void:
+    shoulder_side *= -1.0
+
+
+func get_shoulder_side() -> float:
+    return shoulder_side
+
+
+func set_tactical_lean(direction: float) -> void:
+    lean_input = clampf(direction, -1.0, 1.0)
+
+
+func get_tactical_lean() -> float:
+    return lean_blend
+
+
 func _set_stance(next_prone: bool, next_crouch: bool) -> void:
     var target_height := PRONE_HEIGHT if next_prone else (CROUCH_HEIGHT if next_crouch else STAND_HEIGHT)
     if target_height > capsule.height:
@@ -373,6 +403,15 @@ func _physics_process(delta: float) -> void:
         _set_prone(false)
     if not prone:
         _set_crouch(Input.is_action_pressed("crouch"))
+
+    if Input.is_action_just_pressed("shoulder_swap"):
+        toggle_shoulder()
+    var lean_direction := 0.0
+    if Input.is_action_pressed("lean_left"):
+        lean_direction -= 1.0
+    if Input.is_action_pressed("lean_right"):
+        lean_direction += 1.0
+    set_tactical_lean(lean_direction)
 
     if not is_on_floor():
         velocity.y -= gravity * delta
@@ -426,6 +465,11 @@ func _process_downed_crawl(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+    lean_blend = move_toward(lean_blend, lean_input, delta * 4.5)
+    if pitch_pivot != null:
+        var target_pivot := Vector3(0.45 * shoulder_side + lean_blend * 0.12, 0.0, 0.0)
+        pitch_pivot.position = pitch_pivot.position.lerp(target_pivot, minf(1.0, delta * 8.0))
+        pitch_pivot.rotation.z = lerpf(pitch_pivot.rotation.z, deg_to_rad(-lean_blend * 10.0), minf(1.0, delta * 8.0))
     var speed := Vector2(velocity.x, velocity.z).length()
     if is_on_floor() and speed > 1.0 and not drop_active:
         footstep_timer -= delta
