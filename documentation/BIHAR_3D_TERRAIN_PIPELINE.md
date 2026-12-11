@@ -157,3 +157,10 @@ The Bihta practice scene now builds the NH-83 asphalt as a subdivided east-west 
 - Added DEM-sampled outer connector road ribbons, four village sectors (24 houses), two industrial/logistics yards, agricultural fields, sparse tree belts, and an education/technology corridor landmark area.
 - Campus names are represented as gameplay signage only; their building positions and shapes are not claimed to be geodetically accurate. Roads are sampled visual meshes; terrain collision remains the underlying collision surface.
 - This is a larger offline Bihta gameplay blockout, not a statewide Bihar map or a survey-grade representation. Confirm Android frame time, building traversal and collision feel on target devices before production tuning.
+
+
+## Bihta playable road-network expansion (2026-12-11)
+- Expanded the 6 km Bihta-Amhara gameplay road network with village-north, industrial-yard access, campus-service and village-market connectors.
+- Rebuilt authored connector road meshes to insert intermediate vertices at no more than approximately 24 m spacing, sampling the DEM height at both road edges. This reduces long flat spans and visible terrain gaps on elevation changes.
+- Road meshes keep lightweight visual-only geometry; the terrain collision remains the authoritative ground collision.
+- These authored routes are gameplay layout additions, not survey-accurate road centre-lines. Verify visual placement, intersections and vehicle traversal in the Android build before treating the layout as final.
