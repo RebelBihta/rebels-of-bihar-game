@@ -110,42 +110,100 @@ func _draw() -> void:
         _draw_bihta_minimap()
 
 
+func _iso_point(world_x: float, world_z: float, elevation: float = 0.0) -> Vector2:
+    # Isometric projection gives the compact HUD map a raised 3D battlefield look.
+    var center := map_rect.get_center()
+    var scale_x := map_rect.size.x / 250.0
+    var scale_y := map_rect.size.y / 250.0
+    return center + Vector2((world_x - world_z) * 0.707 * scale_x, (world_x + world_z) * 0.354 * scale_y - elevation * 0.9)
+
+
+func _draw_iso_road(a: Vector2, b: Vector2, color: Color, width: float) -> void:
+    draw_line(_iso_point(a.x, a.y), _iso_point(b.x, b.y), Color(0.015, 0.02, 0.02, 0.65), width + 2.0, true)
+    draw_line(_iso_point(a.x, a.y, 0.8), _iso_point(b.x, b.y, 0.8), color, width, true)
+
+
 func _draw_bihta_minimap() -> void:
     world_extent = 100.0
     map_rect = Rect2(Vector2(5, 5), size - Vector2(10, 10))
-    draw_rect(map_rect, BG, true)
-    for i in range(1, 8):
-        var p := float(i) / 8.0
-        var x := map_rect.position.x + map_rect.size.x * p
-        var y := map_rect.position.y + map_rect.size.y * p
-        draw_line(Vector2(x, map_rect.position.y), Vector2(x, map_rect.end.y), GRID, 1.0)
-        draw_line(Vector2(map_rect.position.x, y), Vector2(map_rect.end.x, y), GRID, 1.0)
+    draw_rect(map_rect, Color(0.035, 0.065, 0.055, 1.0), true)
 
-    draw_line(_map_point(-100, 0), _map_point(100, 0), ROAD, 2.0)
-    draw_line(_map_point(-100, -26), _map_point(100, -26), Color(0.64, 0.60, 0.48), 1.0)
-    draw_line(_map_point(-100, -80), _map_point(100, -80), Color(0.18, 0.52, 0.76), 2.0)
-    _draw_location("BIHTA", -30, -38, Color(0.95, 0.78, 0.40))
-    _draw_location("AMHARA", -60, 68, Color(0.64, 0.82, 0.52))
-    _draw_location("IIT PATNA", -66, 35, Color(0.96, 0.68, 0.32))
-    _draw_location("NIT BIHTA", 48, -56, Color(0.68, 0.76, 0.88))
-    _draw_location("NSIT", 60, 36, Color(0.96, 0.36, 0.40))
-    _draw_location("CANAL BRIDGE", 24, -80, Color(0.36, 0.72, 0.94))
+    # Layered isometric terrain tiles create visible depth instead of a flat radar.
+    var tile_colors := [
+        Color(0.13, 0.25, 0.17), Color(0.16, 0.29, 0.19),
+        Color(0.19, 0.31, 0.20), Color(0.12, 0.23, 0.16)
+    ]
+    for x in range(-4, 4):
+        for z in range(-4, 4):
+            var x0 := float(x) * 25.0
+            var z0 := float(z) * 25.0
+            var tile := PackedVector2Array([
+                _iso_point(x0, z0), _iso_point(x0 + 25.0, z0),
+                _iso_point(x0 + 25.0, z0 + 25.0), _iso_point(x0, z0 + 25.0)
+            ])
+            var shade: Color = tile_colors[posmod(x * 3 + z * 5, tile_colors.size())]
+            draw_colored_polygon(tile, shade)
+            draw_polyline(PackedVector2Array([tile[0], tile[1], tile[2], tile[3], tile[0]]), Color(0.42, 0.58, 0.39, 0.28), 0.7, true)
+
+    # Raised corridor details: highway, railway and canal.
+    _draw_iso_road(Vector2(-100, 0), Vector2(100, 0), Color(0.34, 0.36, 0.34), 5.0)
+    _draw_iso_road(Vector2(-100, -26), Vector2(100, -26), Color(0.62, 0.56, 0.43), 2.0)
+    _draw_iso_road(Vector2(-100, -80), Vector2(100, -80), Color(0.12, 0.48, 0.70), 5.0)
+
+    # Landmark blocks are drawn as small extruded buildings for depth cues.
+    var landmarks := [
+        {"p": Vector2(-30, -38), "h": 7.0, "c": Color(0.72, 0.53, 0.32), "n": "BIHTA"},
+        {"p": Vector2(-60, 68), "h": 4.0, "c": Color(0.48, 0.69, 0.42), "n": "AMHARA"},
+        {"p": Vector2(-66, 35), "h": 5.0, "c": Color(0.77, 0.62, 0.34), "n": "IIT"},
+        {"p": Vector2(48, -56), "h": 6.0, "c": Color(0.54, 0.65, 0.78), "n": "NIT"},
+        {"p": Vector2(60, 36), "h": 4.0, "c": Color(0.77, 0.38, 0.39), "n": "NSIT"}
+    ]
+    for item in landmarks:
+        var p: Vector2 = item["p"]
+        var base := _iso_point(p.x, p.y)
+        var top := _iso_point(p.x, p.y, float(item["h"]))
+        var w := 5.0
+        var d := 4.0
+        var footprint := PackedVector2Array([
+            _iso_point(p.x - w, p.y - d), _iso_point(p.x + w, p.y - d),
+            _iso_point(p.x + w, p.y + d), _iso_point(p.x - w, p.y + d)
+        ])
+        var roof := PackedVector2Array([
+            _iso_point(p.x - w, p.y - d, float(item["h"])),
+            _iso_point(p.x + w, p.y - d, float(item["h"])),
+            _iso_point(p.x + w, p.y + d, float(item["h"])),
+            _iso_point(p.x - w, p.y + d, float(item["h"]))
+        ])
+        draw_colored_polygon(PackedVector2Array([footprint[0], footprint[1], roof[1], roof[0]]), Color(0.10, 0.13, 0.11))
+        draw_colored_polygon(PackedVector2Array([footprint[1], footprint[2], roof[2], roof[1]]), Color(0.07, 0.10, 0.09))
+        draw_colored_polygon(roof, item["c"])
+        draw_string(ThemeDB.fallback_font, top + Vector2(5, -3), str(item["n"]), HORIZONTAL_ALIGNMENT_LEFT, 48, 7, Color(0.94, 0.97, 0.91))
 
     if is_instance_valid(safe_zone):
         var radius: float = float(safe_zone.get("current_radius"))
-        var center := _map_point(0.0, 0.0)
-        var rx := radius / (world_extent * 2.0) * map_rect.size.x
-        var ry := radius / (world_extent * 2.0) * map_rect.size.y
-        draw_arc(center, (rx + ry) * 0.5, 0.0, TAU, 96, Color(0.2, 0.86, 0.48, 0.95), 1.5, true)
+        var zone_points := PackedVector2Array()
+        for i in range(65):
+            var angle := TAU * float(i) / 64.0
+            zone_points.append(_iso_point(cos(angle) * radius, sin(angle) * radius, 1.0))
+        draw_polyline(zone_points, Color(0.20, 0.94, 0.55, 0.95), 1.7, true)
 
     if is_instance_valid(player):
-        var pos := _map_point(player.global_position.x, player.global_position.z)
-        draw_circle(pos, 4.0, Color.WHITE)
-        draw_circle(pos, 2.5, ACCENT)
+        var p3: Vector3 = player.global_position
+        var pos := _iso_point(p3.x, p3.z, p3.y)
         var heading := -player.global_rotation.y
-        var tip := pos + Vector2(sin(heading), -cos(heading)) * 8.0
-        draw_line(pos, tip, Color.WHITE, 2.0)
-    draw_string(ThemeDB.fallback_font, Vector2(10, 19), "BIHTA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+        var forward := Vector2(sin(heading), -cos(heading))
+        var side := Vector2(-forward.y, forward.x)
+        var marker := PackedVector2Array([
+            pos + forward * 8.0,
+            pos - forward * 5.0 + side * 4.5,
+            pos - forward * 5.0 - side * 4.5
+        ])
+        draw_colored_polygon(PackedVector2Array([marker[0] + Vector2(1, 2), marker[1] + Vector2(1, 2), marker[2] + Vector2(1, 2)]), Color(0, 0, 0, 0.8))
+        draw_colored_polygon(marker, ACCENT)
+        draw_polyline(PackedVector2Array([marker[0], marker[1], marker[2], marker[0]]), Color.WHITE, 1.0, true)
+        draw_circle(pos, 2.0, Color.WHITE)
+
+    draw_string(ThemeDB.fallback_font, Vector2(10, 19), "BIHTA  •  3D TACTICAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color.WHITE)
 
 
 func _overview_point(nx: float, ny: float) -> Vector2:

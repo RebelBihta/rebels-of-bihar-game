@@ -25,6 +25,9 @@ var spawn_point := Vector3(0.0, 1.0, 10.0)
 var gravity: float = 9.8
 var yaw: float = 0.0  # radians
 var pitch_deg: float = -12.0
+var shoulder_side: float = 1.0
+var lean_input: float = 0.0
+var lean_blend: float = 0.0
 var crouching: bool = false
 var prone: bool = false
 var anim_time: float = 0.0
@@ -65,6 +68,7 @@ func _ready() -> void:
     add_to_group("player")
     gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
     _ensure_prone_input_action()
+    _ensure_tactical_input_actions()
     collision_layer = 2
     collision_mask = 1
     _build_collider()
@@ -204,7 +208,7 @@ func _build_model() -> void:
             model.add_child(imported_soldier)
             placeholder_visual.visible = false
             imported_animation_player = _find_animation_player(imported_soldier)
-            _play_soldier_animation(["idle", "Idle", "Idle_Armed", "mixamo.com"])
+            _play_soldier_animation(["Idle_Armed", "armed_idle", "rifle_idle", "idle", "Idle", "mixamo.com"])
         else:
             push_warning("soldier_human.glb root is not Node3D; using fallback soldier.")
     else:
@@ -286,7 +290,7 @@ func _build_camera() -> void:
     add_child(cam_rig)
 
     pitch_pivot = Node3D.new()
-    pitch_pivot.position = Vector3(0.45, 0, 0)  # over-the-shoulder offset
+    pitch_pivot.position = Vector3(0.45 * shoulder_side, 0, 0)  # shoulder-side camera offset
     cam_rig.add_child(pitch_pivot)
 
     spring_arm = SpringArm3D.new()
@@ -336,6 +340,32 @@ func _ensure_prone_input_action() -> void:
         InputMap.action_add_event("prone", key)
 
 
+func _ensure_tactical_input_actions() -> void:
+    var bindings := {"lean_left": KEY_Q, "lean_right": KEY_E, "shoulder_swap": KEY_V}
+    for action_name in bindings:
+        if not InputMap.has_action(action_name):
+            InputMap.add_action(action_name)
+            var key := InputEventKey.new()
+            key.physical_keycode = bindings[action_name]
+            InputMap.action_add_event(action_name, key)
+
+
+func toggle_shoulder() -> void:
+    shoulder_side *= -1.0
+
+
+func get_shoulder_side() -> float:
+    return shoulder_side
+
+
+func set_tactical_lean(direction: float) -> void:
+    lean_input = clampf(direction, -1.0, 1.0)
+
+
+func get_tactical_lean() -> float:
+    return lean_blend
+
+
 func _set_stance(next_prone: bool, next_crouch: bool) -> void:
     var target_height := PRONE_HEIGHT if next_prone else (CROUCH_HEIGHT if next_crouch else STAND_HEIGHT)
     if target_height > capsule.height:
@@ -358,6 +388,20 @@ func _set_prone(on: bool) -> void:
     _set_stance(on, false)
 
 
+func _ground_height_at_world_position(world_x: float, world_z: float) -> float:
+    # Resolve the live DEM surface so fall recovery and aircraft drops work at
+    # the actual local elevation instead of assuming the map is at Y=0.
+    for terrain in get_tree().get_nodes_in_group("terrain_height_provider"):
+        if is_instance_valid(terrain) and terrain.has_method("get_height_at_local_position"):
+            var local_point: Vector3 = terrain.to_local(Vector3(world_x, 0.0, world_z))
+            return float(terrain.call("get_height_at_local_position", local_point.x, local_point.z))
+    return 0.0
+
+
+func _ground_height_below_player() -> float:
+    return _ground_height_at_world_position(global_position.x, global_position.z)
+
+
 func _physics_process(delta: float) -> void:
     if drop_active:
         _process_drop(delta)
@@ -373,6 +417,15 @@ func _physics_process(delta: float) -> void:
         _set_prone(false)
     if not prone:
         _set_crouch(Input.is_action_pressed("crouch"))
+
+    if Input.is_action_just_pressed("shoulder_swap"):
+        toggle_shoulder()
+    var lean_direction := 0.0
+    if Input.is_action_pressed("lean_left"):
+        lean_direction -= 1.0
+    if Input.is_action_pressed("lean_right"):
+        lean_direction += 1.0
+    set_tactical_lean(lean_direction)
 
     if not is_on_floor():
         velocity.y -= gravity * delta
@@ -402,8 +455,10 @@ func _physics_process(delta: float) -> void:
 
     move_and_slide()
 
-    # Fell off the map: respawn.
-    if global_position.y < -30.0:
+    # Recover relative to the real DEM elevation, not an arbitrary world Y.
+    # This prevents a player falling through a high-elevation part of the map
+    # for hundreds of metres before the old -30m rescue threshold is reached.
+    if global_position.y < _ground_height_below_player() - 20.0:
         global_position = spawn_point
         velocity = Vector3.ZERO
 
@@ -426,6 +481,11 @@ func _process_downed_crawl(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+    lean_blend = move_toward(lean_blend, lean_input, delta * 4.5)
+    if pitch_pivot != null:
+        var target_pivot := Vector3(0.45 * shoulder_side + lean_blend * 0.12, 0.0, 0.0)
+        pitch_pivot.position = pitch_pivot.position.lerp(target_pivot, minf(1.0, delta * 8.0))
+        pitch_pivot.rotation.z = lerpf(pitch_pivot.rotation.z, deg_to_rad(-lean_blend * 10.0), minf(1.0, delta * 8.0))
     var speed := Vector2(velocity.x, velocity.z).length()
     if is_on_floor() and speed > 1.0 and not drop_active:
         footstep_timer -= delta
@@ -444,7 +504,7 @@ func _process(delta: float) -> void:
 
     # Lightweight upper-body weapon pose for the procedural fallback rig.
     combat_fire_pose_time = maxf(0.0, combat_fire_pose_time - delta)
-    var pose_target := 1.0 if combat_aim_pose or combat_reload_pose or combat_fire_pose_time > 0.0 else 0.0
+    var pose_target := 1.0 if weapon_system != null or combat_aim_pose or combat_reload_pose or combat_fire_pose_time > 0.0 else 0.0
     combat_pose_blend = move_toward(combat_pose_blend, pose_target, delta * 5.5)
     if placeholder_visual != null and placeholder_visual.visible and arms.size() >= 2:
         var left_target := 0.92 * combat_pose_blend
@@ -476,7 +536,11 @@ func _process(delta: float) -> void:
     if imported_animation_player != null and imported_soldier != null:
         var combat_animation_playing := false
         if prone:
-            combat_animation_playing = _play_soldier_animation(["prone", "lying", "crawling"])
+            var prone_moving := speed > 0.2
+            if prone_moving:
+                combat_animation_playing = _play_soldier_animation(["prone_crawl", "crawl", "crawling", "prone", "lying"])
+            else:
+                combat_animation_playing = _play_soldier_animation(["prone_idle", "lying_idle", "prone", "lying", "crawling"])
         elif combat_reload_pose:
             combat_animation_playing = _play_soldier_animation(["reload", "reloading", "rifle_reload"])
         elif combat_aim_pose:
@@ -491,7 +555,7 @@ func _process(delta: float) -> void:
             elif speed > 0.25:
                 _play_soldier_animation(["walk", "locomotion"])
             else:
-                _play_soldier_animation(["idle", "Idle", "mixamo.com"])
+                _play_soldier_animation(["Idle_Armed", "armed_idle", "rifle_idle", "idle", "Idle", "mixamo.com"])
     var target_cam := 0.62 if prone else (1.1 if crouching else 1.55)
     cam_rig.position.y = lerpf(cam_rig.position.y, target_cam, minf(1.0, 10.0 * delta))
     if camera != null:
@@ -537,13 +601,18 @@ func apply_damage(amount: float) -> void:
 func start_drop() -> void:
     drop_active = true
     parachute_deployed = false
-    global_position = Vector3(0.0, 58.0, 0.0)
+    var drop_x := 0.0
+    var drop_z := 0.0
+    var ground_y := _ground_height_at_world_position(drop_x, drop_z)
+    # Keep the aircraft jump safely above the highest nearby terrain surface.
+    global_position = Vector3(drop_x, ground_y + 110.0, drop_z)
     velocity = Vector3(0.0, -3.0, 0.0)
     _set_parachute_visible(false)
 
 
 func deploy_parachute() -> bool:
-    if not drop_active or parachute_deployed or global_position.y < 5.0:
+    var safe_deploy_height := _ground_height_below_player() + 5.0
+    if not drop_active or parachute_deployed or global_position.y < safe_deploy_height:
         return false
     parachute_deployed = true
     _build_parachute_visual()
@@ -576,7 +645,7 @@ func _process_drop(delta: float) -> void:
         velocity = Vector3.ZERO
         _set_parachute_visible(false)
         drop_landed.emit()
-    elif global_position.y < -20.0:
+    elif global_position.y < _ground_height_below_player() - 20.0:
         drop_active = false
         parachute_deployed = false
         global_position = spawn_point

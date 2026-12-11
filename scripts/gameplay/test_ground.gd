@@ -1738,21 +1738,35 @@ func _retry_practice() -> void:
 func _add_bihta_road(node_name: String, points: PackedVector2Array, width: float, material: Material) -> void:
     if points.size() < 2:
         return
+
+    # Densify long control-point segments so the road follows the DEM surface
+    # smoothly instead of bridging hundreds of metres with one flat quad.
+    var dense_points := PackedVector2Array()
+    for segment_index in range(points.size() - 1):
+        var segment_start: Vector2 = points[segment_index]
+        var segment_end: Vector2 = points[segment_index + 1]
+        var segment_length := segment_start.distance_to(segment_end)
+        var steps := maxi(1, int(ceil(segment_length / 24.0)))
+        for step in range(steps):
+            dense_points.append(segment_start.lerp(segment_end, float(step) / float(steps)))
+    dense_points.append(points[points.size() - 1])
+
     var surface := SurfaceTool.new()
     surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-    for i in range(points.size()):
-        var previous := points[maxi(0, i - 1)]
-        var following := points[mini(points.size() - 1, i + 1)]
+    for i in range(dense_points.size()):
+        var previous := dense_points[maxi(0, i - 1)]
+        var following := dense_points[mini(dense_points.size() - 1, i + 1)]
         var direction := (following - previous).normalized()
         var perpendicular := Vector2(-direction.y, direction.x) * width * 0.5
-        var point := points[i]
+        var point := dense_points[i]
         var left := point + perpendicular
         var right := point - perpendicular
-        surface.set_uv(Vector2(0.0, float(i) / float(points.size() - 1)))
-        surface.add_vertex(Vector3(left.x, _terrain_height_at(left.x, left.y) + 0.045, left.y))
-        surface.set_uv(Vector2(1.0, float(i) / float(points.size() - 1)))
-        surface.add_vertex(Vector3(right.x, _terrain_height_at(right.x, right.y) + 0.045, right.y))
-    for i in range(points.size() - 1):
+        var road_v := float(i) / float(dense_points.size() - 1)
+        surface.set_uv(Vector2(0.0, road_v))
+        surface.add_vertex(Vector3(left.x, _terrain_height_at(left.x, left.y) + 0.055, left.y))
+        surface.set_uv(Vector2(1.0, road_v))
+        surface.add_vertex(Vector3(right.x, _terrain_height_at(right.x, right.y) + 0.055, right.y))
+    for i in range(dense_points.size() - 1):
         var a := i * 2
         var b := a + 1
         var c := a + 2
@@ -1772,10 +1786,13 @@ func _add_bihta_road(node_name: String, points: PackedVector2Array, width: float
     road.mesh = road_mesh
     road.material_override = material
     road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    road.set_meta("road_width_m", width)
+    road.set_meta("road_sample_spacing_m", 24.0)
     add_child(road)
 
 
 func _build_outskirts_house(center: Vector2, variant: int) -> void:
+    # Small collision-enabled rural house with a real doorway and walkable interior.
     var palettes := [
         Color(0.76, 0.62, 0.43),
         Color(0.69, 0.48, 0.34),
@@ -1785,11 +1802,380 @@ func _build_outskirts_house(center: Vector2, variant: int) -> void:
     var wall_color: Color = palettes[variant % palettes.size()]
     var width := 8.0 if variant % 3 == 0 else 6.5
     var depth := 7.0 if variant % 2 == 0 else 8.5
-    _box(Vector3(center.x, 2.0, center.y), Vector3(width, 4.0, depth), wall_color, Vector3.ZERO, true, true)
-    _box(Vector3(center.x, 4.25, center.y), Vector3(width + 0.7, 0.55, depth + 0.7), Color(0.42, 0.22, 0.16), Vector3(0, 0, 0), true)
-    _box(Vector3(center.x, 1.25, center.y - depth * 0.5 - 0.035), Vector3(1.2, 2.5, 0.12), Color(0.22, 0.14, 0.10), Vector3.ZERO, false)
+    var wall_height := 3.8
+    var wall_thickness := 0.28
+    var doorway_width := 1.65
+    var front_z := center.y - depth * 0.5
+    # Floor, rear wall, side walls and split front wall leave a clear entrance.
+    _box(Vector3(center.x, 0.12, center.y), Vector3(width - 0.25, 0.24, depth - 0.25), Color(0.36, 0.33, 0.28), Vector3.ZERO, true, true)
+    _box(Vector3(center.x, wall_height * 0.5, center.y + depth * 0.5), Vector3(width, wall_height, wall_thickness), wall_color)
     for side in [-1.0, 1.0]:
-        _box(Vector3(center.x + side * width * 0.27, 2.45, center.y - depth * 0.5 - 0.045), Vector3(1.0, 0.9, 0.08), Color(0.20, 0.31, 0.34), Vector3.ZERO, false)
+        _box(Vector3(center.x + side * (width * 0.5 - wall_thickness * 0.5), wall_height * 0.5, center.y), Vector3(wall_thickness, wall_height, depth), wall_color)
+    var front_segment_width := (width - doorway_width) * 0.5
+    for side in [-1.0, 1.0]:
+        var segment_x: float = center.x + side * (doorway_width * 0.5 + front_segment_width * 0.5)
+        _box(Vector3(segment_x, wall_height * 0.5, front_z), Vector3(front_segment_width, wall_height, wall_thickness), wall_color)
+    # Lintel above the doorway, roof slab, and simple interior furnishing.
+    _box(Vector3(center.x, 3.35, front_z), Vector3(doorway_width, 0.7, wall_thickness), wall_color)
+    _box(Vector3(center.x, 4.12, center.y), Vector3(width + 0.65, 0.42, depth + 0.65), Color(0.42, 0.22, 0.16), Vector3.ZERO, true)
+    _box(Vector3(center.x + width * 0.23, 0.48, center.y + depth * 0.18), Vector3(1.3, 0.65, 0.85), Color(0.31, 0.22, 0.14), Vector3.ZERO, true)
+    _box(Vector3(center.x - width * 0.22, 0.16, center.y + depth * 0.2), Vector3(1.0, 0.32, 0.7), Color(0.26, 0.25, 0.21), Vector3.ZERO, true)
+    # Door frame makes the opening readable without blocking player movement.
+    for side in [-1.0, 1.0]:
+        _box(Vector3(center.x + side * doorway_width * 0.5, 1.25, front_z - 0.06), Vector3(0.12, 2.5, 0.14), Color(0.25, 0.15, 0.09), Vector3.ZERO, false)
+    _box(Vector3(center.x, 2.52, front_z - 0.06), Vector3(doorway_width + 0.12, 0.12, 0.14), Color(0.25, 0.15, 0.09), Vector3.ZERO, false)
+    _label("ENTERABLE HOUSE", Vector3(center.x, 5.2, center.y - depth * 0.5 - 2.0))
+
+
+func _spawn_outskirts_loot(position_xz: Vector2, loot_index: int) -> void:
+    var pickup = LootPickupScript.new()
+    var loot_type := loot_index % 4
+    pickup.pickup_type = loot_type
+    pickup.amount = 35 if loot_type == 0 else (50 if loot_type == 1 else (40 if loot_type == 2 else 1))
+    pickup.label_text = ["MED KIT", "ARMOR PLATE", "CARBINE AMMO", "RED DOT OPTIC"][loot_type]
+    pickup.ammo_weapon_id = "carbine"
+    pickup.attachment_id = "red_dot"
+    pickup.position = Vector3(position_xz.x, _terrain_height_at(position_xz.x, position_xz.y) + 0.15, position_xz.y)
+    pickup.name = "VillageLoot_%02d_%s" % [loot_index, pickup.label_text.replace(" ", "_")]
+    pickup.pickup_collected.connect(_on_pickup_collected)
+    add_child(pickup)
+
+
+func _build_outskirts_hills() -> void:
+    # Low, traversable authored ridges sit above the DEM and use matching mesh collision.
+    var hill_sites: Array[Vector2] = [
+        Vector2(-2200.0, 250.0),
+        Vector2(350.0, 2550.0),
+        Vector2(2450.0, -620.0)
+    ]
+    for hill_index in range(hill_sites.size()):
+        var center: Vector2 = hill_sites[hill_index]
+        var radius_x := 135.0
+        var radius_z := 105.0
+        var segments_x := 18
+        var segments_z := 14
+        var surface := SurfaceTool.new()
+        surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+        for iz in range(segments_z + 1):
+            var z := center.y - radius_z + (float(iz) / float(segments_z)) * radius_z * 2.0
+            for ix in range(segments_x + 1):
+                var x := center.x - radius_x + (float(ix) / float(segments_x)) * radius_x * 2.0
+                var nx := (x - center.x) / radius_x
+                var nz := (z - center.y) / radius_z
+                var ridge := exp(-2.2 * (nx * nx + nz * nz))
+                var y := _terrain_height_at(x, z) + 24.0 * ridge
+                surface.add_vertex(Vector3(x, y, z))
+        for iz in range(segments_z):
+            for ix in range(segments_x):
+                var a := iz * (segments_x + 1) + ix
+                var b := a + 1
+                var d := a + segments_x + 1
+                var e := d + 1
+                surface.add_index(a)
+                surface.add_index(d)
+                surface.add_index(b)
+                surface.add_index(b)
+                surface.add_index(d)
+                surface.add_index(e)
+        surface.generate_normals()
+        var hill_mesh := surface.commit()
+        if hill_mesh == null:
+            continue
+        var hill_visual := MeshInstance3D.new()
+        hill_visual.name = "BihtaCombatRidge_%02d" % hill_index
+        hill_visual.mesh = hill_mesh
+        hill_visual.material_override = _mat(Color(0.31, 0.34, 0.27))
+        hill_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+        add_child(hill_visual)
+        var hill_body := StaticBody3D.new()
+        hill_body.name = hill_visual.name + "Collision"
+        var hill_collision := CollisionShape3D.new()
+        hill_collision.shape = hill_mesh.create_trimesh_shape()
+        hill_body.add_child(hill_collision)
+        add_child(hill_body)
+        _label("RIDGE / HIGH-GROUND", Vector3(center.x, 29.0, center.y))
+
+
+func _build_forest_belts() -> void:
+    # Three instanced forest belts: two mesh batches per belt keep draw calls low.
+    var forest_centres: Array[Vector2] = [
+        Vector2(-1850.0, 420.0),
+        Vector2(720.0, 1900.0),
+        Vector2(2520.0, -820.0)
+    ]
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.12
+    trunk_mesh.bottom_radius = 0.19
+    trunk_mesh.height = 1.0
+    var canopy_mesh := SphereMesh.new()
+    canopy_mesh.radius = 1.0
+    canopy_mesh.height = 2.0
+    var trunk_multimesh := MultiMesh.new()
+    trunk_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    trunk_multimesh.mesh = trunk_mesh
+    var canopy_multimesh := MultiMesh.new()
+    canopy_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    canopy_multimesh.mesh = canopy_mesh
+    var tree_count := 180
+    trunk_multimesh.instance_count = tree_count
+    canopy_multimesh.instance_count = tree_count
+    for tree_index in range(tree_count):
+        var forest_index := tree_index % forest_centres.size()
+        var forest_center: Vector2 = forest_centres[forest_index]
+        var angle := rng.randf_range(0.0, TAU)
+        var radius := sqrt(rng.randf()) * 190.0
+        var tx := forest_center.x + cos(angle) * radius
+        var tz := forest_center.y + sin(angle) * radius * 0.62
+        var ground_y := _terrain_height_at(tx, tz)
+        var trunk_height := rng.randf_range(3.2, 5.2)
+        var canopy_scale := rng.randf_range(2.0, 2.9)
+        trunk_multimesh.set_instance_transform(tree_index, Transform3D(Basis.from_scale(Vector3(1.0, trunk_height, 1.0)), Vector3(tx, ground_y + trunk_height * 0.5, tz)))
+        canopy_multimesh.set_instance_transform(tree_index, Transform3D(Basis.from_scale(Vector3(canopy_scale, canopy_scale * 1.2, canopy_scale)), Vector3(tx, ground_y + trunk_height + canopy_scale * 0.42, tz)))
+    var trunk_instance := MultiMeshInstance3D.new()
+    trunk_instance.name = "BihtaForestTrunks"
+    trunk_instance.multimesh = trunk_multimesh
+    trunk_instance.material_override = _mat(Color(0.25, 0.16, 0.10))
+    add_child(trunk_instance)
+    var canopy_instance := MultiMeshInstance3D.new()
+    canopy_instance.name = "BihtaForestCanopies"
+    canopy_instance.multimesh = canopy_multimesh
+    canopy_instance.material_override = _mat(Color(0.13, 0.29, 0.13))
+    add_child(canopy_instance)
+    _label("BIHTA FOREST BELT", Vector3(forest_centres[0].x, 14.0, forest_centres[0].y))
+    _label("FOREST COMBAT ZONE", Vector3(forest_centres[1].x, 14.0, forest_centres[1].y))
+    _label("WOODLAND OUTSKIRTS", Vector3(forest_centres[2].x, 14.0, forest_centres[2].y))
+
+
+
+## Raised tactical lookout with collision-backed access stairs and cover.
+## The location is an authored gameplay landmark, not a surveyed real-world tower.
+func _build_watchtower_poi() -> void:
+    var center := Vector2(-900.0, 2350.0)
+    var platform_height := 7.2
+    var platform_size := Vector3(8.0, 0.45, 7.0)
+    var platform_top_y := _terrain_height_at(center.x, center.y) + platform_height
+
+    # Four load-bearing supports reach from the DEM surface to the platform.
+    for x_side in [-1.0, 1.0]:
+        for z_side in [-1.0, 1.0]:
+            _add_vertical_support(
+                "BihtaLookoutSupport_%d_%d" % [int(x_side), int(z_side)],
+                center.x + x_side * 3.35,
+                center.y + z_side * 2.85,
+                platform_top_y,
+                0.42,
+                _mat(Color(0.30, 0.25, 0.19))
+            )
+
+    # Collision-enabled deck and three guarded edges; the west edge stays open
+    # for the staircase landing.
+    _box(
+        Vector3(center.x, platform_height - platform_size.y * 0.5, center.y),
+        platform_size,
+        Color(0.38, 0.31, 0.22),
+        Vector3.ZERO,
+        true
+    )
+    for z_side in [-1.0, 1.0]:
+        _box(
+            Vector3(center.x, platform_height + 0.58, center.y + z_side * 3.35),
+            Vector3(8.0, 1.16, 0.18),
+            Color(0.25, 0.28, 0.27),
+            Vector3.ZERO,
+            true
+        )
+    _box(
+        Vector3(center.x + 3.9, platform_height + 0.58, center.y),
+        Vector3(0.18, 1.16, 6.7),
+        Color(0.25, 0.28, 0.27),
+        Vector3.ZERO,
+        true
+    )
+
+    # Twenty shallow, overlapping steps form a gradual climb from the west.
+    var stair_count := 20
+    var stair_rise := platform_height / float(stair_count)
+    for step_index in range(stair_count):
+        var step_x := center.x - 19.0 + float(step_index) * 0.82
+        var step_top := float(step_index + 1) * stair_rise
+        _box(
+            Vector3(step_x, step_top - 0.12, center.y),
+            Vector3(1.05, 0.24, 3.0),
+            Color(0.42, 0.36, 0.27),
+            Vector3.ZERO,
+            true
+        )
+
+    # Low cover on the deck gives the lookout a tactical purpose without
+    # enclosing the player or blocking the stair landing.
+    _box(
+        Vector3(center.x + 1.8, platform_height + 0.95, center.y + 1.75),
+        Vector3(2.2, 1.0, 0.28),
+        Color(0.32, 0.36, 0.34),
+        Vector3.ZERO,
+        true
+    )
+    _label("BIHTA LOOKOUT / HIGH GROUND", Vector3(center.x, platform_height + 3.0, center.y - 5.0))
+
+
+
+
+## Two-storey enterable combat block with exterior access and rooftop stairs.
+## Layout is authored for gameplay and is not a surveyed real-world building.
+func _build_multistorey_rooftop_poi() -> void:
+    var center := Vector2(-2450.0, 2250.0)
+    var wall := Color(0.66, 0.59, 0.46)
+    var trim := Color(0.27, 0.29, 0.29)
+    var floor := Color(0.35, 0.34, 0.31)
+    var width := 18.0
+    var depth := 14.0
+    var wall_h := 3.35
+    var thick := 0.28
+    var front_z := center.y - depth * 0.5
+    var side_x := center.x + width * 0.5
+
+    # Ground floor: collision floor and four walls with a front entrance.
+    _box(Vector3(center.x, 0.14, center.y), Vector3(width, 0.28, depth), floor, Vector3.ZERO, true, true)
+    # Rear firing window: split wall sections retain a clear, framed opening.
+    var rear_z := center.y + depth * 0.5
+    _box(Vector3(center.x - 5.0, wall_h * 0.5, rear_z), Vector3(8.0, wall_h, thick), wall)
+    _box(Vector3(center.x + 5.0, wall_h * 0.5, rear_z), Vector3(8.0, wall_h, thick), wall)
+    _box(Vector3(center.x, 0.92, rear_z), Vector3(2.0, 0.48, thick), wall)
+    _box(Vector3(center.x, 2.88, rear_z), Vector3(2.0, 0.94, thick), wall)
+    # West-side window opening for cross-room sightlines.
+    _box(Vector3(center.x - width * 0.5, wall_h * 0.5, center.y - 4.25), Vector3(thick, wall_h, 5.5), wall)
+    _box(Vector3(center.x - width * 0.5, wall_h * 0.5, center.y + 4.25), Vector3(thick, wall_h, 5.5), wall)
+    _box(Vector3(center.x - width * 0.5, 0.92, center.y), Vector3(thick, 0.48, 3.0), wall)
+    _box(Vector3(center.x - width * 0.5, 2.88, center.y), Vector3(thick, 0.94, 3.0), wall)
+    _box(Vector3(center.x + width * 0.5, wall_h * 0.5, center.y), Vector3(thick, wall_h, depth), wall)
+    var door_w := 2.0
+    var segment_w := (width - door_w) * 0.5
+    for side in [-1.0, 1.0]:
+        var sx: float = center.x + side * (door_w * 0.5 + segment_w * 0.5)
+        _box(Vector3(sx, wall_h * 0.5, front_z), Vector3(segment_w, wall_h, thick), wall)
+    _box(Vector3(center.x, wall_h - 0.28, front_z), Vector3(door_w, 0.56, thick), wall)
+
+    # Interior combat cover: low barriers protect both sides while leaving
+    # a central route between the front entrance and the stair-side opening.
+    var interior_cover := Color(0.42, 0.43, 0.40)
+    _box(Vector3(center.x - 4.8, 0.68, center.y - 0.2), Vector3(3.6, 1.08, 0.72), interior_cover, Vector3.ZERO, true)
+    _box(Vector3(center.x + 1.0, 0.68, center.y + 3.8), Vector3(3.2, 1.08, 0.72), interior_cover, Vector3.ZERO, true)
+    _box(Vector3(center.x - 6.2, 0.62, center.y + 4.8), Vector3(0.72, 0.96, 2.8), interior_cover, Vector3.ZERO, true)
+
+    # Upper floor slab is the walkable second-storey floor.
+    _box(Vector3(center.x, 3.55, center.y), Vector3(width, 0.30, depth), floor, Vector3.ZERO, true)
+    # Upper-storey rear and front firing windows use split wall sections,
+    # with solid sills and lintels to keep the openings framed and collision-safe.
+    for rear_side in [-1.0, 1.0]:
+        _box(Vector3(center.x + rear_side * 5.25, 5.25, center.y + depth * 0.5), Vector3(7.5, wall_h, thick), wall)
+    _box(Vector3(center.x, 4.35, center.y + depth * 0.5), Vector3(3.0, 0.45, thick), wall)
+    _box(Vector3(center.x, 6.32, center.y + depth * 0.5), Vector3(3.0, 1.2, thick), wall)
+    # West-side window adds a cross-building angle; east wall retains the stair landing.
+    for west_side in [-1.0, 1.0]:
+        _box(Vector3(center.x - width * 0.5, 5.25, center.y + west_side * 4.25), Vector3(thick, wall_h, 5.5), wall)
+    _box(Vector3(center.x - width * 0.5, 4.35, center.y), Vector3(thick, 0.45, 3.0), wall)
+    _box(Vector3(center.x - width * 0.5, 6.32, center.y), Vector3(thick, 1.2, 3.0), wall)
+    _box(Vector3(center.x + width * 0.5, 4.65, center.y - 3.0), Vector3(thick, 2.15, 8.0), wall)
+    _box(Vector3(center.x + width * 0.5, 5.25, center.y + 5.4), Vector3(thick, wall_h, 3.2), wall)
+    _box(Vector3(center.x + width * 0.5, 6.78, center.y - 3.0), Vector3(thick, 0.28, 8.0), wall)
+    for front_side in [-1.0, 1.0]:
+        _box(Vector3(center.x + front_side * 5.25, 5.25, front_z), Vector3(7.5, wall_h, thick), wall)
+    _box(Vector3(center.x, 4.35, front_z), Vector3(3.0, 0.45, thick), wall)
+    _box(Vector3(center.x, 6.32, front_z), Vector3(3.0, 1.2, thick), wall)
+
+    # Upper-floor firing cover sits off the stair axis, leaving the central
+    # landing-to-room route open for player movement and weapon handling.
+    var upper_cover := Color(0.40, 0.42, 0.40)
+    _box(Vector3(center.x + 5.0, 4.28, center.y - 1.0), Vector3(3.2, 1.0, 0.62), upper_cover, Vector3.ZERO, true)
+    _box(Vector3(center.x + 5.4, 4.28, center.y + 4.0), Vector3(0.62, 1.0, 3.2), upper_cover, Vector3.ZERO, true)
+    _box(Vector3(center.x - 0.5, 4.28, center.y - 5.0), Vector3(3.4, 1.0, 0.62), upper_cover, Vector3.ZERO, true)
+
+    # Exterior combat courtyard: staggered low cover protects both approach
+    # flanks while preserving a wide, straight route through the front door.
+    var exterior_cover := Color(0.43, 0.44, 0.41)
+    var exterior_sandbag := Color(0.57, 0.49, 0.36)
+    # Front approach, split left/right so the doorway remains unobstructed.
+    _box(Vector3(center.x - 7.0, 0.62, front_z - 12.0), Vector3(4.8, 1.24, 0.72), exterior_cover, Vector3(0.0, -8.0, 0.0), true)
+    _box(Vector3(center.x + 7.0, 0.62, front_z - 12.0), Vector3(4.8, 1.24, 0.72), exterior_cover, Vector3(0.0, 8.0, 0.0), true)
+    _box(Vector3(center.x - 10.0, 0.48, front_z - 23.0), Vector3(5.0, 0.96, 0.68), exterior_sandbag, Vector3(0.0, 12.0, 0.0), true)
+    _box(Vector3(center.x + 10.0, 0.48, front_z - 23.0), Vector3(5.0, 0.96, 0.68), exterior_sandbag, Vector3(0.0, -12.0, 0.0), true)
+    # West flank cover and rear service-side cover; keep the east stair lane clear.
+    _box(Vector3(center.x - 13.0, 0.78, center.y + 1.0), Vector3(0.8, 1.56, 5.2), exterior_cover, Vector3.ZERO, true)
+    _box(Vector3(center.x - 11.0, 0.52, center.y + 12.0), Vector3(5.4, 1.04, 0.72), exterior_sandbag, Vector3.ZERO, true)
+    _box(Vector3(center.x + 8.0, 0.55, center.y + 14.0), Vector3(5.0, 1.1, 0.72), exterior_cover, Vector3(0.0, -10.0, 0.0), true)
+    # Small hard-cover blocks create short repositioning options, not a wall.
+    _box(Vector3(center.x - 17.0, 0.8, front_z - 16.0), Vector3(2.2, 1.6, 2.2), Color(0.36, 0.38, 0.37), Vector3.ZERO, true)
+    _box(Vector3(center.x + 16.0, 0.8, front_z - 5.0), Vector3(2.2, 1.6, 2.2), Color(0.36, 0.38, 0.37), Vector3.ZERO, true)
+    _label("COMBAT BLOCK COURTYARD", Vector3(center.x, 3.2, front_z - 29.0))
+
+    # Flat reinforced rooftop deck and low parapet rails.
+    _box(Vector3(center.x, 7.02, center.y), Vector3(width + 0.5, 0.34, depth + 0.5), trim, Vector3.ZERO, true)
+    _box(Vector3(center.x, 7.75, center.y + depth * 0.5), Vector3(width, 1.1, 0.22), trim, Vector3.ZERO, true)
+    _box(Vector3(center.x - width * 0.5, 7.75, center.y), Vector3(0.22, 1.1, depth), trim, Vector3.ZERO, true)
+    _box(Vector3(center.x + width * 0.5, 7.75, center.y), Vector3(0.22, 1.1, depth), trim, Vector3.ZERO, true)
+
+    # Rooftop firing positions: low collision-backed cover leaves clear
+    # movement lanes between the stair landing and the parapet.
+    var roof_cover := Color(0.38, 0.41, 0.40)
+    _box(Vector3(center.x + 5.2, 7.72, center.y + 0.6), Vector3(3.8, 1.05, 0.62), roof_cover, Vector3.ZERO, true)
+    _box(Vector3(center.x + 1.2, 7.72, center.y - 5.0), Vector3(4.2, 1.05, 0.62), roof_cover, Vector3.ZERO, true)
+    _box(Vector3(center.x + 6.5, 7.72, center.y + 4.6), Vector3(0.62, 1.05, 3.4), roof_cover, Vector3.ZERO, true)
+
+    # Main exterior stair flight reaches the upper-floor opening.
+    for i in range(18):
+        var rise := float(i + 1) * 0.20
+        var sx := side_x + 10.0 - float(i) * 0.58
+        _box(Vector3(sx, rise - 0.10, center.y - 3.0), Vector3(0.82, 0.20, 2.4), Color(0.43, 0.41, 0.37), Vector3.ZERO, true)
+
+    # Second stair flight runs from the upper landing to the roof deck.
+    for i in range(18):
+        var rise := 3.60 + float(i + 1) * 0.20
+        var sz := center.y + 5.0 - float(i) * 0.48
+        _box(Vector3(center.x - 4.0, rise - 0.10, sz), Vector3(2.4, 0.20, 0.72), Color(0.43, 0.41, 0.37), Vector3.ZERO, true)
+
+    # Stair guardrails and roof cover keep access readable without closing routes.
+    _box(Vector3(side_x + 5.2, 2.0, center.y - 3.0), Vector3(0.16, 3.8, 0.16), trim, Vector3.ZERO, true)
+    _box(Vector3(center.x - 4.0, 5.8, center.y + 5.2), Vector3(0.16, 3.4, 0.16), trim, Vector3.ZERO, true)
+    _box(Vector3(center.x + 3.5, 7.35, center.y - 2.0), Vector3(4.0, 0.7, 0.35), Color(0.34, 0.37, 0.36), Vector3.ZERO, true)
+    _label("BIHTA TWO-STOREY COMBAT BLOCK", Vector3(center.x, 10.0, center.y - 10.0))
+    _label("ROOFTOP ACCESS", Vector3(center.x + 7.0, 9.0, center.y - 3.0))
+
+
+## Distributed cover clusters create readable combat lanes across the outer Bihta map.
+## These are gameplay-authored props, not surveyed real-world military structures.
+func _build_outskirts_combat_cover() -> void:
+    var concrete := Color(0.39, 0.41, 0.40)
+    var sandbag := Color(0.56, 0.48, 0.34)
+    var container_blue := Color(0.12, 0.24, 0.34)
+    var container_rust := Color(0.43, 0.20, 0.13)
+
+    # Market approach: staggered waist-high barriers with two crossing gaps.
+    var market_center := Vector2(1120.0, -300.0)
+    for i in range(7):
+        var x := market_center.x - 24.0 + float(i) * 8.0
+        if i == 2 or i == 5:
+            continue
+        _box(Vector3(x, 0.72, market_center.y - 12.0), Vector3(5.2, 1.44, 0.72), concrete, Vector3(0.0, 0.0, 0.0), true)
+        _box(Vector3(x + 3.0, 0.48, market_center.y + 13.0), Vector3(4.0, 0.96, 0.62), sandbag, Vector3(0.0, 0.0, 0.0), true)
+
+    # Industrial yard: containers form hard cover and a traversable central lane.
+    var yard_center := Vector2(-980.0, 820.0)
+    _box(Vector3(yard_center.x - 18.0, 1.35, yard_center.y - 8.0), Vector3(12.0, 2.7, 3.0), container_blue, Vector3.ZERO, true)
+    _box(Vector3(yard_center.x + 18.0, 1.35, yard_center.y + 8.0), Vector3(12.0, 2.7, 3.0), container_rust, Vector3(0.0, 90.0, 0.0), true)
+    _box(Vector3(yard_center.x + 2.0, 0.85, yard_center.y - 23.0), Vector3(8.0, 1.7, 1.0), concrete, Vector3.ZERO, true)
+    _box(Vector3(yard_center.x - 2.0, 0.55, yard_center.y + 23.0), Vector3(7.0, 1.1, 0.8), sandbag, Vector3.ZERO, true)
+
+    # Woodland edge: low cover and a pair of offset hard-cover blocks.
+    var forest_edge := Vector2(720.0, 1900.0)
+    for i in range(5):
+        var z := forest_edge.y - 18.0 + float(i) * 9.0
+        _box(Vector3(forest_edge.x - 28.0, 0.55, z), Vector3(5.0, 1.1, 0.7), sandbag, Vector3.ZERO, true)
+    _box(Vector3(forest_edge.x + 24.0, 0.9, forest_edge.y - 9.0), Vector3(4.0, 1.8, 4.0), concrete, Vector3(0.0, 18.0, 0.0), true)
+    _box(Vector3(forest_edge.x + 36.0, 0.9, forest_edge.y + 13.0), Vector3(4.0, 1.8, 4.0), concrete, Vector3(0.0, -14.0, 0.0), true)
+
+    _label("MARKET COMBAT LANE", Vector3(market_center.x, 4.0, market_center.y - 25.0))
+    _label("INDUSTRIAL COVER YARD", Vector3(yard_center.x, 4.0, yard_center.y - 30.0))
+    _label("WOODLAND COVER LINE", Vector3(forest_edge.x, 4.0, forest_edge.y - 28.0))
 
 
 func _build_bihta_outskirts() -> void:
@@ -1810,15 +2196,47 @@ func _build_bihta_outskirts() -> void:
     _add_bihta_road("BihtaOuterNorthSouthRoad", PackedVector2Array([Vector2(900, -2850), Vector2(880, -1800), Vector2(940, -700), Vector2(900, 450), Vector2(920, 1600), Vector2(900, 2850)]), 10.0, asphalt)
     _add_bihta_road("AmharaVillageConnector", PackedVector2Array([Vector2(-2600, -1700), Vector2(-1900, -1550), Vector2(-1200, -1450), Vector2(-500, -1300), Vector2(250, -1120)]), 7.0, road_edge)
     _add_bihta_road("EducationCorridorConnector", PackedVector2Array([Vector2(900, 450), Vector2(1250, 900), Vector2(1650, 1400), Vector2(2150, 1900), Vector2(2700, 2350)]), 9.0, road_edge)
+    _add_bihta_road("BihtaVillageNorthConnector", PackedVector2Array([Vector2(-2300, -1400), Vector2(-1650, -950), Vector2(-950, -520), Vector2(-250, -160), Vector2(450, 120)]), 7.0, asphalt)
+    _add_bihta_road("IndustrialWestAccess", PackedVector2Array([Vector2(-1450, 1050), Vector2(-1100, 760), Vector2(-700, 460), Vector2(-350, 180)]), 8.0, asphalt)
+    _add_bihta_road("IndustrialEastAccess", PackedVector2Array([Vector2(1550, -1750), Vector2(1650, -1250), Vector2(1980, -850), Vector2(2320, -420)]), 8.0, asphalt)
+    _add_bihta_road("CampusServiceLoopNorth", PackedVector2Array([Vector2(1650, 2050), Vector2(1750, 2450), Vector2(2200, 2580), Vector2(2500, 2400)]), 7.0, road_edge)
+    _add_bihta_road("VillageMarketLink", PackedVector2Array([Vector2(350, -1050), Vector2(600, -700), Vector2(980, -420), Vector2(1380, -180)]), 6.0, road_edge)
+    # Seasonal river corridor and smaller drainage channels add natural
+    # landmarks and alternate movement routes across the playable region.
+    var river_material := _mat(Color(0.055, 0.25, 0.36))
+    _add_bihta_road("BihtaSeasonalRiver", PackedVector2Array([
+        Vector2(-2850, 1550), Vector2(-2250, 1250), Vector2(-1650, 1320),
+        Vector2(-1050, 900), Vector2(-420, 760), Vector2(180, 420),
+        Vector2(820, 520), Vector2(1450, 180), Vector2(2100, 80),
+        Vector2(2800, -360)
+    ]), 34.0, river_material)
+    _add_bihta_road("AmharaDrainageChannel", PackedVector2Array([
+        Vector2(-2600, -2500), Vector2(-1950, -2200), Vector2(-1300, -2350),
+        Vector2(-650, -2050), Vector2(0, -2200), Vector2(650, -1850),
+        Vector2(1300, -1950), Vector2(1950, -1600), Vector2(2700, -1450)
+    ]), 15.0, _mat(Color(0.08, 0.30, 0.40)))
+    # Two raised, collision-enabled crossings over the seasonal river.
+    for bridge_data in [
+        {"p": Vector2(-420, 760), "angle": -28.0, "length": 58.0},
+        {"p": Vector2(1450, 180), "angle": -28.0, "length": 58.0}
+    ]:
+        var bridge_point: Vector2 = bridge_data["p"]
+        var bridge_angle: float = float(bridge_data["angle"])
+        var bridge_length: float = float(bridge_data["length"])
+        _box(Vector3(bridge_point.x, 1.8, bridge_point.y), Vector3(bridge_length, 0.55, 12.0), Color(0.36, 0.38, 0.39), Vector3(0, bridge_angle, 0), true, true)
+        for rail_side in [-1.0, 1.0]:
+            _box(Vector3(bridge_point.x, 2.65, bridge_point.y + rail_side * 5.6), Vector3(bridge_length, 1.1, 0.28), Color(0.52, 0.55, 0.56), Vector3(0, bridge_angle, 0), true)
+        _label("RIVER CROSSING", Vector3(bridge_point.x, 5.0, bridge_point.y - 10.0))
     for x in range(-2600, 2701, 100):
         _terrain_strip_x("OuterRoadCentreMarking", float(x), -900.0, 3.5, 0.18, road_lines, 0.065, 2)
     for x in range(-2500, 2501, 500):
         _label("BIHTA OUTER CONNECTOR", Vector3(float(x), 5.0, -875.0))
 
-    # Four compact village clusters with collision-enabled low-rise houses.
+    # Seven compact village clusters with collision-enabled low-rise houses.
     var village_centres := [
         Vector2(-2200, -1450), Vector2(-1150, -1250),
-        Vector2(350, -1050), Vector2(2050, 1250)
+        Vector2(350, -1050), Vector2(2050, 1250),
+        Vector2(-2250, 650), Vector2(750, 1750), Vector2(2450, -2150)
     ]
     for village_index in range(village_centres.size()):
         var origin: Vector2 = village_centres[village_index]
@@ -1827,6 +2245,8 @@ func _build_bihta_outskirts() -> void:
             var column := house_index % 3
             var offset := Vector2(float(column) * 22.0 - 22.0, float(row) * 24.0 - 12.0)
             _build_outskirts_house(origin + offset, village_index + house_index)
+            if (house_index == 1 or house_index == 4) and village_index % 2 == 0:
+                _spawn_outskirts_loot(origin + offset + Vector2(0.0, 0.7), village_index * 10 + house_index)
         _label("BIHTA VILLAGE SECTOR %02d" % [village_index + 1], Vector3(origin.x, 11.0, origin.y - 42.0))
 
     # Industrial/logistics yards: large readable sheds, fenced perimeters,
@@ -1873,3 +2293,8 @@ func _build_bihta_outskirts() -> void:
         var trunk_height := rng.randf_range(3.5, 6.0)
         _box(Vector3(tx, trunk_height * 0.5, tz), Vector3(0.55, trunk_height, 0.55), Color(0.25, 0.16, 0.10), Vector3.ZERO, false)
         _box(Vector3(tx, trunk_height + 2.0, tz), Vector3(3.8, 4.2, 3.8), Color(0.16, 0.30, 0.14), Vector3.ZERO, false)
+    _build_outskirts_hills()
+    _build_forest_belts()
+    _build_watchtower_poi()
+    _build_outskirts_combat_cover()
+    _build_multistorey_rooftop_poi()
