@@ -1949,7 +1949,8 @@ func _build_forest_belts() -> void:
 
 ## Raised tactical lookout with collision-backed access stairs and cover.
 ## The location is an authored gameplay landmark, not a surveyed real-world tower.
-func _build_watchtower_poi() -> void:
+func _build_watchtower_poi()
+    _build_outskirts_combat_cover() -> void:
     var center := Vector2(-900.0, 2350.0)
     var platform_height := 7.2
     var platform_size := Vector3(8.0, 0.45, 7.0)
@@ -2016,6 +2017,44 @@ func _build_watchtower_poi() -> void:
         true
     )
     _label("BIHTA LOOKOUT / HIGH GROUND", Vector3(center.x, platform_height + 3.0, center.y - 5.0))
+
+
+
+## Distributed cover clusters create readable combat lanes across the outer Bihta map.
+## These are gameplay-authored props, not surveyed real-world military structures.
+func _build_outskirts_combat_cover() -> void:
+    var concrete := Color(0.39, 0.41, 0.40)
+    var sandbag := Color(0.56, 0.48, 0.34)
+    var container_blue := Color(0.12, 0.24, 0.34)
+    var container_rust := Color(0.43, 0.20, 0.13)
+
+    # Market approach: staggered waist-high barriers with two crossing gaps.
+    var market_center := Vector2(1120.0, -300.0)
+    for i in range(7):
+        var x := market_center.x - 24.0 + float(i) * 8.0
+        if i == 2 or i == 5:
+            continue
+        _box(Vector3(x, 0.72, market_center.y - 12.0), Vector3(5.2, 1.44, 0.72), concrete, Vector3(0.0, 0.0, 0.0), true)
+        _box(Vector3(x + 3.0, 0.48, market_center.y + 13.0), Vector3(4.0, 0.96, 0.62), sandbag, Vector3(0.0, 0.0, 0.0), true)
+
+    # Industrial yard: containers form hard cover and a traversable central lane.
+    var yard_center := Vector2(-980.0, 820.0)
+    _box(Vector3(yard_center.x - 18.0, 1.35, yard_center.y - 8.0), Vector3(12.0, 2.7, 3.0), container_blue, Vector3.ZERO, true)
+    _box(Vector3(yard_center.x + 18.0, 1.35, yard_center.y + 8.0), Vector3(12.0, 2.7, 3.0), container_rust, Vector3(0.0, 90.0, 0.0), true)
+    _box(Vector3(yard_center.x + 2.0, 0.85, yard_center.y - 23.0), Vector3(8.0, 1.7, 1.0), concrete, Vector3.ZERO, true)
+    _box(Vector3(yard_center.x - 2.0, 0.55, yard_center.y + 23.0), Vector3(7.0, 1.1, 0.8), sandbag, Vector3.ZERO, true)
+
+    # Woodland edge: low cover and a pair of offset hard-cover blocks.
+    var forest_edge := Vector2(720.0, 1900.0)
+    for i in range(5):
+        var z := forest_edge.y - 18.0 + float(i) * 9.0
+        _box(Vector3(forest_edge.x - 28.0, 0.55, z), Vector3(5.0, 1.1, 0.7), sandbag, Vector3.ZERO, true)
+    _box(Vector3(forest_edge.x + 24.0, 0.9, forest_edge.y - 9.0), Vector3(4.0, 1.8, 4.0), concrete, Vector3(0.0, 18.0, 0.0), true)
+    _box(Vector3(forest_edge.x + 36.0, 0.9, forest_edge.y + 13.0), Vector3(4.0, 1.8, 4.0), concrete, Vector3(0.0, -14.0, 0.0), true)
+
+    _label("MARKET COMBAT LANE", Vector3(market_center.x, 4.0, market_center.y - 25.0))
+    _label("INDUSTRIAL COVER YARD", Vector3(yard_center.x, 4.0, yard_center.y - 30.0))
+    _label("WOODLAND COVER LINE", Vector3(forest_edge.x, 4.0, forest_edge.y - 28.0))
 
 
 func _build_bihta_outskirts() -> void:
