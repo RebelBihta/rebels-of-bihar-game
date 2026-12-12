@@ -26,6 +26,19 @@
     "source_pixel_spacing": "approximately 30 m",
     "output": "dem.png (257x257 normalized grayscale)"
   },
+  "osm": {
+    "dataset": "OpenStreetMap",
+    "attribution": "\u00a9 OpenStreetMap contributors",
+    "status": "unavailable",
+    "features": {
+      "status": "unavailable",
+      "roads": 0,
+      "waterways": 0,
+      "buildings": 0,
+      "pois": 0
+    },
+    "output": "osm_features.json"
+  },
   "satellite": {
     "dataset": "Copernicus Sentinel-2 Level-2A Collection 1",
     "catalog": "https://earth-search.aws.element84.com/v1/search",
@@ -34,7 +47,7 @@
     "cloud_cover_percent": 2.04128,
     "output": "satellite.png (1024x1024 RGB)"
   },
-  "generated_utc": "2026-12-12T14:18:14.375522+00:00",
+  "generated_utc": "2026-12-12T15:53:44.792265+00:00",
   "attribution": [
     "Copernicus DEM: \u00a9 DLR e.V. 2010\u20132014, Airbus Defence and Space GmbH 2014\u20132018, provided under COPERNICUS by the European Union and ESA.",
     "Satellite: \u00a9 Copernicus Sentinel data 2026, processed from Sentinel-2 Level-2A."
