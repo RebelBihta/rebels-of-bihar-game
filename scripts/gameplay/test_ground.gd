@@ -1792,6 +1792,49 @@ func _build_outskirts_house(center: Vector2, variant: int) -> void:
         _box(Vector3(center.x + side * width * 0.27, 2.45, center.y - depth * 0.5 - 0.045), Vector3(1.0, 0.9, 0.08), Color(0.20, 0.31, 0.34), Vector3.ZERO, false)
 
 
+## Batches subtle DEM-following crop ridges into one mesh per field.
+## This adds agricultural scale without pretending the flat Bihta DEM contains hills.
+func _build_crop_rows(field_name: String, center_x: float, center_z: float, width: float, length: float, row_count: int = 9) -> MeshInstance3D:
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var rows := maxi(3, row_count)
+    var segments := 24
+    var row_width := 0.72
+    for row_index in range(rows):
+        var row_x := center_x - width * 0.5 + (float(row_index) + 0.5) * width / float(rows)
+        var first_vertex := surface.get_vertex_array().size()
+        for segment in range(segments + 1):
+            var tz := float(segment) / float(segments)
+            var z := center_z - length * 0.5 + tz * length
+            for side in [-1.0, 1.0]:
+                var x := row_x + float(side) * row_width * 0.5
+                surface.add_vertex(Vector3(x, _terrain_height_at(x, z) + 0.075, z))
+        for segment in range(segments):
+            var a := first_vertex + segment * 2
+            var b := a + 1
+            var c := a + 2
+            var d := a + 3
+            surface.add_index(a)
+            surface.add_index(c)
+            surface.add_index(b)
+            surface.add_index(b)
+            surface.add_index(c)
+            surface.add_index(d)
+    surface.generate_normals()
+    var mesh := surface.commit()
+    if mesh == null:
+        return null
+    var rows_node := MeshInstance3D.new()
+    rows_node.name = field_name + "CropRows"
+    rows_node.mesh = mesh
+    rows_node.material_override = _mat(Color(0.25, 0.34, 0.13))
+    rows_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    rows_node.set_meta("terrain_conforming", true)
+    rows_node.set_meta("crop_row_count", rows)
+    add_child(rows_node)
+    return rows_node
+
+
 func _build_bihta_outskirts() -> void:
     # The installed 6 km Bihta-Amhara DEM is the ground reference. These
     # authored districts expand gameplay coverage; they are not survey-accurate
@@ -1877,6 +1920,7 @@ func _build_bihta_outskirts() -> void:
         if field != null:
             field.set_meta("terrain_conforming", true)
             field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            _build_crop_rows("BihtaAgriculturalField_%02d" % field_index, fx, fz, 250.0, 180.0, 9)
     for tree_index in range(90):
         var tx := rng.randf_range(-2750.0, 2750.0)
         var tz := rng.randf_range(-2700.0, 2700.0)
