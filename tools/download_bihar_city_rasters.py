@@ -131,8 +131,11 @@ def fetch_osm_features(region, bbox, out_path):
 out body geom;"""
     payload = None
     errors = []
+    # Overpass capacity varies by region. Give each public instance three
+    # attempts so one transient 502/HTML response does not leave an entire city
+    # without roads and landmarks; other datasets still complete independently.
     for endpoint in OVERPASS_URLS:
-        for attempt in range(2):
+        for attempt in range(3):
             try:
                 response = requests.post(
                     endpoint, data={"data": query}, timeout=(20, 120),
@@ -144,7 +147,7 @@ out body geom;"""
             except Exception as exc:
                 errors.append(f"{endpoint} attempt {attempt + 1}: {exc}")
                 print(f"[{region['slug']}] OSM endpoint failed: {errors[-1]}", flush=True)
-                time.sleep(4)
+                time.sleep(6 + attempt * 3)
         if payload is not None:
             break
     if payload is None:
