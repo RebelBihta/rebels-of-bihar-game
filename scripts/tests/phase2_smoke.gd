@@ -178,6 +178,7 @@ func _run_tests() -> void:
     var battle_map = scene.get("battle_map")
     _check(battle_map != null and battle_map.get("satellite_texture") != null, "full-screen tactical map loads the Bihta satellite texture")
     _check(battle_map.get("relief_texture") != null, "compact minimap builds a hill-shaded DEM terrain-relief tile")
+    _check(battle_map.get("minimap_3d_viewport") is SubViewport and battle_map.get("minimap_3d_camera") is Camera3D, "compact minimap renders a live low-resolution 3D world view")
     _check(battle_map.has_method("_draw_satellite_map"), "full-screen map provides satellite imagery mode")
     _check(battle_map.has_method("_pan_satellite_map"), "satellite map supports touch and mouse drag panning")
     _check(battle_map.get("satellite_pan") is Vector2, "satellite map keeps a bounded pan offset")
