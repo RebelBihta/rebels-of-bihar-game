@@ -8,7 +8,8 @@ import numpy as np
 import requests
 import rasterio
 from rasterio.enums import Resampling
-from rasterio.windows import from_bounds
+from rasterio.merge import merge
+from rasterio.warp import reproject
 from rasterio.transform import from_bounds as transform_from_bounds
 from rasterio.vrt import WarpedVRT
 from PIL import Image
@@ -33,27 +34,46 @@ def region_bbox(region):
     dlon = half / (111320.0 * math.cos(math.radians(lat)))
     return (lon-dlon, lat-dlat, lon+dlon, lat+dlat)
 
-def dem_url(bbox):
+def dem_urls(bbox):
     west, south, east, north = bbox
-    tile = f"Copernicus_DSM_COG_10_N{math.floor(south):02d}_00_E{math.floor(west):03d}_00_DEM"
-    return f"https://copernicus-dem-30m.s3.amazonaws.com/{tile}/{tile}.tif"
+    # A city window can cross a one-degree Copernicus tile edge. Include every
+    # intersecting tile instead of silently filling the neighbouring half with 0.
+    min_lon, max_lon = math.floor(west), math.floor(math.nextafter(east, -math.inf))
+    min_lat, max_lat = math.floor(south), math.floor(math.nextafter(north, -math.inf))
+    urls = []
+    for lat in range(min_lat, max_lat + 1):
+        for lon in range(min_lon, max_lon + 1):
+            tile = f"Copernicus_DSM_COG_10_N{lat:02d}_00_E{lon:03d}_00_DEM"
+            urls.append(f"https://copernicus-dem-30m.s3.amazonaws.com/{tile}/{tile}.tif")
+    return urls
 
-def fetch_dem(url, bbox, out_path):
+def fetch_dem(urls, bbox, out_path):
+    sources = []
     with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
                       GDAL_HTTP_MAX_RETRY="4", GDAL_HTTP_RETRY_DELAY="2"):
-        with rasterio.open(url) as src:
-            if src.crs is None or src.crs.to_epsg() != 4326:
-                raise RuntimeError(f"Unexpected DEM CRS {src.crs}: {url}")
-            win = from_bounds(*bbox, transform=src.transform)
-            arr = src.read(1, window=win, out_shape=(DEM_SIZE, DEM_SIZE),
-                           resampling=Resampling.bilinear, boundless=True,
-                           fill_value=src.nodata if src.nodata is not None else 0).astype(np.float32)
-            nodata = src.nodata
+        try:
+            for url in urls:
+                src = rasterio.open(url)
+                if src.crs is None or src.crs.to_epsg() != 4326:
+                    raise RuntimeError(f"Unexpected DEM CRS {src.crs}: {url}")
+                sources.append(src)
+            mosaic, mosaic_transform = merge(sources, bounds=bbox, nodata=np.nan, dtype="float32")
+            arr = np.full((DEM_SIZE, DEM_SIZE), np.nan, dtype=np.float32)
+            target_transform = transform_from_bounds(*bbox, DEM_SIZE, DEM_SIZE)
+            reproject(
+                source=mosaic[0], destination=arr,
+                src_transform=mosaic_transform, src_crs=sources[0].crs, src_nodata=np.nan,
+                dst_transform=target_transform, dst_crs="EPSG:4326", dst_nodata=np.nan,
+                resampling=Resampling.bilinear,
+            )
+        finally:
+            for src in sources:
+                src.close()
     valid = np.isfinite(arr)
-    if nodata is not None:
-        valid &= arr != nodata
-    if int(valid.sum()) < DEM_SIZE * DEM_SIZE * .95:
+    if float(valid.mean()) < 0.995:
         raise RuntimeError(f"DEM NoData coverage too high for {bbox}: {valid.mean():.1%}")
+    if float(np.nanmin(arr)) < -5.0:
+        raise RuntimeError(f"DEM contains invalid negative elevation for Bihar region {bbox}: {float(np.nanmin(arr)):.2f} m")
     low, high = float(np.percentile(arr[valid],1)), float(np.percentile(arr[valid],99))
     if high-low < 1.0:
         raise RuntimeError(f"Implausible DEM relief for {bbox}: {low}..{high}")
@@ -90,9 +110,9 @@ def read_band(href,bbox):
 
 def process(region):
     slug=region["slug"]; out=ROOT/"assets"/"maps"/"bihar"/slug; out.mkdir(parents=True,exist_ok=True)
-    bbox=region_bbox(region); url=dem_url(bbox)
-    print(f"[{slug}] DEM {url}",flush=True)
-    low,high=fetch_dem(url,bbox,out/"dem.png")
+    bbox=region_bbox(region); urls=dem_urls(bbox)
+    print(f"[{slug}] DEM mosaic tiles: {urls}",flush=True)
+    low,high=fetch_dem(urls,bbox,out/"dem.png")
     item=sentinel_item(bbox); props=item.get("properties",{})
     bands=[read_band(item["assets"][k]["href"],bbox) for k in ("red","green","blue")]
     rgb=np.zeros((RGB_SIZE,RGB_SIZE,3),dtype=np.uint8)
@@ -108,7 +128,7 @@ def process(region):
     meta={"area_name":region["name"]+", Bihar, India","slug":slug,"terrain_profile":region["terrain"],
           "crs":"EPSG:4326","center_lon_lat":region["center"],"bbox_wgs84_west_south_east_north":list(bbox),
           "world_size_m":region["span_m"],
-          "dem":{"dataset":"Copernicus DEM GLO-30 Public","source_url":url,
+          "dem":{"dataset":"Copernicus DEM GLO-30 Public","source_urls":urls,
                  "elevation_min_m_p01":round(low,3),"elevation_max_m_p99":round(high,3),
                  "vertical_scale_m":round(high-low,3),"source_pixel_spacing":"approximately 30 m",
                  "output":"dem.png (257x257 normalized grayscale)"},
