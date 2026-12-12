@@ -1907,6 +1907,81 @@ func _build_roadside_tree_belts() -> void:
     set_meta("roadside_tree_instance_count", total)
 
 
+## Utility poles and overhead conductors along the two authored Bihta connector roads.
+## All pole bases and wire endpoints sample the installed DEM; this is gameplay dressing.
+func _build_utility_line(node_name: String, start: Vector2, finish: Vector2, side_offset: float) -> int:
+    var line := finish - start
+    var length := line.length()
+    if length < 100.0:
+        return 0
+    var direction := line / length
+    var side := Vector2(-direction.y, direction.x) * side_offset
+    var count := maxi(3, int(floor(length / 190.0)) + 1)
+    var pole_mesh := CylinderMesh.new()
+    pole_mesh.top_radius = 0.105
+    pole_mesh.bottom_radius = 0.16
+    pole_mesh.height = 7.2
+    var pole_batch := MultiMesh.new()
+    pole_batch.transform_format = MultiMesh.TRANSFORM_3D
+    pole_batch.mesh = pole_mesh
+    pole_batch.instance_count = count
+    var arm_mesh := BoxMesh.new()
+    arm_mesh.size = Vector3(2.6, 0.14, 0.18)
+    var arm_batch := MultiMesh.new()
+    arm_batch.transform_format = MultiMesh.TRANSFORM_3D
+    arm_batch.mesh = arm_mesh
+    arm_batch.instance_count = count
+    var wire_mesh := CylinderMesh.new()
+    wire_mesh.top_radius = 0.025
+    wire_mesh.bottom_radius = 0.025
+    wire_mesh.height = 1.0
+    var wire_batch := MultiMesh.new()
+    wire_batch.transform_format = MultiMesh.TRANSFORM_3D
+    wire_batch.mesh = wire_mesh
+    wire_batch.instance_count = (count - 1) * 2
+    var previous_top := Vector3.ZERO
+    for i in range(count):
+        var t := float(i) / float(count - 1)
+        var point := start.lerp(finish, t) + side
+        var ground_y := _terrain_height_at(point.x, point.y)
+        var pole_pos := Vector3(point.x, ground_y + 3.6, point.y)
+        pole_batch.set_instance_transform(i, Transform3D(Basis.IDENTITY, pole_pos))
+        var yaw := atan2(direction.x, direction.y)
+        var arm_basis := Basis(Vector3.UP, yaw)
+        arm_batch.set_instance_transform(i, Transform3D(arm_basis, Vector3(point.x, ground_y + 6.75, point.y)))
+        var current_top := Vector3(point.x, ground_y + 7.05, point.y)
+        if i > 0:
+            for wire_index in range(2):
+                var sag := Vector3(0.0, -0.45 - float(wire_index) * 0.12, 0.0)
+                var from_point := previous_top + sag
+                var to_point := current_top + sag
+                var span := to_point - from_point
+                var wire_basis := Basis(Quaternion(Vector3.UP, span.normalized())).scaled(Vector3(1.0, span.length(), 1.0))
+                wire_batch.set_instance_transform((i - 1) * 2 + wire_index, Transform3D(wire_basis, (from_point + to_point) * 0.5))
+        previous_top = current_top
+    for spec in [
+        {"suffix": "Poles", "batch": pole_batch, "material": _mat(Color(0.34, 0.31, 0.25))},
+        {"suffix": "Crossarms", "batch": arm_batch, "material": _mat(Color(0.38, 0.34, 0.27))},
+        {"suffix": "Conductors", "batch": wire_batch, "material": _mat(Color(0.12, 0.12, 0.13))}
+    ]:
+        var instance := MultiMeshInstance3D.new()
+        instance.name = node_name + str(spec.suffix)
+        instance.multimesh = spec.batch
+        instance.material_override = spec.material
+        instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        instance.set_meta("terrain_conforming", true)
+        instance.set_meta("utility_pole_count", count)
+        add_child(instance)
+    return count
+
+
+func _build_bihta_utility_lines() -> void:
+    var total := 0
+    total += _build_utility_line("BihtaEastWestUtility", Vector2(-2800.0, -900.0), Vector2(2800.0, -850.0), -11.0)
+    total += _build_utility_line("BihtaNorthSouthUtility", Vector2(900.0, -2800.0), Vector2(900.0, 2800.0), -10.0)
+    set_meta("utility_pole_count", total)
+
+
 func _build_bihta_outskirts() -> void:
     # The installed 6 km Bihta-Amhara DEM is the ground reference. These
     # authored districts expand gameplay coverage; they are not survey-accurate
@@ -1994,6 +2069,7 @@ func _build_bihta_outskirts() -> void:
             field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             _build_crop_rows("BihtaAgriculturalField_%02d" % field_index, fx, fz, 250.0, 180.0, 9)
     _build_roadside_tree_belts()
+    _build_bihta_utility_lines()
     for tree_index in range(90):
         var tx := rng.randf_range(-2750.0, 2750.0)
         var tz := rng.randf_range(-2700.0, 2700.0)
