@@ -139,9 +139,22 @@ func _run_tests() -> void:
                 _check(ResourceLoader.exists(region_root + "dem.png"), "regional DEM is packaged: " + region_id)
                 _check(ResourceLoader.exists(region_root + "satellite.png"), "regional satellite texture is packaged: " + region_id)
                 _check(FileAccess.file_exists(region_root + "metadata.json"), "regional geospatial metadata is packaged: " + region_id)
+                _check(FileAccess.file_exists(region_root + "osm_features.json"), "regional OSM vector status/data is packaged: " + region_id)
+                var region_metadata = JSON.parse_string(FileAccess.get_file_as_string(region_root + "metadata.json"))
+                _check(region_metadata is Dictionary, "regional metadata parses: " + region_id)
+                var osm_status := str(region_metadata.get("osm", {}).get("status", "missing"))
+                _check(osm_status in ["ready", "unavailable"], "regional OSM status is explicit: " + region_id)
+                var osm_data = JSON.parse_string(FileAccess.get_file_as_string(region_root + "osm_features.json"))
+                _check(osm_data is Dictionary and str(osm_data.get("status", "")) == osm_status, "regional OSM payload matches metadata status: " + region_id)
+                if osm_status == "ready":
+                    var osm_counts: Dictionary = osm_data.get("counts", {})
+                    _check(int(osm_counts.get("roads", 0)) > 0 or int(osm_counts.get("buildings", 0)) > 0 or int(osm_counts.get("pois", 0)) > 0, "ready OSM region has renderable city features: " + region_id)
                 break
         _check(region_found, "regional map registry includes " + region_id)
     _check(terrain_config.has_method("_configure_region_assets"), "terrain can configure a region from the registry")
+    _check(FileAccess.file_exists("res://assets/maps/bihar/gaya/osm_features.json"), "Gaya OSM retry/fallback payload is present")
+    var gaya_osm = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/bihar/gaya/osm_features.json"))
+    _check(gaya_osm is Dictionary and str(gaya_osm.get("status", "")) == "unavailable", "Gaya remains explicitly marked pending instead of showing fabricated roads/buildings")
     _check(terrain_config.has_method("_make_material"), "terrain builder exposes its satellite material factory")
     terrain_config.free()
 
