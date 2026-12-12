@@ -1800,6 +1800,41 @@ func _build_outskirts_house(center: Vector2, variant: int) -> void:
 
 ## Batches subtle DEM-following crop ridges into one mesh per field.
 ## This adds agricultural scale without pretending the flat Bihta DEM contains hills.
+## Small walled courtyards, hand pumps and household utility details for the village clusters.
+## Each object is placed through _box(), which offsets its base using the local DEM.
+func _build_village_courtyard(center: Vector2, variant: int) -> void:
+    var wall := _mat(Color(0.58, 0.52, 0.42))
+    var gate := _mat(Color(0.25, 0.19, 0.13))
+    var concrete := _mat(Color(0.42, 0.42, 0.39))
+    var half_x := 7.0
+    var half_z := 7.5
+    var wall_height := 1.35
+    var wall_thickness := 0.22
+    _box(Vector3(center.x - 3.0, wall_height * 0.5, center.y + half_z), Vector3(8.0, wall_height, wall_thickness), wall, Vector3.ZERO, true)
+    _box(Vector3(center.x + 5.0, wall_height * 0.5, center.y + half_z), Vector3(4.0, wall_height, wall_thickness), wall, Vector3.ZERO, true)
+    _box(Vector3(center.x, wall_height * 0.5, center.y - half_z), Vector3(14.0, wall_height, wall_thickness), wall, Vector3.ZERO, true)
+    _box(Vector3(center.x - half_x, wall_height * 0.5, center.y), Vector3(wall_thickness, wall_height, 15.0), wall, Vector3.ZERO, true)
+    _box(Vector3(center.x + half_x, wall_height * 0.5, center.y), Vector3(wall_thickness, wall_height, 15.0), wall, Vector3.ZERO, true)
+    _box(Vector3(center.x + 1.0, 0.75, center.y + half_z), Vector3(2.0, 1.5, 0.16), gate, Vector3.ZERO, false)
+    _box(Vector3(center.x + 4.0, 0.10, center.y + 3.2), Vector3(2.2, 0.20, 2.2), concrete, Vector3.ZERO, false)
+    var pump_color := Color(0.16, 0.34, 0.38) if variant % 2 == 0 else Color(0.34, 0.38, 0.34)
+    _box(Vector3(center.x + 4.0, 0.95, center.y + 3.2), Vector3(0.18, 1.7, 0.18), pump_color, Vector3.ZERO, false)
+    _box(Vector3(center.x + 4.45, 1.62, center.y + 3.2), Vector3(0.95, 0.12, 0.12), pump_color, Vector3(0, 0, -12), false)
+    _box(Vector3(center.x + 4.0, 1.15, center.y + 3.2), Vector3(0.12, 0.9, 0.12), pump_color, Vector3.ZERO, false)
+    if variant % 3 == 0:
+        _box(Vector3(center.x - 4.2, 1.0, center.y - 3.8), Vector3(3.2, 2.0, 2.8), Color(0.48, 0.39, 0.28), Vector3.ZERO, true)
+        _box(Vector3(center.x - 4.2, 2.1, center.y - 3.8), Vector3(3.6, 0.22, 3.2), Color(0.28, 0.24, 0.20), Vector3.ZERO, false)
+
+
+## Open, shallow roadside drains with DEM-following concrete lips.
+func _build_village_drain(center_x: float, center_z: float, length: float) -> void:
+    var drain := _mat(Color(0.16, 0.19, 0.19))
+    var lip := _mat(Color(0.48, 0.47, 0.42))
+    _terrain_strip_x("BihtaVillageDrainBed", center_x, center_z, length, 0.42, drain, 0.07, 32)
+    _terrain_strip_x("BihtaVillageDrainNorthLip", center_x, center_z - 0.32, length, 0.16, lip, 0.14, 32)
+    _terrain_strip_x("BihtaVillageDrainSouthLip", center_x, center_z + 0.32, length, 0.16, lip, 0.14, 32)
+
+
 func _build_crop_rows(field_name: String, center_x: float, center_z: float, width: float, length: float, row_count: int = 9) -> MeshInstance3D:
     var surface := SurfaceTool.new()
     surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -2016,7 +2051,10 @@ func _build_bihta_outskirts() -> void:
             var row := house_index / 3
             var column := house_index % 3
             var offset := Vector2(float(column) * 22.0 - 22.0, float(row) * 24.0 - 12.0)
-            _build_outskirts_house(origin + offset, village_index + house_index)
+            var house_center := origin + offset
+            _build_outskirts_house(house_center, village_index + house_index)
+            _build_village_courtyard(house_center, village_index + house_index)
+        _build_village_drain(origin.x, origin.y + 34.0, 88.0)
         _label("BIHTA VILLAGE SECTOR %02d" % [village_index + 1], Vector3(origin.x, 11.0, origin.y - 42.0))
 
     # Industrial/logistics yards: large readable sheds, fenced perimeters,
