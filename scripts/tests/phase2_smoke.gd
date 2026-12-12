@@ -319,7 +319,7 @@ func _run_tests() -> void:
     _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "enterable house remains seated on the DEM foundation cap")
     _check(scene.find_child("VillageHouseFoundation_-80_25PerimeterSupport_1_0", true, false) != null, "enterable house foundation retains terrain-cut supports")
     var combat_cover: Array[Node] = get_nodes_in_group("combat_cover")
-    _check(combat_cover.size() == 14, "market, village, industrial, tech-base and route cover props are generated")
+    _check(combat_cover.size() == 38, "existing practice cover plus four Bihta encounter districts generate thirty-eight combat cover props")
     var village_route_cover: Array[Node] = get_nodes_in_group("village_combat_route")
     _check(village_route_cover.size() == 4, "four staggered cover positions connect village building approaches")
     for route_index in village_route_cover.size():
