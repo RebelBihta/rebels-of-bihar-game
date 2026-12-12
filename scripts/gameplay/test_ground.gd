@@ -2027,6 +2027,60 @@ func _build_bihta_utility_lines() -> void:
     set_meta("utility_pole_count", total)
 
 
+## Compact rural market frontage and low-cost street lighting for the authored village sectors.
+## These are generic playable environment props, not mapped real-world shop locations.
+func _build_village_market(center: Vector2, market_index: int) -> void:
+    var plaster_colors := [
+        Color(0.66, 0.57, 0.43), Color(0.57, 0.61, 0.55),
+        Color(0.65, 0.62, 0.51), Color(0.56, 0.49, 0.40)
+    ]
+    var roof_color := Color(0.24, 0.27, 0.29)
+    for shop_index in range(4):
+        var x := center.x + float(shop_index % 2) * 12.0 - 6.0
+        var z := center.y + float(shop_index / 2) * 11.0 + 26.0
+        var wall_color: Color = plaster_colors[(shop_index + market_index) % plaster_colors.size()]
+        var shop := _box(Vector3(x, 2.0, z), Vector3(9.0, 4.0, 7.0), wall_color, Vector3.ZERO, true)
+        shop.name = "BihtaVillageMarketShop_%02d_%02d" % [market_index, shop_index]
+        shop.set_meta("village_market_shop", true)
+        var roof := _box(Vector3(x, 4.15, z), Vector3(9.8, 0.3, 7.8), roof_color, Vector3.ZERO, true)
+        roof.name = "BihtaVillageMarketRoof_%02d_%02d" % [market_index, shop_index]
+        var awning_color := Color(0.54, 0.18, 0.12) if shop_index % 2 == 0 else Color(0.16, 0.31, 0.36)
+        _box(Vector3(x, 2.8, z - 3.75), Vector3(8.4, 0.18, 1.35), awning_color, Vector3(-8.0, 0.0, 0.0), false)
+        _box(Vector3(x, 1.15, z - 3.95), Vector3(7.4, 1.1, 0.35), Color(0.31, 0.24, 0.17), Vector3.ZERO, false)
+        var sign := _label(["KIRANA", "CHAI & SNACKS", "REPAIR SHOP", "GENERAL STORE"][shop_index], Vector3(x, 5.3, z - 4.2))
+        sign.name = "BihtaVillageMarketSign_%02d_%02d" % [market_index, shop_index]
+    _label("VILLAGE MARKET", Vector3(center.x, 7.2, center.y + 13.0))
+
+
+func _build_village_street_light(position_xz: Vector2, light_index: int) -> void:
+    var pole_color := Color(0.22, 0.24, 0.25)
+    var pole := _box(Vector3(position_xz.x, 3.4, position_xz.y), Vector3(0.22, 6.8, 0.22), pole_color, Vector3.ZERO, false)
+    pole.name = "BihtaVillageStreetLightPole_%02d" % light_index
+    pole.set_meta("village_street_light", true)
+    _box(Vector3(position_xz.x + 0.95, 6.55, position_xz.y), Vector3(1.9, 0.13, 0.13), pole_color, Vector3(0.0, 0.0, -8.0), false)
+    var lamp := OmniLight3D.new()
+    lamp.name = "BihtaVillageStreetLightGlow_%02d" % light_index
+    lamp.light_color = Color(1.0, 0.78, 0.48)
+    lamp.light_energy = 0.55
+    lamp.omni_range = 16.0
+    lamp.omni_attenuation = 1.35
+    lamp.shadow_enabled = false
+    lamp.position = Vector3(position_xz.x + 1.7, _terrain_height_at(position_xz.x, position_xz.y) + 6.35, position_xz.y)
+    lamp.set_meta("mobile_light_budget", true)
+    add_child(lamp)
+
+
+func _build_village_street_lights() -> void:
+    var positions := [
+        Vector2(-2200.0, -1450.0), Vector2(-1150.0, -1250.0),
+        Vector2(350.0, -1050.0), Vector2(2050.0, 1250.0),
+        Vector2(900.0, -900.0), Vector2(900.0, 450.0),
+        Vector2(-1200.0, -1450.0), Vector2(250.0, -1120.0)
+    ]
+    for i in range(positions.size()):
+        _build_village_street_light(positions[i], i)
+
+
 func _build_bihta_outskirts() -> void:
     # The installed 6 km Bihta-Amhara DEM is the ground reference. These
     # authored districts expand gameplay coverage; they are not survey-accurate
@@ -2065,7 +2119,10 @@ func _build_bihta_outskirts() -> void:
             _build_outskirts_house(house_center, village_index + house_index)
             _build_village_courtyard(house_center, village_index + house_index)
         _build_village_drain(origin.x, origin.y + 34.0, 88.0)
+        if village_index == 1 or village_index == 3:
+            _build_village_market(origin, village_index)
         _label("BIHTA VILLAGE SECTOR %02d" % [village_index + 1], Vector3(origin.x, 11.0, origin.y - 42.0))
+    _build_village_street_lights()
 
     # Industrial/logistics yards: large readable sheds, fenced perimeters,
     # container stacks and internal service lanes.
