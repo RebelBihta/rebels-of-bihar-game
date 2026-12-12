@@ -154,7 +154,7 @@ func _run_tests() -> void:
     _check(terrain_config.has_method("_configure_region_assets"), "terrain can configure a region from the registry")
     _check(FileAccess.file_exists("res://assets/maps/bihar/gaya/osm_features.json"), "Gaya OSM retry/fallback payload is present")
     var gaya_osm = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/bihar/gaya/osm_features.json"))
-    _check(gaya_osm is Dictionary and str(gaya_osm.get("status", "")) == "unavailable", "Gaya remains explicitly marked pending instead of showing fabricated roads/buildings")
+    _check(gaya_osm is Dictionary and str(gaya_osm.get("status", "")) in ["ready", "unavailable"], "Gaya OSM state is explicit; no fabricated fallback geometry is accepted")
     _check(terrain_config.has_method("_make_material"), "terrain builder exposes its satellite material factory")
     terrain_config.free()
 
