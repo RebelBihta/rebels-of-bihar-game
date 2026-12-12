@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
             var target := map_camera_center
             if target == Vector3.ZERO:
                 target = player.global_position
-            var distance := 2100.0 / map_zoom
+            var distance := 5800.0 / map_zoom
             fullscreen_3d_camera.global_position = target + Vector3(0.0, distance, distance * 0.68)
             fullscreen_3d_camera.look_at(target, Vector3.UP)
         minimap_refresh_accum += delta
@@ -76,7 +76,7 @@ func _setup_3d_viewports() -> void:
     minimap_3d_camera.fov = 58.0
     minimap_3d_camera.near = 0.2
     minimap_3d_camera.far = 12000.0
-    minimap_3d_camera.cull_mask = 1
+    minimap_3d_camera.cull_mask = 0xFFFFFFFF
     minimap_3d_viewport.add_child(minimap_3d_camera)
     minimap_3d_camera.make_current()
 
@@ -93,7 +93,7 @@ func _setup_3d_viewports() -> void:
     fullscreen_3d_camera.fov = 55.0
     fullscreen_3d_camera.near = 0.5
     fullscreen_3d_camera.far = 12000.0
-    fullscreen_3d_camera.cull_mask = 1
+    fullscreen_3d_camera.cull_mask = 0xFFFFFFFF
     fullscreen_3d_viewport.add_child(fullscreen_3d_camera)
     fullscreen_3d_camera.make_current()
 
@@ -289,6 +289,7 @@ func _draw_fullscreen_3d_map() -> void:
     map_rect = Rect2(Vector2(0, 0), size)
     if fullscreen_3d_viewport != null:
         draw_texture_rect(fullscreen_3d_viewport.get_texture(), map_rect, false)
+        _draw_world_map_markers()
     else:
         draw_rect(map_rect, Color(0.06, 0.09, 0.08), true)
         draw_string(ThemeDB.fallback_font, Vector2(24, 110), "3D WORLD MAP LOADING", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
@@ -306,6 +307,34 @@ func _draw_fullscreen_3d_map() -> void:
     if is_instance_valid(player):
         draw_rect(Rect2(18, size.y - 58, 200, 38), Color(0.015, 0.025, 0.03, 0.82), true)
         draw_string(ThemeDB.fallback_font, Vector2(30, size.y - 33), "YOU  •  LIVE PLAYER POSITION", HORIZONTAL_ALIGNMENT_LEFT, 185, 11, Color.WHITE)
+
+func _draw_world_map_markers() -> void:
+    if fullscreen_3d_camera == null:
+        return
+    # Project gameplay POIs from the actual 3D scene onto the map overlay.
+    var poi_nodes := get_tree().get_nodes_in_group("bihta_combat_poi")
+    for poi in poi_nodes:
+        if not is_instance_valid(poi) or not poi is Node3D:
+            continue
+        var world_point: Vector3 = poi.global_position + Vector3.UP * 2.5
+        if fullscreen_3d_camera.is_position_behind(world_point):
+            continue
+        var screen_point := fullscreen_3d_camera.unproject_position(world_point)
+        if not Rect2(Vector2.ZERO, size).has_point(screen_point):
+            continue
+        draw_circle(screen_point, 6.0, Color(1.0, 0.25, 0.20, 0.95))
+        draw_arc(screen_point, 9.0, 0.0, TAU, 24, Color(1.0, 0.82, 0.68, 0.95), 1.5, true)
+        var poi_label := str(poi.get_meta("poi_name", str(poi.name).replace("_", " "))).to_upper()
+        draw_string(ThemeDB.fallback_font, screen_point + Vector2(12, 4), poi_label, HORIZONTAL_ALIGNMENT_LEFT, 180, 11, Color.WHITE)
+    if is_instance_valid(player):
+        var player_point: Vector3 = player.global_position + Vector3.UP * 2.0
+        if not fullscreen_3d_camera.is_position_behind(player_point):
+            var player_screen := fullscreen_3d_camera.unproject_position(player_point)
+            if Rect2(Vector2.ZERO, size).has_point(player_screen):
+                draw_circle(player_screen, 7.0, Color(0.20, 0.82, 1.0, 1.0))
+                draw_arc(player_screen, 12.0, 0.0, TAU, 32, Color.WHITE, 1.5, true)
+                draw_string(ThemeDB.fallback_font, player_screen + Vector2(14, -10), "YOU", HORIZONTAL_ALIGNMENT_LEFT, 40, 11, Color.WHITE)
+
 
 func _draw_satellite_map() -> void:
     draw_string(ThemeDB.fallback_font, Vector2(22, 32), "BIHTA / AMHARA  •  SATELLITE MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
