@@ -2219,6 +2219,7 @@ func _build_bihta_outskirts() -> void:
         _box(Vector3(tx, trunk_height * 0.5, tz), Vector3(0.55, trunk_height, 0.55), Color(0.25, 0.16, 0.10), Vector3.ZERO, false)
         _box(Vector3(tx, trunk_height + 2.0, tz), Vector3(3.8, 4.2, 3.8), Color(0.16, 0.30, 0.14), Vector3.ZERO, false)
     _build_bihta_combat_encounters()
+    _build_bihta_supply_outposts()
 
 
 ## Adds terrain-conforming cover lanes around the authored Bihta market, logistics
@@ -2311,5 +2312,75 @@ func _build_building_facade(center: Vector2, width: float, height: float, length
             vent.name = "BihtaWarehouseRoofVent_%02d_%d" % [variant, vent_index]
             vent.set_meta("building_facade_detail", true)
     _label("CAMPUS BLOCK" if institutional else "WAREHOUSE", Vector3(center.x, height + 1.0, front_z + 0.4))
+
+
+
+
+## Four small open-front outposts add enterable interior spaces and district-specific
+## loot caches. Their footprints and props sample the installed Bihta DEM.
+func _build_bihta_supply_outposts() -> void:
+    var districts: Array[Dictionary] = [
+        {"id": "MARKET_WEST", "center": Vector2(-1120.0, -1225.0)},
+        {"id": "MARKET_EAST", "center": Vector2(2080.0, 1280.0)},
+        {"id": "LOGISTICS", "center": Vector2(-1280.0, 1085.0)},
+        {"id": "CAMPUS", "center": Vector2(2080.0, 2010.0)}
+    ]
+    var wall := Color(0.48, 0.47, 0.42)
+    var floor := Color(0.29, 0.30, 0.29)
+    var roof := Color(0.20, 0.23, 0.25)
+    for district_index in range(districts.size()):
+        var district: Dictionary = districts[district_index]
+        var district_id := str(district["id"])
+        var center: Vector2 = district["center"]
+        var interior := Node3D.new()
+        interior.name = "BihtaSupplyOutpostInterior_%s" % district_id
+        interior.add_to_group("bihta_building_interior")
+        interior.set_meta("district_id", district_id)
+        interior.set_meta("enterable", true)
+        add_child(interior)
+        var floor_mesh := _box(Vector3(center.x, 0.12, center.y), Vector3(12.0, 0.24, 10.0), floor, Vector3.ZERO, true, true)
+        floor_mesh.name = "BihtaOutpostFloor_%s" % district_id
+        floor_mesh.set_meta("interior_prop", true)
+        var back := _box(Vector3(center.x, 3.0, center.y + 4.8), Vector3(12.0, 6.0, 0.4), wall, Vector3.ZERO, true, true)
+        var left := _box(Vector3(center.x - 5.8, 3.0, center.y), Vector3(0.4, 6.0, 10.0), wall, Vector3.ZERO, true, true)
+        var right := _box(Vector3(center.x + 5.8, 3.0, center.y), Vector3(0.4, 6.0, 10.0), wall, Vector3.ZERO, true, true)
+        var roof_mesh := _box(Vector3(center.x, 6.15, center.y), Vector3(12.0, 0.3, 10.0), roof, Vector3.ZERO, true, true)
+        for structure in [back, left, right, roof_mesh]:
+            structure.set_meta("interior_prop", true)
+        var counter := _box(Vector3(center.x - 2.4, 1.0, center.y + 1.2), Vector3(3.0, 1.0, 0.8), Color(0.34, 0.25, 0.17), Vector3.ZERO, true, true)
+        counter.name = "BihtaOutpostCounter_%s" % district_id
+        counter.set_meta("interior_prop", true)
+        var shelf := _box(Vector3(center.x + 3.5, 1.35, center.y + 2.5), Vector3(0.45, 2.7, 3.0), Color(0.27, 0.24, 0.20), Vector3.ZERO, true, true)
+        shelf.name = "BihtaOutpostShelf_%s" % district_id
+        shelf.set_meta("interior_prop", true)
+        var cache := _box(Vector3(center.x + 2.0, 0.55, center.y - 1.8), Vector3(1.5, 1.1, 1.1), Color(0.18, 0.29, 0.20), Vector3.ZERO, true, true)
+        cache.name = "BihtaDistrictSupplyCache_%s" % district_id
+        cache.add_to_group("bihta_district_supply_cache")
+        cache.set_meta("district_id", district_id)
+        cache.set_meta("interior_prop", true)
+        var cache_label := _label("SUPPLY CACHE", Vector3(center.x + 2.0, 2.1, center.y - 1.8))
+        cache_label.name = "BihtaDistrictSupplyLabel_%s" % district_id
+        var loot_items: Array[Dictionary] = MatchRulesScript.roll_supply_cache(801120 + district_index)
+        var loot_count := 0
+        for item_index in range(loot_items.size()):
+            var item_data: Dictionary = loot_items[item_index]
+            var pickup = LootPickupScript.new()
+            pickup.name = "BihtaOutpostLoot_%s_%02d" % [district_id, item_index]
+            pickup.pickup_type = int(item_data["type"])
+            pickup.amount = int(item_data["amount"])
+            pickup.label_text = str(item_data["label"])
+            pickup.ammo_weapon_id = str(item_data.get("weapon", "carbine"))
+            pickup.attachment_id = str(item_data.get("attachment", "red_dot"))
+            pickup.weapon_id = str(item_data.get("weapon", "smg"))
+            pickup.weapon_slot_index = int(item_data.get("slot", -1))
+            pickup.rarity = int(item_data.get("rarity", 0))
+            var loot_position := Vector3(center.x - 2.0 + float(item_index) * 1.0, 0.0, center.y - 0.6)
+            loot_position.y += _terrain_height_at(loot_position.x, loot_position.z) + 0.18
+            pickup.position = loot_position
+            pickup.pickup_collected.connect(_on_pickup_collected)
+            interior.add_child(pickup)
+            loot_count += 1
+        interior.set_meta("loot_count", loot_count)
+        _label("FIELD OUTPOST / %s" % district_id.replace("_", " "), Vector3(center.x, 8.0, center.y - 6.0))
 
 
