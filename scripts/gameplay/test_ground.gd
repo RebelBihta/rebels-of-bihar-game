@@ -1841,6 +1841,72 @@ func _build_crop_rows(field_name: String, center_x: float, center_z: float, widt
     return rows_node
 
 
+## GPU-instanced roadside tree belts follow the DEM along the outer connectors.
+## These are generic vegetation dressing, not a claim about surveyed tree locations.
+func _build_roadside_tree_belt(node_name: String, start: Vector2, finish: Vector2, side_offset: float) -> int:
+    var road_vector := finish - start
+    var road_length := road_vector.length()
+    if road_length < 1.0:
+        return 0
+    var direction := road_vector / road_length
+    var side := Vector2(-direction.y, direction.x) * side_offset
+    var spacing: float = [150.0, 120.0, 95.0][GameSettings.graphics_quality]
+    var count := maxi(2, int(floor(road_length / spacing)))
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.15
+    trunk_mesh.bottom_radius = 0.24
+    trunk_mesh.height = 4.0
+    var crown_mesh := SphereMesh.new()
+    crown_mesh.radius = 1.0
+    crown_mesh.height = 2.0
+    var trunks := MultiMesh.new()
+    trunks.transform_format = MultiMesh.TRANSFORM_3D
+    trunks.mesh = trunk_mesh
+    trunks.instance_count = count
+    var crowns := MultiMesh.new()
+    crowns.transform_format = MultiMesh.TRANSFORM_3D
+    crowns.mesh = crown_mesh
+    crowns.instance_count = count
+    for i in range(count):
+        var t := (float(i) + 0.5) / float(count)
+        var point := start.lerp(finish, t) + side
+        var ground_y := _terrain_height_at(point.x, point.y)
+        var scale := rng.randf_range(0.82, 1.18)
+        var yaw := rng.randf_range(-0.35, 0.35)
+        var trunk_basis := Basis(Vector3.UP, yaw).scaled(Vector3(0.9, scale, 0.9))
+        trunks.set_instance_transform(i, Transform3D(trunk_basis, Vector3(point.x, ground_y + 2.0 * scale, point.y)))
+        var crown_basis := Basis(Vector3.UP, yaw).scaled(Vector3(1.65 * scale, 2.0 * scale, 1.65 * scale))
+        crowns.set_instance_transform(i, Transform3D(crown_basis, Vector3(point.x, ground_y + 5.0 * scale, point.y)))
+    var trunk_batch := MultiMeshInstance3D.new()
+    trunk_batch.name = node_name + "Trunks"
+    trunk_batch.multimesh = trunks
+    trunk_batch.material_override = _mat(Color(0.30, 0.20, 0.12))
+    trunk_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(trunk_batch)
+    var crown_batch := MultiMeshInstance3D.new()
+    crown_batch.name = node_name + "Canopies"
+    crown_batch.multimesh = crowns
+    crown_batch.material_override = _mat(Color(0.16, 0.34, 0.14))
+    crown_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(crown_batch)
+    trunk_batch.set_meta("terrain_conforming", true)
+    crown_batch.set_meta("terrain_conforming", true)
+    crown_batch.set_meta("tree_instance_count", count)
+    return count
+
+
+func _build_roadside_tree_belts() -> void:
+    var total := 0
+    var east_west_start := Vector2(-2800.0, -900.0)
+    var east_west_end := Vector2(2800.0, -850.0)
+    var north_south_start := Vector2(900.0, -2800.0)
+    var north_south_end := Vector2(900.0, 2800.0)
+    for side in [-1.0, 1.0]:
+        total += _build_roadside_tree_belt("BihtaEastWestRoadside_%s" % str(side), east_west_start, east_west_end, side * 16.0)
+        total += _build_roadside_tree_belt("BihtaNorthSouthRoadside_%s" % str(side), north_south_start, north_south_end, side * 14.0)
+    set_meta("roadside_tree_instance_count", total)
+
+
 func _build_bihta_outskirts() -> void:
     # The installed 6 km Bihta-Amhara DEM is the ground reference. These
     # authored districts expand gameplay coverage; they are not survey-accurate
@@ -1927,6 +1993,7 @@ func _build_bihta_outskirts() -> void:
             field.set_meta("terrain_conforming", true)
             field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             _build_crop_rows("BihtaAgriculturalField_%02d" % field_index, fx, fz, 250.0, 180.0, 9)
+    _build_roadside_tree_belts()
     for tree_index in range(90):
         var tx := rng.randf_range(-2750.0, 2750.0)
         var tz := rng.randf_range(-2700.0, 2700.0)
