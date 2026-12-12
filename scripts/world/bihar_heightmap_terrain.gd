@@ -81,7 +81,7 @@ func _build_satellite_vegetation(satellite: Texture2D) -> void:
     var settings := get_node_or_null("/root/GameSettings")
     if settings != null:
         quality = clampi(int(settings.get("graphics_quality")), 0, 2)
-    var target_count := [1100, 1900, 2700][quality]
+    var target_count: int = [1100, 1900, 2700][quality]
     var trunk_mesh := CylinderMesh.new()
     trunk_mesh.top_radius = 0.10
     trunk_mesh.bottom_radius = 0.17
