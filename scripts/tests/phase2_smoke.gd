@@ -126,6 +126,20 @@ func _run_tests() -> void:
     _check(int(terrain_config.get("chunks_per_axis")) == 4, "terrain defaults to four chunks per axis")
     _check(terrain_config.has_method("_create_chunk_mesh"), "terrain builder exposes low-resolution chunk mesh generation")
     _check(ResourceLoader.exists("res://shaders/bihar_satellite_terrain.gdshader"), "realistic satellite terrain shader is packaged")
+    var region_registry = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/bihar/regions.json"))
+    _check(region_registry is Dictionary and region_registry.get("regions", []).size() == 8, "Bihta plus seven Bihar regional map entries are registered")
+    for region_id in ["patna", "gaya", "bodh_gaya", "nalanda", "rajgir", "vaishali", "sasaram_rohtas"]:
+        var region_found := false
+        for region in region_registry.get("regions", []):
+            if str(region.get("id", "")) == region_id:
+                region_found = true
+                var region_root := "res://assets/maps/bihar/" + region_id + "/"
+                _check(ResourceLoader.exists(region_root + "dem.png"), "regional DEM is packaged: " + region_id)
+                _check(ResourceLoader.exists(region_root + "satellite.png"), "regional satellite texture is packaged: " + region_id)
+                _check(FileAccess.file_exists(region_root + "metadata.json"), "regional geospatial metadata is packaged: " + region_id)
+                break
+        _check(region_found, "regional map registry includes " + region_id)
+    _check(terrain_config.has_method("_configure_region_assets"), "terrain can configure a region from the registry")
     _check(terrain_config.has_method("_make_material"), "terrain builder exposes its satellite material factory")
     terrain_config.free()
 
