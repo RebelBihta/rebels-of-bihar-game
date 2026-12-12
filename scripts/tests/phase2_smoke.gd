@@ -53,6 +53,8 @@ func _run_tests() -> void:
     var village_market_shops := 0
     var village_street_lights := 0
     var rural_junctions := 0
+    var combat_poi_markers := 0
+    var combat_poi_cover := 0
     for child in scene.get_children():
         if str(child.name).begins_with("BihtaEastWestUtility") or str(child.name).begins_with("BihtaNorthSouthUtility"):
             utility_batches += 1
@@ -72,6 +74,12 @@ func _run_tests() -> void:
             village_street_lights += 1
         if bool(child.get_meta("rural_road_junction", false)):
             rural_junctions += 1
+        if child.is_in_group("bihta_combat_poi"):
+            combat_poi_markers += 1
+            _check(int(child.get_meta("cover_count", 0)) == 6, "combat district declares six tactical cover objects")
+        if child.is_in_group("bihta_combat_poi_cover"):
+            combat_poi_cover += 1
+            _check(bool(child.get_meta("terrain_conforming", false)), "combat cover uses DEM-grounded placement")
     _check(utility_batches == 6, "two connector routes build pole, crossarm and conductor batches")
     _check(utility_poles >= 50, "rural connector utility network has regular pole spacing")
     _check(village_hand_pumps == 24, "all village homes receive a hand-pump courtyard prop")
@@ -81,6 +89,8 @@ func _run_tests() -> void:
     _check(village_market_shops == 8, "two village markets contain four distinct storefronts each")
     _check(village_street_lights == 8, "village streets and connector junctions receive low-cost lighting")
     _check(rural_junctions == 2, "two authored Bihta road junctions include markings and signage")
+    _check(combat_poi_markers == 4, "four Bihta gameplay districts expose tactical combat encounter markers")
+    _check(combat_poi_cover == 24, "four combat districts receive twenty-four collision-enabled cover objects")
 
 
 
