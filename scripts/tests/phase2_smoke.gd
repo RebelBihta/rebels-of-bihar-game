@@ -46,6 +46,8 @@ func _run_tests() -> void:
     var terrain_config = terrain_script.new()
     _check(int(terrain_config.get("chunks_per_axis")) == 4, "terrain defaults to four chunks per axis")
     _check(terrain_config.has_method("_create_chunk_mesh"), "terrain builder exposes low-resolution chunk mesh generation")
+    _check(ResourceLoader.exists("res://shaders/bihar_satellite_terrain.gdshader"), "realistic satellite terrain shader is packaged")
+    _check(terrain_config.has_method("_make_material"), "terrain builder exposes its satellite material factory")
     terrain_config.free()
 
     var player = scene.get("player")
