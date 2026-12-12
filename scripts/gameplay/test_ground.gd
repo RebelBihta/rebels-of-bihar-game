@@ -203,9 +203,9 @@ func _terrain_strip_x(node_name: String, center_x: float, center_z: float, lengt
             surface.add_vertex(Vector3(x, _terrain_height_at(x, z) + y_offset, z))
     for i in range(safe_segments):
         var a := i * 2
-        var b := a + 1
-        var c := a + 2
-        var d := a + 3
+        var b: int = a + 1
+        var c: int = a + 2
+        var d: int = a + 3
         surface.add_index(a)
         surface.add_index(c)
         surface.add_index(b)
@@ -1808,7 +1808,7 @@ func _build_crop_rows(field_name: String, center_x: float, center_z: float, widt
     var row_width := 0.72
     for row_index in range(rows):
         var row_x := center_x - width * 0.5 + (float(row_index) + 0.5) * width / float(rows)
-        var first_vertex := surface.get_vertex_array().size()
+        var first_vertex: int = row_index * (segments + 1) * 2
         for segment in range(segments + 1):
             var tz := float(segment) / float(segments)
             var z := center_z - length * 0.5 + tz * length
@@ -1816,7 +1816,7 @@ func _build_crop_rows(field_name: String, center_x: float, center_z: float, widt
                 var x := row_x + float(side) * row_width * 0.5
                 surface.add_vertex(Vector3(x, _terrain_height_at(x, z) + 0.075, z))
         for segment in range(segments):
-            var a := first_vertex + segment * 2
+            var a: int = first_vertex + segment * 2
             var b := a + 1
             var c := a + 2
             var d := a + 3
