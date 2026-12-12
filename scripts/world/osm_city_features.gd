@@ -249,6 +249,13 @@ func _build_buildings(buildings: Array) -> void:
     visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
     visual.set_meta("building_footprints", building_count)
     add_child(visual)
+    if GameSettings.graphics_quality >= 1:
+        var collision_body := StaticBody3D.new()
+        collision_body.name = "OSMBuildingCollision"
+        var collision := CollisionShape3D.new()
+        collision.shape = mesh.create_trimesh_shape()
+        collision_body.add_child(collision)
+        add_child(collision_body)
 
 
 func _build_pois(pois: Array) -> void:
