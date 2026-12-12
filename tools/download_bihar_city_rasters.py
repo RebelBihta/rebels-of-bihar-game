@@ -183,10 +183,16 @@ out body geom;"""
                     height = float(tags.get("building:levels", 2)) * 3.0
                 except (ValueError, TypeError):
                     height = 6.0
+            if len(coords) > 80:
+                stride = max(1, math.ceil((len(coords) - 1) / 78))
+                simplified = coords[:-1:stride]
+                if simplified[-1] != coords[0]:
+                    simplified.append(coords[0])
+                coords = simplified[:80]
             buildings.append({
                 "class": str(tags.get("building", "yes"))[:40],
                 "name": name, "height_m": round(min(max(height, 3.0), 60.0), 1),
-                "area_hint": area, "coords": coords[:80]
+                "area_hint": area, "coords": coords
             })
         elif tags.get("historic") or tags.get("tourism") or tags.get("amenity") in {
             "hospital", "school", "university", "place_of_worship", "marketplace"
