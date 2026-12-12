@@ -34,6 +34,18 @@ func _run_tests() -> void:
             _check(child is MeshInstance3D and child.mesh != null, "farm crop ridges are batched into a generated mesh")
             _check(bool(child.get_meta("terrain_conforming", false)) and int(child.get_meta("crop_row_count", 0)) >= 3, "crop rows follow DEM elevation and expose their row count")
     _check(crop_row_fields == 18, "all eighteen Bihta farm plots receive terrain-conforming crop rows")
+    var roadside_tree_batches := 0
+    var roadside_tree_instances := 0
+    for child in scene.get_children():
+        if str(child.name).begins_with("BihtaEastWestRoadside_") or str(child.name).begins_with("BihtaNorthSouthRoadside_"):
+            roadside_tree_batches += 1
+            _check(child is MultiMeshInstance3D and child.multimesh != null, "roadside trees use GPU-instanced geometry")
+            if str(child.name).ends_with("Canopies"):
+                roadside_tree_instances += int(child.get_meta("tree_instance_count", 0))
+            _check(bool(child.get_meta("terrain_conforming", false)), "roadside vegetation is aligned to the local DEM")
+    _check(roadside_tree_batches == 8, "four outer connector shoulders have separate trunk and canopy batches")
+    _check(roadside_tree_instances >= 40, "outer connectors receive a meaningful roadside tree belt")
+
 
     # Resolve the autoload by node path: custom SceneTree scripts do not get
     # compile-time singleton identifiers in every headless invocation mode.
