@@ -133,7 +133,7 @@ func _run_tests() -> void:
         for region in region_registry.get("regions", []):
             if str(region.get("id", "")) == region_id:
                 region_found = true
-                var region_root := "res://assets/maps/bihar/" + region_id + "/"
+                var region_root: String = "res://assets/maps/bihar/" + region_id + "/"
                 _check(ResourceLoader.exists(region_root + "dem.png"), "regional DEM is packaged: " + region_id)
                 _check(ResourceLoader.exists(region_root + "satellite.png"), "regional satellite texture is packaged: " + region_id)
                 _check(FileAccess.file_exists(region_root + "metadata.json"), "regional geospatial metadata is packaged: " + region_id)
