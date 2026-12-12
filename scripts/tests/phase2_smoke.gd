@@ -122,6 +122,8 @@ func _run_tests() -> void:
 
     var terrain_script = load("res://scripts/world/bihar_heightmap_terrain.gd")
     _check(terrain_script != null, "chunked Bihar terrain builder script loads")
+    var osm_city_script = load("res://scripts/world/osm_city_features.gd")
+    _check(osm_city_script != null, "regional OpenStreetMap 3D city feature builder loads")
     var terrain_config = terrain_script.new()
     _check(int(terrain_config.get("chunks_per_axis")) == 4, "terrain defaults to four chunks per axis")
     _check(terrain_config.has_method("_create_chunk_mesh"), "terrain builder exposes low-resolution chunk mesh generation")
