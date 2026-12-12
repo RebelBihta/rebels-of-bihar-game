@@ -62,6 +62,12 @@ var combat_pose_blend: float = 0.0
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_PAUSABLE
+    # Keep the capsule reliably attached to DEM terrain and small terrain seams.
+    floor_snap_length = 0.60
+    floor_max_angle = deg_to_rad(52.0)
+    safe_margin = 0.06
+    floor_stop_on_slope = true
+    floor_constant_speed = true
     add_to_group("player")
     gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
     _ensure_prone_input_action()
@@ -401,6 +407,7 @@ func _physics_process(delta: float) -> void:
         model.rotation.y = lerp_angle(model.rotation.y, face, minf(1.0, 12.0 * delta))
 
     move_and_slide()
+    _stabilize_ground_contact()
 
     # Fell off the map: respawn.
     if global_position.y < -30.0:
@@ -423,6 +430,31 @@ func _process_downed_crawl(delta: float) -> void:
     if model != null:
         model.rotation.z = move_toward(model.rotation.z, deg_to_rad(62.0), 4.0 * delta)
     move_and_slide()
+    _stabilize_ground_contact()
+
+
+## Small downward recovery cast protects the player from tiny DEM collision seams.
+## It only corrects near-ground downward motion; it never cancels a real jump or drop.
+func _stabilize_ground_contact() -> void:
+    if is_on_floor() or velocity.y > 0.05:
+        return
+    var space_state := get_world_3d().direct_space_state
+    var query := PhysicsRayQueryParameters3D.create(
+        global_position + Vector3.UP * 0.38,
+        global_position + Vector3.DOWN * 0.62
+    )
+    query.collision_mask = 1
+    query.exclude = [get_rid()]
+    query.collide_with_areas = false
+    var hit := space_state.intersect_ray(query)
+    if hit.is_empty():
+        return
+    var floor_y := float(hit.position.y)
+    var feet_gap := global_position.y - floor_y
+    if feet_gap >= -0.18 and feet_gap <= 0.55:
+        global_position.y = floor_y + 0.045
+        velocity.y = 0.0
+        apply_floor_snap()
 
 
 func _process(delta: float) -> void:
