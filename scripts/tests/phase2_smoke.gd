@@ -49,6 +49,7 @@ func _run_tests() -> void:
     var utility_poles := 0
     var village_hand_pumps := 0
     var village_drain_meshes := 0
+    var village_culvert_decks := 0
     for child in scene.get_children():
         if str(child.name).begins_with("BihtaEastWestUtility") or str(child.name).begins_with("BihtaNorthSouthUtility"):
             utility_batches += 1
@@ -60,10 +61,13 @@ func _run_tests() -> void:
             village_hand_pumps += 1
         if str(child.name).begins_with("BihtaVillageDrain"):
             village_drain_meshes += 1
+        if bool(child.get_meta("village_drain_crossing", false)):
+            village_culvert_decks += 1
     _check(utility_batches == 6, "two connector routes build pole, crossarm and conductor batches")
     _check(utility_poles >= 50, "rural connector utility network has regular pole spacing")
     _check(village_hand_pumps == 24, "all village homes receive a hand-pump courtyard prop")
     _check(village_drain_meshes == 12, "four village sectors receive DEM-following open drains")
+    _check(village_culvert_decks == 12, "each village sector receives three collision-ready culvert crossings")
 
 
 
