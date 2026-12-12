@@ -31,6 +31,7 @@ func _load_region_vectors() -> void:
     if center.size() < 2:
         return
     _center_lon_lat = Vector2(float(center[0]), float(center[1]))
+    add_to_group("regional_map_features")
     var roads: Array = parsed.get("roads", [])
     var waterways: Array = parsed.get("waterways", [])
     var buildings: Array = parsed.get("buildings", [])
