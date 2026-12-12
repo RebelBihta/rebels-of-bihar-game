@@ -55,7 +55,7 @@ def fetch_dem(urls, bbox, out_path):
             for url in urls:
                 src = rasterio.open(url)
                 if src.crs is None or src.crs.to_epsg() != 4326:
-                    raise RuntimeError(f"Unexpected DEM CRS {src.crs}: {url}")
+                    raise RuntimeError(f"Unexpected DEM CRS {src.crs}: {', '.join(urls)}")
                 sources.append(src)
             mosaic, mosaic_transform = merge(sources, bounds=bbox, nodata=np.nan, dtype="float32")
             arr = np.full((DEM_SIZE, DEM_SIZE), np.nan, dtype=np.float32)
