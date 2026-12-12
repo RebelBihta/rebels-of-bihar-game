@@ -1858,13 +1858,25 @@ func _build_bihta_outskirts() -> void:
         _label(campus_names[campus_index], Vector3(cx, 27.0, campus.y - 34.0))
     _label("BIHTA EDUCATION & TECH CORRIDOR", Vector3(campus.x, 34.0, campus.y + 135.0))
 
-    # Sparse farm plots and tree belts keep the expanded map legible on mobile.
-    var field_materials := [Color(0.39, 0.46, 0.20), Color(0.48, 0.45, 0.22), Color(0.34, 0.42, 0.18)]
+    # Farm plots follow the DEM instead of floating as flat rectangles above
+    # sloped ground. Low subdivision keeps collision and draw cost modest.
+    var field_materials: Array[Material] = [
+        _mat(Color(0.39, 0.46, 0.20)),
+        _mat(Color(0.48, 0.45, 0.22)),
+        _mat(Color(0.34, 0.42, 0.18))
+    ]
     for field_index in range(18):
         var fx := -2500.0 + float((field_index % 6) * 820)
         var fz := 350.0 + float((field_index / 6) * 720)
-        var field := _box(Vector3(fx, 0.015, fz), Vector3(250, 0.03, 180), field_materials[field_index % field_materials.size()], Vector3.ZERO, false)
-        field.name = "BihtaAgriculturalField_%02d" % field_index
+        var field := _terrain_patch_xz(
+            "BihtaAgriculturalField_%02d" % field_index,
+            fx, fz, 250.0, 180.0,
+            field_materials[field_index % field_materials.size()],
+            0.045, 6, 5
+        )
+        if field != null:
+            field.set_meta("terrain_conforming", true)
+            field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     for tree_index in range(90):
         var tx := rng.randf_range(-2750.0, 2750.0)
         var tz := rng.randf_range(-2700.0, 2700.0)
