@@ -22,7 +22,7 @@ func _run_tests() -> void:
     # flat floating slabs on hillsides.
     var terrain_following_fields := 0
     for child in scene.get_children():
-        if str(child.name).begins_with("BihtaAgriculturalField_"):
+        if str(child.name).begins_with("BihtaAgriculturalField_") and not str(child.name).ends_with("CropRows"):
             terrain_following_fields += 1
             _check(child is MeshInstance3D and child.get("mesh") != null, "farm plot is a generated terrain mesh")
             _check(bool(child.get_meta("terrain_conforming", false)), "farm plot is tagged as DEM-conforming")
