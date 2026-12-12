@@ -26,6 +26,11 @@ REGIONS = [
 ]
 DEM_SIZE, RGB_SIZE = 257, 1024
 STAC_URL = "https://earth-search.aws.element84.com/v1/search"
+OVERPASS_URLS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+]
 
 def region_bbox(region):
     lon, lat = region["center"]
@@ -108,11 +113,123 @@ def read_band(href,bbox):
                            resampling=Resampling.bilinear) as vrt:
                 return vrt.read(1,masked=True).astype(np.float32).filled(np.nan)
 
+def fetch_osm_features(region, bbox, out_path):
+    west, south, east, north = bbox
+    bbox_text = f"{south},{west},{north},{east}"
+    query = f"""[out:json][timeout:120];
+(
+  way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service)$"]({bbox_text});
+  way["waterway"~"^(river|canal|stream|drain)$"]({bbox_text});
+  way["building"]({bbox_text});
+  node["historic"]({bbox_text});
+  node["tourism"]({bbox_text});
+  node["amenity"~"^(hospital|school|university|place_of_worship|marketplace)$"]({bbox_text});
+  way["historic"]({bbox_text});
+  way["tourism"]({bbox_text});
+);
+out body geom;"""
+    payload = None
+    errors = []
+    for endpoint in OVERPASS_URLS:
+        try:
+            response = requests.post(
+                endpoint, data={"data": query}, timeout=(20, 180),
+                headers={"User-Agent": "RebelsOfBiharGame/1.0 (open geodata preparation)"}
+            )
+            response.raise_for_status()
+            payload = response.json()
+            break
+        except Exception as exc:
+            errors.append(f"{endpoint}: {exc}")
+            print(f"[{region['slug']}] OSM endpoint failed: {errors[-1]}", flush=True)
+    if payload is None:
+        raise RuntimeError(f"{region['slug']}: all OpenStreetMap Overpass endpoints failed: {'; '.join(errors)}")
+
+    roads, waterways, buildings, pois = [], [], [], []
+    for element in payload.get("elements", []):
+        tags = element.get("tags", {})
+        kind = element.get("type")
+        geometry = element.get("geometry", [])
+        coords = [[float(p["lon"]), float(p["lat"])] for p in geometry if "lon" in p and "lat" in p]
+        name = str(tags.get("name", tags.get("name:en", "")))[:100]
+        if kind == "way" and tags.get("highway") in {
+            "motorway", "trunk", "primary", "secondary", "tertiary",
+            "residential", "unclassified", "service"
+        } and len(coords) >= 2:
+            stride = max(1, math.ceil(len(coords) / 80))
+            reduced = coords[::stride]
+            if reduced[-1] != coords[-1]:
+                reduced.append(coords[-1])
+            roads.append({"class": tags.get("highway", "residential"), "name": name, "coords": reduced})
+        elif kind == "way" and tags.get("waterway") in {"river", "canal", "stream", "drain"} and len(coords) >= 2:
+            stride = max(1, math.ceil(len(coords) / 100))
+            reduced = coords[::stride]
+            if reduced[-1] != coords[-1]:
+                reduced.append(coords[-1])
+            waterways.append({"class": tags.get("waterway", "stream"), "name": name, "coords": reduced})
+        elif kind == "way" and tags.get("building") not in (None, "no") and len(coords) >= 4:
+            if coords[0] != coords[-1]:
+                coords.append(coords[0])
+            xs = [p[0] for p in coords]
+            ys = [p[1] for p in coords]
+            area = max(0.0, (max(xs) - min(xs)) * (max(ys) - min(ys)))
+            height = 0.0
+            try:
+                height = float(str(tags.get("height", "")).replace("m", "").strip())
+            except (ValueError, TypeError):
+                pass
+            if height <= 0:
+                try:
+                    height = float(tags.get("building:levels", 2)) * 3.0
+                except (ValueError, TypeError):
+                    height = 6.0
+            buildings.append({
+                "class": str(tags.get("building", "yes"))[:40],
+                "name": name, "height_m": round(min(max(height, 3.0), 60.0), 1),
+                "area_hint": area, "coords": coords[:80]
+            })
+        elif tags.get("historic") or tags.get("tourism") or tags.get("amenity") in {
+            "hospital", "school", "university", "place_of_worship", "marketplace"
+        }:
+            if kind == "node":
+                lon, lat = float(element["lon"]), float(element["lat"])
+            elif coords:
+                lon = sum(p[0] for p in coords) / len(coords)
+                lat = sum(p[1] for p in coords) / len(coords)
+            else:
+                continue
+            if name:
+                pois.append({
+                    "name": name, "kind": str(tags.get("historic", tags.get("tourism", tags.get("amenity", "place"))))[:40],
+                    "lon": lon, "lat": lat
+                })
+
+    buildings.sort(key=lambda item: item["area_hint"], reverse=True)
+    buildings = buildings[:900]
+    for building in buildings:
+        building.pop("area_hint", None)
+    roads = roads[:1400]
+    waterways = waterways[:180]
+    pois = pois[:120]
+    result = {
+        "schema_version": 1, "status": "ready", "source": "OpenStreetMap",
+        "attribution": "© OpenStreetMap contributors",
+        "center_lon_lat": region["center"], "bbox_wgs84": list(bbox),
+        "counts": {"roads": len(roads), "waterways": len(waterways), "buildings": len(buildings), "pois": len(pois)},
+        "roads": roads, "waterways": waterways, "buildings": buildings, "pois": pois,
+        "generated_utc": datetime.now(timezone.utc).isoformat()
+    }
+    out_path.write_text(json.dumps(result, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"[{region['slug']}] OSM ready: roads={len(roads)} waterways={len(waterways)} buildings={len(buildings)} POIs={len(pois)}", flush=True)
+    return result["counts"]
+
+
 def process(region):
     slug=region["slug"]; out=ROOT/"assets"/"maps"/"bihar"/slug; out.mkdir(parents=True,exist_ok=True)
     bbox=region_bbox(region); urls=dem_urls(bbox)
     print(f"[{slug}] DEM mosaic tiles: {urls}",flush=True)
     low,high=fetch_dem(urls,bbox,out/"dem.png")
+    osm_counts=fetch_osm_features(region,bbox,out/"osm_features.json")
     item=sentinel_item(bbox); props=item.get("properties",{})
     bands=[read_band(item["assets"][k]["href"],bbox) for k in ("red","green","blue")]
     rgb=np.zeros((RGB_SIZE,RGB_SIZE,3),dtype=np.uint8)
@@ -132,6 +249,7 @@ def process(region):
                  "elevation_min_m_p01":round(low,3),"elevation_max_m_p99":round(high,3),
                  "vertical_scale_m":round(high-low,3),"source_pixel_spacing":"approximately 30 m",
                  "output":"dem.png (257x257 normalized grayscale)"},
+          "osm":{"dataset":"OpenStreetMap","attribution":"© OpenStreetMap contributors","features":osm_counts,"output":"osm_features.json"},
           "satellite":{"dataset":"Copernicus Sentinel-2 Level-2A Collection 1","catalog":STAC_URL,
                        "item_id":item.get("id"),"acquisition_datetime":props.get("datetime"),
                        "cloud_cover_percent":props.get("eo:cloud_cover"),"output":"satellite.png (1024x1024 RGB)"},
@@ -145,6 +263,7 @@ def process(region):
         f"# {region['name']} map source record\n\n- Bounds: {bbox}\n- Map span: {region['span_m']} m\n"
         f"- DEM P01–P99: {low:.2f}–{high:.2f} m\n- DEM: {', '.join(urls)}\n"
         f"- Sentinel-2 scene: {item.get('id')} ({props.get('datetime')}); cloud {props.get('eo:cloud_cover')}%\n"
+        "- OSM vector features: see osm_features.json; © OpenStreetMap contributors.\n"
         "- Attribution and terms: see metadata.json.\n",encoding="utf-8")
     print(f"[{slug}] ready: relief {high-low:.2f} m; Sentinel {item.get('id')}",flush=True)
 
