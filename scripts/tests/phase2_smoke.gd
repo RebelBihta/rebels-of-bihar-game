@@ -55,6 +55,7 @@ func _run_tests() -> void:
     var rural_junctions := 0
     var combat_poi_markers := 0
     var combat_poi_cover := 0
+    var building_facade_details := 0
     for child in scene.get_children():
         if str(child.name).begins_with("BihtaEastWestUtility") or str(child.name).begins_with("BihtaNorthSouthUtility"):
             utility_batches += 1
@@ -80,6 +81,8 @@ func _run_tests() -> void:
         if child.is_in_group("bihta_combat_poi_cover"):
             combat_poi_cover += 1
             _check(bool(child.get_meta("terrain_conforming", false)), "combat cover uses DEM-grounded placement")
+        if bool(child.get_meta("building_facade_detail", false)):
+            building_facade_details += 1
     _check(utility_batches == 6, "two connector routes build pole, crossarm and conductor batches")
     _check(utility_poles >= 50, "rural connector utility network has regular pole spacing")
     _check(village_hand_pumps == 24, "all village homes receive a hand-pump courtyard prop")
@@ -91,6 +94,7 @@ func _run_tests() -> void:
     _check(rural_junctions == 2, "two authored Bihta road junctions include markings and signage")
     _check(combat_poi_markers == 4, "four Bihta gameplay districts expose tactical combat encounter markers")
     _check(combat_poi_cover == 24, "four combat districts receive twenty-four collision-enabled cover objects")
+    _check(building_facade_details >= 100, "industrial and campus buildings receive detailed doors, windows, sills and roof vents")
 
 
 
