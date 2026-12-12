@@ -38,4 +38,14 @@ jobs:
           git add assets/maps/bihar/patna assets/maps/bihar/gaya assets/maps/bihar/bodh_gaya assets/maps/bihar/nalanda assets/maps/bihar/rajgir assets/maps/bihar/vaishali assets/maps/bihar/sasaram_rohtas
           git diff --cached --quiet && exit 0
           git commit -m "Add Copernicus terrain and Sentinel-2 maps for Bihar cities"
-          git push
+          # Godot/APK workflows can push to this branch at the same time.
+          # Rebase generated map assets on the latest branch head before push.
+          for attempt in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Could not push generated regional map assets after three rebased attempts."
+          exit 1
