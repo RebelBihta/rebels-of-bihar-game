@@ -305,15 +305,18 @@ func _draw_bihta_minimap() -> void:
         var p := float(i) / 8.0
         draw_line(Vector2(map_rect.position.x + map_rect.size.x * p, map_rect.position.y), Vector2(map_rect.position.x + map_rect.size.x * p, map_rect.end.y), GRID, 1.0)
         draw_line(Vector2(map_rect.position.x, map_rect.position.y + map_rect.size.y * p), Vector2(map_rect.end.x, map_rect.position.y + map_rect.size.y * p), GRID, 1.0)
-    draw_line(_map_point(-100, 0), _map_point(100, 0), ROAD, 2.0)
-    draw_line(_map_point(-100, -26), _map_point(100, -26), Color(0.64, 0.60, 0.48), 1.0)
-    draw_line(_map_point(-100, -80), _map_point(100, -80), Color(0.18, 0.52, 0.76), 2.0)
-    _draw_location("BIHTA", -30, -38, Color(0.95, 0.78, 0.40))
-    _draw_location("AMHARA", -60, 68, Color(0.64, 0.82, 0.52))
-    _draw_location("IIT PATNA", -66, 35, Color(0.96, 0.68, 0.32))
-    _draw_location("NIT BIHTA", 48, -56, Color(0.68, 0.76, 0.88))
-    _draw_location("NSIT", 60, 36, Color(0.96, 0.36, 0.40))
-    _draw_location("CANAL BRIDGE", 24, -80, Color(0.36, 0.72, 0.94))
+    if GameSettings.map_region_id == "bihta":
+        draw_line(_map_point(-100, 0), _map_point(100, 0), ROAD, 2.0)
+        draw_line(_map_point(-100, -26), _map_point(100, -26), Color(0.64, 0.60, 0.48), 1.0)
+        draw_line(_map_point(-100, -80), _map_point(100, -80), Color(0.18, 0.52, 0.76), 2.0)
+        _draw_location("BIHTA", -30, -38, Color(0.95, 0.78, 0.40))
+        _draw_location("AMHARA", -60, 68, Color(0.64, 0.82, 0.52))
+        _draw_location("IIT PATNA", -66, 35, Color(0.96, 0.68, 0.32))
+        _draw_location("NIT BIHTA", 48, -56, Color(0.68, 0.76, 0.88))
+        _draw_location("NSIT", 60, 36, Color(0.96, 0.36, 0.40))
+        _draw_location("CANAL BRIDGE", 24, -80, Color(0.36, 0.72, 0.94))
+    else:
+        draw_string(ThemeDB.fallback_font, Vector2(10, 19), satellite_region_name + "  •  LIVE 3D", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
     if is_instance_valid(safe_zone):
         var radius: float = float(safe_zone.get("current_radius"))
         var center := _map_point(0.0, 0.0)
@@ -336,7 +339,8 @@ func _draw_fullscreen_3d_map() -> void:
         draw_string(ThemeDB.fallback_font, Vector2(24, 110), "3D WORLD MAP LOADING", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
     draw_rect(Rect2(0, 0, size.x, 92), Color(0.015, 0.025, 0.03, 0.88), true)
     draw_string(ThemeDB.fallback_font, Vector2(22, 34), "REBEL BATTLEFIELD  •  LIVE 3D WORLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
-    draw_string(ThemeDB.fallback_font, Vector2(22, 62), "TERRAIN  •  HILLS  •  MOUNTAINS  •  RIVERS  •  ROADS  •  BUILDINGS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
+    var map_subtitle := "TERRAIN  •  HILLS  •  MOUNTAINS  •  ROADS  •  BUILDINGS" if GameSettings.map_region_id == "bihta" else "LIVE DEM TERRAIN  •  SENTINEL-2 SURFACE  •  CITY DETAIL LAYERS PENDING"
+    draw_string(ThemeDB.fallback_font, Vector2(22, 62), map_subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
     draw_rect(Rect2(size.x - 260, 12, 178, 42), Color(0.12, 0.22, 0.18, 0.96), true)
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 244, 39), "SATELLITE LAYER", HORIZONTAL_ALIGNMENT_LEFT, 164, 13, Color.WHITE)
     draw_rect(Rect2(size.x - 66, 12, 50, 42), Color(0.55, 0.08, 0.12, 0.96), true)
@@ -379,7 +383,7 @@ func _draw_world_map_markers() -> void:
 
 func _draw_satellite_map() -> void:
     draw_string(ThemeDB.fallback_font, Vector2(22, 32), satellite_region_name + "  •  SATELLITE MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
-    draw_string(ThemeDB.fallback_font, Vector2(22, 55), "COPERNICUS SENTINEL-2  •  6 KM AREA  •  NORTH UP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
+    draw_string(ThemeDB.fallback_font, Vector2(22, 55), "COPERNICUS SENTINEL-2  •  %.1f KM AREA  •  NORTH UP" % (satellite_world_size_m / 1000.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
     var map_side := minf(size.x - 36.0, size.y - 210.0)
     map_rect = Rect2(Vector2((size.x - map_side) * 0.5, 70), Vector2(map_side, map_side))
     satellite_center = Vector2.ZERO
