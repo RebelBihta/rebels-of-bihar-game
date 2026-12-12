@@ -138,12 +138,20 @@ func _run_tests() -> void:
                 var region_root: String = "res://assets/maps/bihar/" + region_id + "/"
                 _check(ResourceLoader.exists(region_root + "dem.png"), "regional DEM is packaged: " + region_id)
                 _check(ResourceLoader.exists(region_root + "satellite.png"), "regional satellite texture is packaged: " + region_id)
+                var regional_dem_texture = load(region_root + "dem.png") as Texture2D
+                var regional_satellite_texture = load(region_root + "satellite.png") as Texture2D
+                _check(regional_dem_texture != null and regional_dem_texture.get_width() == 257 and regional_dem_texture.get_height() == 257, "regional DEM is a valid 257x257 elevation raster: " + region_id)
+                _check(regional_satellite_texture != null and regional_satellite_texture.get_width() == 1024 and regional_satellite_texture.get_height() == 1024, "regional satellite imagery is a valid 1024x1024 texture: " + region_id)
                 _check(FileAccess.file_exists(region_root + "metadata.json"), "regional geospatial metadata is packaged: " + region_id)
                 _check(FileAccess.file_exists(region_root + "osm_features.json"), "regional OSM vector status/data is packaged: " + region_id)
                 var region_metadata = JSON.parse_string(FileAccess.get_file_as_string(region_root + "metadata.json"))
                 _check(region_metadata is Dictionary, "regional metadata parses: " + region_id)
                 var osm_status := str(region_metadata.get("osm", {}).get("status", "missing"))
-                _check(osm_status in ["ready", "unavailable"], "regional OSM status is explicit: " + region_id)
+                _check(osm_status == "ready", "regional OSM road/building/landmark dataset is available: " + region_id)
+                var dem_metadata: Dictionary = region_metadata.get("dem", {})
+                _check(str(dem_metadata.get("dataset", "")).contains("Copernicus"), "regional elevation source is Copernicus DEM: " + region_id)
+                var satellite_metadata: Dictionary = region_metadata.get("satellite", {})
+                _check(str(satellite_metadata.get("dataset", "")).contains("Sentinel-2"), "regional imagery source is Sentinel-2: " + region_id)
                 var osm_data = JSON.parse_string(FileAccess.get_file_as_string(region_root + "osm_features.json"))
                 _check(osm_data is Dictionary and str(osm_data.get("status", "")) == osm_status, "regional OSM payload matches metadata status: " + region_id)
                 if osm_status == "ready":
