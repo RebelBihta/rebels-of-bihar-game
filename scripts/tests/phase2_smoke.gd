@@ -271,7 +271,7 @@ func _run_tests() -> void:
     _check(battle_map.get("relief_texture") != null, "compact minimap builds a hill-shaded DEM terrain-relief tile")
     _check(battle_map.get("minimap_3d_viewport") is SubViewport and battle_map.get("minimap_3d_camera") is Camera3D, "compact minimap renders a live low-resolution 3D world view")
     _check(battle_map.has_method("_draw_satellite_map"), "full-screen map provides satellite imagery mode")
-    _check(battle_map.has_method("_pan_satellite_map"), "satellite map supports touch and mouse drag panning")
+    _check(battle_map.has_method("_pan_map"), "satellite map supports touch and mouse drag panning")
     _check(battle_map.get("satellite_pan") is Vector2, "satellite map keeps a bounded pan offset")
     _check(int(battle_map.get("satellite_zoom")) == 1, "satellite map starts at a full 6 km view")
     _check(battle_map.has_method("_map_point"), "satellite map exposes world-to-screen coordinate projection")
