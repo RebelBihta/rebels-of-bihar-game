@@ -18,6 +18,16 @@ func _run_tests() -> void:
     root.add_child(scene)
     await process_frame
 
+    # The Bihta agricultural plots must follow the DEM instead of remaining
+    # flat floating slabs on hillsides.
+    var terrain_following_fields := 0
+    for child in scene.get_children():
+        if str(child.name).begins_with("BihtaAgriculturalField_"):
+            terrain_following_fields += 1
+            _check(child is MeshInstance3D and child.get("mesh") != null, "farm plot is a generated terrain mesh")
+            _check(bool(child.get_meta("terrain_conforming", false)), "farm plot is tagged as DEM-conforming")
+    _check(terrain_following_fields == 18, "expanded Bihta map builds all eighteen DEM-conforming farm plots")
+
     # Resolve the autoload by node path: custom SceneTree scripts do not get
     # compile-time singleton identifiers in every headless invocation mode.
     var audio_manager: Node = root.get_node_or_null("AudioManager")
