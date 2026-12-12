@@ -340,7 +340,9 @@ func _draw_fullscreen_3d_map() -> void:
         draw_string(ThemeDB.fallback_font, Vector2(24, 110), "3D WORLD MAP LOADING", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
     draw_rect(Rect2(0, 0, size.x, 92), Color(0.015, 0.025, 0.03, 0.88), true)
     draw_string(ThemeDB.fallback_font, Vector2(22, 34), "REBEL BATTLEFIELD  •  LIVE 3D WORLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
-    var map_subtitle := "TERRAIN  •  HILLS  •  MOUNTAINS  •  ROADS  •  BUILDINGS" if GameSettings.map_region_id == "bihta" else "LIVE DEM TERRAIN  •  SENTINEL-2 SURFACE  •  CITY DETAIL LAYERS PENDING"
+    var regional_osm_ready := not get_tree().get_nodes_in_group("regional_map_features").is_empty()
+    var regional_subtitle := "OPENSTREETMAP  •  ROADS  •  BUILDINGS  •  WATERWAYS  •  LANDMARKS" if regional_osm_ready else "LIVE DEM TERRAIN  •  SENTINEL-2 SURFACE  •  CITY DETAIL LAYERS PENDING"
+    var map_subtitle := "TERRAIN  •  HILLS  •  ROADS  •  BUILDINGS" if GameSettings.map_region_id == "bihta" else regional_subtitle
     draw_string(ThemeDB.fallback_font, Vector2(22, 62), map_subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
     draw_rect(Rect2(size.x - 260, 12, 178, 42), Color(0.12, 0.22, 0.18, 0.96), true)
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 244, 39), "SATELLITE LAYER", HORIZONTAL_ALIGNMENT_LEFT, 164, 13, Color.WHITE)
@@ -359,6 +361,7 @@ func _draw_world_map_markers() -> void:
         return
     # Project gameplay POIs from the actual 3D scene onto the map overlay.
     var poi_nodes := get_tree().get_nodes_in_group("bihta_combat_poi")
+    poi_nodes.append_array(get_tree().get_nodes_in_group("regional_map_poi"))
     for poi in poi_nodes:
         if not is_instance_valid(poi) or not poi is Node3D:
             continue
