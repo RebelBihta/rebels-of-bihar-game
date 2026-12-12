@@ -75,6 +75,7 @@ func _run_tests() -> void:
     _check(utility_batches == 6, "two connector routes build pole, crossarm and conductor batches")
     _check(utility_poles >= 50, "rural connector utility network has regular pole spacing")
     _check(village_hand_pumps == 24, "all village homes receive a hand-pump courtyard prop")
+    village_drain_meshes = scene.find_children("BihtaVillageDrain*", "MeshInstance3D", true, false).size()
     _check(village_drain_meshes == 12, "four village sectors receive DEM-following open drains")
     _check(village_culvert_decks == 12, "each village sector receives three collision-ready culvert crossings")
     _check(village_market_shops == 8, "two village markets contain four distinct storefronts each")
