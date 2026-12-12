@@ -229,6 +229,20 @@ func _create_chunk_mesh(x_start: int, x_end: int, z_start: int, z_end: int, half
             var u := float(grid_x) / float(grid_resolution - 1)
             var image_x := int(round(u * float(_height_image.get_width() - 1)))
             var elevation := _height_image.get_pixel(image_x, image_y).r * vertical_scale_m
+            # Sample neighbouring DEM pixels for continuous vertex normals.
+            # This avoids visible lighting seams where independently built chunks meet.
+            var left_x := maxi(0, image_x - 1)
+            var right_x := mini(_height_image.get_width() - 1, image_x + 1)
+            var up_y := maxi(0, image_y - 1)
+            var down_y := mini(_height_image.get_height() - 1, image_y + 1)
+            var left_h := _height_image.get_pixel(left_x, image_y).r * vertical_scale_m
+            var right_h := _height_image.get_pixel(right_x, image_y).r * vertical_scale_m
+            var up_h := _height_image.get_pixel(image_x, up_y).r * vertical_scale_m
+            var down_h := _height_image.get_pixel(image_x, down_y).r * vertical_scale_m
+            var dx_m := maxf(0.01, float(right_x - left_x) * world_size_m / float(_height_image.get_width() - 1))
+            var dz_m := maxf(0.01, float(down_y - up_y) * world_size_m / float(_height_image.get_height() - 1))
+            var terrain_normal := Vector3(-(right_h - left_h) / dx_m, 1.0, -(down_h - up_h) / dz_m).normalized()
+            surface.set_normal(terrain_normal)
             surface.set_uv(Vector2(u, v))
             surface.add_vertex(Vector3(u * world_size_m - half - center_x, elevation, v * world_size_m - half - center_z))
 
@@ -245,7 +259,6 @@ func _create_chunk_mesh(x_start: int, x_end: int, z_start: int, z_end: int, half
             surface.add_index(d)
             surface.add_index(e)
 
-    surface.generate_normals()
     return surface.commit()
 
 
@@ -270,12 +283,20 @@ func get_height_at_local_position(local_x: float, local_z: float) -> float:
     return lerpf(top, bottom, fy) * vertical_scale_m
 
 
-func _make_material(albedo: Texture2D) -> StandardMaterial3D:
-    var material := StandardMaterial3D.new()
-    material.roughness = 1.0
-    material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+func _make_material(albedo: Texture2D) -> Material:
     if albedo != null:
-        material.albedo_texture = albedo
-    else:
-        material.albedo_color = fallback_ground_color
-    return material
+        var terrain_shader := load("res://shaders/bihar_satellite_terrain.gdshader") as Shader
+        if terrain_shader != null:
+            var shader_material := ShaderMaterial.new()
+            shader_material.shader = terrain_shader
+            shader_material.set_shader_parameter("satellite_albedo", albedo)
+            return shader_material
+        var textured := StandardMaterial3D.new()
+        textured.roughness = 0.96
+        textured.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+        textured.albedo_texture = albedo
+        return textured
+    var fallback := StandardMaterial3D.new()
+    fallback.roughness = 1.0
+    fallback.albedo_color = fallback_ground_color
+    return fallback
