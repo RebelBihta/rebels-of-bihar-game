@@ -186,7 +186,7 @@ func _run_tests() -> void:
     _check(int(terrain_instance.call("get_satellite_vegetation_count")) >= 0, "satellite vegetation scatter reports a valid instance count")
     _check(terrain_instance.find_child("SatelliteTreeTrunks", true, false) != null and terrain_instance.find_child("SatelliteTreeCanopies", true, false) != null, "large-area vegetation uses two batched low-poly MultiMeshes")
     var satellite_material = near_terrain_chunk.get_active_material(0) if near_terrain_chunk != null else null
-    _check(satellite_material is StandardMaterial3D and satellite_material.albedo_texture != null, "Sentinel-2 satellite image is bound to the terrain material")
+    _check(satellite_material is ShaderMaterial and satellite_material.shader != null and satellite_material.get_shader_parameter("satellite_albedo") != null, "Sentinel-2 satellite image is bound to the realistic terrain shader")
     var battle_map = scene.get("battle_map")
     _check(battle_map != null and battle_map.get("satellite_texture") != null, "full-screen tactical map loads the Bihta satellite texture")
     _check(battle_map.get("relief_texture") != null, "compact minimap builds a hill-shaded DEM terrain-relief tile")
