@@ -46,9 +46,7 @@ func _process(delta: float) -> void:
             minimap_3d_camera.look_at(player.global_position, Vector3.UP)
         if expanded and not satellite_mode and fullscreen_3d_camera != null:
             var target := map_camera_center
-            if target == Vector3.ZERO:
-                target = player.global_position
-            var distance := 5800.0 / map_zoom
+            var distance := maxf(2400.0, satellite_world_size_m * 1.12 / map_zoom)
             fullscreen_3d_camera.global_position = target + Vector3(0.0, distance, distance * 0.68)
             fullscreen_3d_camera.look_at(target, Vector3.UP)
         minimap_refresh_accum += delta
@@ -57,6 +55,9 @@ func _process(delta: float) -> void:
             if minimap_3d_viewport != null:
                 minimap_3d_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
             if fullscreen_3d_viewport != null and expanded and not satellite_mode:
+                var target_size := Vector2i(clampi(int(size.x), 512, 1440), clampi(int(size.y), 512, 1440))
+                if fullscreen_3d_viewport.size != target_size:
+                    fullscreen_3d_viewport.size = target_size
                 fullscreen_3d_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
         queue_redraw()
 
@@ -117,8 +118,9 @@ func _toggle_expanded() -> void:
         offset_top = 0.0
         offset_right = 0.0
         offset_bottom = 0.0
-        if is_instance_valid(player):
-            map_camera_center = player.global_position
+        # Start with the complete regional terrain footprint; live player position
+        # remains visible as a HUD marker while users can pan/zoom into combat.
+        map_camera_center = Vector3.ZERO
         map_zoom = 1.0
         if fullscreen_3d_viewport != null:
             fullscreen_3d_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -368,7 +370,11 @@ func _draw_world_map_markers() -> void:
         var world_point: Vector3 = poi.global_position + Vector3.UP * 2.5
         if fullscreen_3d_camera.is_position_behind(world_point):
             continue
-        var screen_point := fullscreen_3d_camera.unproject_position(world_point)
+        var viewport_point := fullscreen_3d_camera.unproject_position(world_point)
+        var screen_point := Vector2(
+            viewport_point.x * size.x / float(maxi(1, fullscreen_3d_viewport.size.x)),
+            viewport_point.y * size.y / float(maxi(1, fullscreen_3d_viewport.size.y))
+        )
         if not Rect2(Vector2.ZERO, size).has_point(screen_point):
             continue
         draw_circle(screen_point, 6.0, Color(1.0, 0.25, 0.20, 0.95))
@@ -378,7 +384,11 @@ func _draw_world_map_markers() -> void:
     if is_instance_valid(player):
         var player_point: Vector3 = player.global_position + Vector3.UP * 2.0
         if not fullscreen_3d_camera.is_position_behind(player_point):
-            var player_screen := fullscreen_3d_camera.unproject_position(player_point)
+            var viewport_player := fullscreen_3d_camera.unproject_position(player_point)
+            var player_screen := Vector2(
+                viewport_player.x * size.x / float(maxi(1, fullscreen_3d_viewport.size.x)),
+                viewport_player.y * size.y / float(maxi(1, fullscreen_3d_viewport.size.y))
+            )
             if Rect2(Vector2.ZERO, size).has_point(player_screen):
                 draw_circle(player_screen, 7.0, Color(0.20, 0.82, 1.0, 1.0))
                 draw_arc(player_screen, 12.0, 0.0, TAU, 32, Color.WHITE, 1.5, true)
