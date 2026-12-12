@@ -9,6 +9,7 @@ var safe_zone: Node3D
 var expanded := false
 var satellite_mode := false
 var satellite_texture: Texture2D
+var relief_texture: Texture2D
 var satellite_zoom := 1
 var satellite_center := Vector2.ZERO
 var world_extent := 100.0
@@ -26,6 +27,7 @@ func _ready() -> void:
     custom_minimum_size = Vector2(154, 154)
     if ResourceLoader.exists("res://assets/maps/bihar/bihta_satellite.png"):
         satellite_texture = load("res://assets/maps/bihar/bihta_satellite.png") as Texture2D
+    _build_relief_texture()
     _set_minimap_layout()
     queue_redraw()
 
@@ -110,10 +112,64 @@ func _draw() -> void:
         _draw_bihta_minimap()
 
 
+
+## Creates a lightweight hill-shaded local DEM tile for the compact tactical map.
+## The 3D world remains the authoritative terrain; this is a mobile-friendly relief view.
+func _build_relief_texture() -> void:
+    var dem_path := "res://assets/maps/bihar/bihta_dem.png"
+    var metadata_path := "res://assets/maps/bihar/bihta_dem_metadata.json"
+    if not ResourceLoader.exists(dem_path):
+        return
+    var dem_texture := load(dem_path) as Texture2D
+    if dem_texture == null:
+        return
+    var dem := dem_texture.get_image()
+    if dem == null or dem.is_empty():
+        return
+    var world_size := 6000.0
+    var vertical_scale := 8.925
+    if FileAccess.file_exists(metadata_path):
+        var metadata = JSON.parse_string(FileAccess.get_file_as_string(metadata_path))
+        if metadata is Dictionary:
+            world_size = float(metadata.get("world_size_m", world_size))
+            var dem_info = metadata.get("dem", {})
+            if dem_info is Dictionary:
+                vertical_scale = float(dem_info.get("vertical_scale_m", vertical_scale))
+    var output := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+    var half := world_size * 0.5
+    var light_dir := Vector3(-0.45, 0.82, 0.35).normalized()
+    var max_x := dem.get_width() - 1
+    var max_y := dem.get_height() - 1
+    for y in range(128):
+        var world_z := (float(y) / 127.0 - 0.5) * 200.0
+        var v := clampf((world_z + half) / world_size, 0.0, 1.0)
+        var py := int(round(v * float(max_y)))
+        for x in range(128):
+            var world_x := (float(x) / 127.0 - 0.5) * 200.0
+            var u := clampf((world_x + half) / world_size, 0.0, 1.0)
+            var px := int(round(u * float(max_x)))
+            var elevation := dem.get_pixel(px, py).r
+            var left := dem.get_pixel(maxi(0, px - 1), py).r
+            var right := dem.get_pixel(mini(max_x, px + 1), py).r
+            var up := dem.get_pixel(px, maxi(0, py - 1)).r
+            var down := dem.get_pixel(px, mini(max_y, py + 1)).r
+            var metres_per_sample := world_size / float(maxi(1, max_x))
+            var slope_x := (right - left) * vertical_scale / maxf(0.01, metres_per_sample * 2.0)
+            var slope_z := (down - up) * vertical_scale / maxf(0.01, metres_per_sample * 2.0)
+            var normal := Vector3(-slope_x, 1.0, -slope_z).normalized()
+            var shade := clampf(0.78 + normal.dot(light_dir) * 0.42, 0.58, 1.12)
+            var terrain_color := Color(0.19, 0.31, 0.19).lerp(Color(0.49, 0.43, 0.29), elevation)
+            output.set_pixel(x, y, Color(terrain_color.r * shade, terrain_color.g * shade, terrain_color.b * shade, 1.0))
+    relief_texture = ImageTexture.create_from_image(output)
+
+
 func _draw_bihta_minimap() -> void:
     world_extent = 100.0
     map_rect = Rect2(Vector2(5, 5), size - Vector2(10, 10))
     draw_rect(map_rect, BG, true)
+    if relief_texture != null:
+        # Hill-shaded DEM tile gives the compact tactical map readable terrain relief.
+        draw_texture_rect(relief_texture, map_rect, false, Color(1.0, 1.0, 1.0, 0.94))
     for i in range(1, 8):
         var p := float(i) / 8.0
         var x := map_rect.position.x + map_rect.size.x * p
