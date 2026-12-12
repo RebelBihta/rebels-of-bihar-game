@@ -4,6 +4,7 @@ extends Node3D
 ## Import data offline and place files under res://assets/maps/bihar/.
 ## Heightmap: black=lowest, white=highest. Keep matching geographic bounds for both images.
 
+@export var region_id := "bihta"
 @export_file("*.png") var heightmap_path := "res://assets/maps/bihar/bihta_dem.png"
 @export_file("*.png", "*.jpg", "*.jpeg", "*.webp") var satellite_texture_path := "res://assets/maps/bihar/bihta_satellite.png"
 @export_range(256.0, 12000.0, 64.0) var world_size_m := 4096.0
@@ -20,18 +21,63 @@ var _vegetation_multimeshes: Array[MultiMeshInstance3D] = []
 
 
 func _ready() -> void:
-    var metadata_path := "res://assets/maps/bihar/bihta_dem_metadata.json"
-    if FileAccess.file_exists(metadata_path):
-        var parsed = JSON.parse_string(FileAccess.get_file_as_string(metadata_path))
-        if parsed is Dictionary:
-            world_size_m = float(parsed.get("world_size_m", world_size_m))
-            var dem_info = parsed.get("dem", {})
-            if dem_info is Dictionary:
-                vertical_scale_m = float(dem_info.get("vertical_scale_m", vertical_scale_m))
+    _configure_region_assets()
     if not ResourceLoader.exists(heightmap_path):
         push_warning("Bihar terrain DEM not installed: " + heightmap_path)
         return
     build_terrain()
+
+
+
+func _configure_region_assets() -> void:
+    var registry_path := "res://assets/maps/bihar/regions.json"
+    if not FileAccess.file_exists(registry_path):
+        push_error("Bihar region registry is missing: " + registry_path)
+        return
+    var registry = JSON.parse_string(FileAccess.get_file_as_string(registry_path))
+    if not registry is Dictionary:
+        push_error("Bihar region registry is invalid JSON.")
+        return
+    var selected: Dictionary = {}
+    for entry in registry.get("regions", []):
+        if entry is Dictionary and str(entry.get("id", "")) == region_id:
+            selected = entry
+            break
+    if selected.is_empty():
+        push_warning("Unknown Bihar region '%s'; using Bihta." % region_id)
+        region_id = "bihta"
+        for entry in registry.get("regions", []):
+            if entry is Dictionary and str(entry.get("id", "")) == region_id:
+                selected = entry
+                break
+    if selected.is_empty():
+        return
+    var root := "res://assets/maps/bihar/"
+    heightmap_path = root + str(selected.get("dem", "bihta_dem.png"))
+    satellite_texture_path = root + str(selected.get("satellite", "bihta_satellite.png"))
+    var metadata_path := root + str(selected.get("metadata", "bihta_dem_metadata.json"))
+    if FileAccess.file_exists(metadata_path):
+        var parsed = JSON.parse_string(FileAccess.get_file_as_string(metadata_path))
+        if parsed is Dictionary:
+            world_size_m = float(parsed.get("world_size_m", selected.get("world_size_m", world_size_m)))
+            var dem_info = parsed.get("dem", {})
+            if dem_info is Dictionary:
+                vertical_scale_m = float(dem_info.get("vertical_scale_m", vertical_scale_m))
+    else:
+        push_error("Bihar region metadata is missing: " + metadata_path)
+
+
+func get_region_metadata() -> Dictionary:
+    var registry_path := "res://assets/maps/bihar/regions.json"
+    if not FileAccess.file_exists(registry_path):
+        return {}
+    var registry = JSON.parse_string(FileAccess.get_file_as_string(registry_path))
+    if not registry is Dictionary:
+        return {}
+    for entry in registry.get("regions", []):
+        if entry is Dictionary and str(entry.get("id", "")) == region_id:
+            return entry
+    return {}
 
 
 func build_terrain() -> void:
