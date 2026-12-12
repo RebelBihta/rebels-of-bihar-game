@@ -1,0 +1,41 @@
+name: Prepare Bihar city DEM and satellite maps
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/prepare-bihar-city-maps.yml"
+      - "tools/download_bihar_city_rasters.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prepare-bihar-city-maps
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install raster processing dependencies
+        run: python -m pip install --upgrade pip numpy rasterio requests pillow
+      - name: Download and process official open datasets for all requested regions
+        run: python tools/download_bihar_city_rasters.py
+      - name: Commit processed regional game assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/maps/bihar/patna assets/maps/bihar/gaya assets/maps/bihar/bodh_gaya assets/maps/bihar/nalanda assets/maps/bihar/rajgir assets/maps/bihar/vaishali assets/maps/bihar/sasaram_rohtas
+          git diff --cached --quiet && exit 0
+          git commit -m "Add Copernicus terrain and Sentinel-2 maps for Bihar cities"
+          git push
