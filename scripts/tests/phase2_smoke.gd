@@ -27,6 +27,13 @@ func _run_tests() -> void:
             _check(child is MeshInstance3D and child.get("mesh") != null, "farm plot is a generated terrain mesh")
             _check(bool(child.get_meta("terrain_conforming", false)), "farm plot is tagged as DEM-conforming")
     _check(terrain_following_fields == 18, "expanded Bihta map builds all eighteen DEM-conforming farm plots")
+    var crop_row_fields := 0
+    for child in scene.get_children():
+        if str(child.name).begins_with("BihtaAgriculturalField_") and str(child.name).ends_with("CropRows"):
+            crop_row_fields += 1
+            _check(child is MeshInstance3D and child.mesh != null, "farm crop ridges are batched into a generated mesh")
+            _check(bool(child.get_meta("terrain_conforming", false)) and int(child.get_meta("crop_row_count", 0)) >= 3, "crop rows follow DEM elevation and expose their row count")
+    _check(crop_row_fields == 18, "all eighteen Bihta farm plots receive terrain-conforming crop rows")
 
     # Resolve the autoload by node path: custom SceneTree scripts do not get
     # compile-time singleton identifiers in every headless invocation mode.
