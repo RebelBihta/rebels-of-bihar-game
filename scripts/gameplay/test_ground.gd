@@ -2210,3 +2210,51 @@ func _build_bihta_outskirts() -> void:
         var trunk_height := rng.randf_range(3.5, 6.0)
         _box(Vector3(tx, trunk_height * 0.5, tz), Vector3(0.55, trunk_height, 0.55), Color(0.25, 0.16, 0.10), Vector3.ZERO, false)
         _box(Vector3(tx, trunk_height + 2.0, tz), Vector3(3.8, 4.2, 3.8), Color(0.16, 0.30, 0.14), Vector3.ZERO, false)
+    _build_bihta_combat_encounters()
+
+
+## Adds terrain-conforming cover lanes around the authored Bihta market, logistics
+## and education gameplay districts. These are fictional encounter layouts.
+func _build_combat_cover_cluster(center: Vector2, zone_id: String, zone_label: String) -> void:
+    var sandbag := Color(0.48, 0.43, 0.32)
+    var concrete := Color(0.38, 0.40, 0.40)
+    var steel := Color(0.24, 0.28, 0.30)
+    var cover_specs: Array[Dictionary] = [
+        {"offset": Vector2(-13.0, 0.0), "size": Vector3(5.0, 1.15, 0.75), "color": sandbag, "yaw": 0.0},
+        {"offset": Vector2(-5.0, -5.0), "size": Vector3(4.2, 1.25, 0.7), "color": concrete, "yaw": 90.0},
+        {"offset": Vector2(5.0, -5.0), "size": Vector3(4.2, 1.25, 0.7), "color": concrete, "yaw": 90.0},
+        {"offset": Vector2(13.0, 0.0), "size": Vector3(5.0, 1.15, 0.75), "color": sandbag, "yaw": 0.0},
+        {"offset": Vector2(-5.0, 7.0), "size": Vector3(3.2, 1.45, 0.85), "color": steel, "yaw": 0.0},
+        {"offset": Vector2(7.0, 7.0), "size": Vector3(3.2, 1.45, 0.85), "color": steel, "yaw": 0.0}
+    ]
+    var cover_count := 0
+    for spec_index in range(cover_specs.size()):
+        var spec: Dictionary = cover_specs[spec_index]
+        var offset: Vector2 = spec["offset"]
+        var size: Vector3 = spec["size"]
+        var cover := _box(
+            Vector3(center.x + offset.x, size.y * 0.5, center.y + offset.y),
+            size, spec["color"], Vector3(0.0, float(spec["yaw"]), 0.0), true, true
+        )
+        cover.name = "BihtaCombatCover_%s_%02d" % [zone_id, spec_index]
+        cover.add_to_group("combat_cover")
+        cover.add_to_group("bihta_combat_poi_cover")
+        cover.set_meta("combat_poi_id", zone_id)
+        cover.set_meta("terrain_conforming", true)
+        cover_count += 1
+    var zone_marker := Node3D.new()
+    zone_marker.name = "BihtaCombatPOI_%s" % zone_id
+    zone_marker.add_to_group("bihta_combat_poi")
+    zone_marker.set_meta("cover_count", cover_count)
+    zone_marker.set_meta("terrain_conforming", true)
+    add_child(zone_marker)
+    _label(zone_label, Vector3(center.x, 8.0, center.y - 15.0))
+
+
+func _build_bihta_combat_encounters() -> void:
+    _build_combat_cover_cluster(Vector2(-1150.0, -1190.0), "MARKET_WEST", "MARKET COMBAT ZONE")
+    _build_combat_cover_cluster(Vector2(2050.0, 1310.0), "MARKET_EAST", "EAST MARKET COMBAT ZONE")
+    _build_combat_cover_cluster(Vector2(-1320.0, 1050.0), "LOGISTICS_YARD", "LOGISTICS YARD COMBAT ZONE")
+    _build_combat_cover_cluster(Vector2(2050.0, 2040.0), "CAMPUS_APPROACH", "CAMPUS APPROACH COMBAT ZONE")
+
+
