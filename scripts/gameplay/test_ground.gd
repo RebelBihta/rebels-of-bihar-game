@@ -1833,9 +1833,15 @@ func _build_village_courtyard(center: Vector2, variant: int) -> void:
 func _build_village_drain(center_x: float, center_z: float, length: float) -> void:
     var drain := _mat(Color(0.16, 0.19, 0.19))
     var lip := _mat(Color(0.48, 0.47, 0.42))
-    _terrain_strip_x("BihtaVillageDrainBed", center_x, center_z, length, 0.42, drain, 0.07, 32)
-    _terrain_strip_x("BihtaVillageDrainNorthLip", center_x, center_z - 0.32, length, 0.16, lip, 0.14, 32)
-    _terrain_strip_x("BihtaVillageDrainSouthLip", center_x, center_z + 0.32, length, 0.16, lip, 0.14, 32)
+    var drain_mesh_count := 0
+    var drain_bed := _terrain_strip_x("BihtaVillageDrainBed", center_x, center_z, length, 0.42, drain, 0.07, 32)
+    var north_lip := _terrain_strip_x("BihtaVillageDrainNorthLip", center_x, center_z - 0.32, length, 0.16, lip, 0.14, 32)
+    var south_lip := _terrain_strip_x("BihtaVillageDrainSouthLip", center_x, center_z + 0.32, length, 0.16, lip, 0.14, 32)
+    for drain_mesh in [drain_bed, north_lip, south_lip]:
+        if drain_mesh != null:
+            drain_mesh.set_meta("village_drain_mesh", true)
+            drain_mesh_count += 1
+    set_meta("village_drain_mesh_count", int(get_meta("village_drain_mesh_count", 0)) + drain_mesh_count)
     for crossing_index in range(3):
         var crossing_x := center_x - length * 0.34 + float(crossing_index) * length * 0.34
         var deck := _terrain_patch_xz(
