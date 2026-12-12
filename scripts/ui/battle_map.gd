@@ -92,10 +92,17 @@ func _gui_input(event: InputEvent) -> void:
 
 func _map_point(world_x: float, world_z: float) -> Vector2:
     var center := satellite_center if expanded and satellite_mode else Vector2.ZERO
-    return Vector2(
-        map_rect.position.x + (world_x - center.x + world_extent) / (world_extent * 2.0) * map_rect.size.x,
-        map_rect.position.y + (world_z - center.y + world_extent) / (world_extent * 2.0) * map_rect.size.y
-    )
+    var u := clampf((world_x - center.x + world_extent) / (world_extent * 2.0), 0.0, 1.0)
+    var v := clampf((world_z - center.y + world_extent) / (world_extent * 2.0), 0.0, 1.0)
+    if not expanded:
+        # Oblique terrain-card projection: the far edge is narrower, giving the
+        # DEM relief minimap a readable 2.5D battlefield-map perspective.
+        var top_inset := map_rect.size.x * 0.17
+        var bottom_inset := map_rect.size.x * 0.035
+        var left := lerpf(map_rect.position.x + top_inset, map_rect.position.x + bottom_inset, v)
+        var right := lerpf(map_rect.end.x - top_inset, map_rect.end.x - bottom_inset, v)
+        return Vector2(lerpf(left, right, u), map_rect.position.y + v * map_rect.size.y)
+    return Vector2(map_rect.position.x + u * map_rect.size.x, map_rect.position.y + v * map_rect.size.y)
 
 
 func _draw() -> void:
@@ -168,8 +175,16 @@ func _draw_bihta_minimap() -> void:
     map_rect = Rect2(Vector2(5, 5), size - Vector2(10, 10))
     draw_rect(map_rect, BG, true)
     if relief_texture != null:
-        # Hill-shaded DEM tile gives the compact tactical map readable terrain relief.
-        draw_texture_rect(relief_texture, map_rect, false, Color(1.0, 1.0, 1.0, 0.94))
+        # Draw the DEM hillshade as an oblique terrain card instead of a flat
+        # square. This is a lightweight 2.5D presentation for mobile HUDs.
+        var far_left := map_rect.position + Vector2(map_rect.size.x * 0.17, 0.0)
+        var far_right := map_rect.position + Vector2(map_rect.size.x * 0.83, 0.0)
+        var near_left := map_rect.position + Vector2(map_rect.size.x * 0.035, map_rect.size.y)
+        var near_right := map_rect.position + Vector2(map_rect.size.x * 0.965, map_rect.size.y)
+        var terrain_quad := PackedVector2Array([far_left, far_right, near_right, near_left])
+        var terrain_uv := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+        draw_polygon(terrain_quad, PackedColorArray([Color(1, 1, 1, 0.97)]), terrain_uv, relief_texture)
+        draw_polyline(PackedVector2Array([far_left, far_right, near_right, near_left, far_left]), Color(0.72, 0.84, 0.72, 0.9), 1.4, true)
     for i in range(1, 8):
         var p := float(i) / 8.0
         var x := map_rect.position.x + map_rect.size.x * p
