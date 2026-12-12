@@ -22,7 +22,7 @@ func _run_tests() -> void:
     # flat floating slabs on hillsides.
     var terrain_following_fields := 0
     for child in scene.get_children():
-        if str(child.name).begins_with("BihtaAgriculturalField_") and not str(child.name).ends_with("CropRows"):
+        if str(child.name).begins_with("BihtaAgriculturalField_") and not str(child.name).ends_with("CropRows") and not str(child.name).ends_with("Collision"):
             terrain_following_fields += 1
             _check(child is MeshInstance3D and child.get("mesh") != null, "farm plot is a generated terrain mesh")
             _check(bool(child.get_meta("terrain_conforming", false)), "farm plot is tagged as DEM-conforming")
@@ -47,14 +47,23 @@ func _run_tests() -> void:
     _check(roadside_tree_instances >= 40, "outer connectors receive a meaningful roadside tree belt")
     var utility_batches := 0
     var utility_poles := 0
+    var village_hand_pumps := 0
+    var village_drain_meshes := 0
     for child in scene.get_children():
         if str(child.name).begins_with("BihtaEastWestUtility") or str(child.name).begins_with("BihtaNorthSouthUtility"):
             utility_batches += 1
             _check(child is MultiMeshInstance3D and child.multimesh != null, "utility infrastructure is GPU-instanced")
             _check(bool(child.get_meta("terrain_conforming", false)), "utility poles and overhead lines follow the DEM")
-            utility_poles = maxi(utility_poles, int(child.get_meta("utility_pole_count", 0)))
+            if str(child.name).ends_with("Poles"):
+                utility_poles += int(child.get_meta("utility_pole_count", 0))
+        if bool(child.get_meta("village_hand_pump", false)):
+            village_hand_pumps += 1
+        if str(child.name).begins_with("BihtaVillageDrain"):
+            village_drain_meshes += 1
     _check(utility_batches == 6, "two connector routes build pole, crossarm and conductor batches")
     _check(utility_poles >= 50, "rural connector utility network has regular pole spacing")
+    _check(village_hand_pumps == 24, "all village homes receive a hand-pump courtyard prop")
+    _check(village_drain_meshes == 12, "four village sectors receive DEM-following open drains")
 
 
 
