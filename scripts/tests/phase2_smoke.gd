@@ -156,6 +156,34 @@ func _run_tests() -> void:
     var gaya_osm = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/bihar/gaya/osm_features.json"))
     _check(gaya_osm is Dictionary and str(gaya_osm.get("status", "")) in ["ready", "unavailable"], "Gaya OSM state is explicit; no fabricated fallback geometry is accepted")
     _check(terrain_config.has_method("_make_material"), "terrain builder exposes its satellite material factory")
+    # Exercise the real non-Bihta renderer against downloaded Patna DEM/OSM
+    # assets, not just a script preload. This catches malformed vector payloads,
+    # terrain projection errors and missing runtime meshes in the regional path.
+    var regional_terrain = terrain_script.new()
+    regional_terrain.region_id = "patna"
+    regional_terrain.name = "PatnaRegionalSmokeTerrain"
+    root.add_child(regional_terrain)
+    await process_frame
+    _check(bool(regional_terrain.get("_terrain_ready")), "Patna DEM builds a live regional 3D terrain")
+    var regional_city = osm_city_script.new()
+    regional_city.setup("patna", regional_terrain)
+    regional_city.name = "PatnaOSMRuntimeSmoke"
+    root.add_child(regional_city)
+    await process_frame
+    _check(regional_city.is_in_group("regional_map_features"), "Patna OSM layer activates from packaged source data")
+    _check(regional_city.get_feature_counts().get("roads", 0) > 0, "Patna OSM roads are available to the 3D renderer")
+    _check(regional_city.get_feature_counts().get("buildings", 0) > 0, "Patna OSM building footprints are available to the 3D renderer")
+    var regional_road_meshes := 0
+    var regional_building_meshes := 0
+    for feature_child in regional_city.get_children():
+        if str(feature_child.name).begins_with("OSMRoads_") and feature_child is MeshInstance3D and feature_child.mesh != null:
+            regional_road_meshes += 1
+        if str(feature_child.name) == "OSMExtrudedBuildings" and feature_child is MeshInstance3D and feature_child.mesh != null:
+            regional_building_meshes += 1
+    _check(regional_road_meshes > 0, "Patna OSM roads generate visible 3D meshes")
+    _check(regional_building_meshes == 1, "Patna OSM building footprints extrude into a 3D city mesh")
+    regional_city.free()
+    regional_terrain.free()
     terrain_config.free()
 
     var player = scene.get("player")
