@@ -2168,6 +2168,7 @@ func _build_bihta_outskirts() -> void:
             var sz := yard.y - 34.0 + float(shed_index / 2) * 68.0
             _box(Vector3(sx, 7.0, sz), Vector3(48, 14, 38), Color(0.43, 0.47, 0.48), Vector3.ZERO, true, true)
             _box(Vector3(sx, 14.25, sz), Vector3(50, 0.5, 40), Color(0.22, 0.25, 0.28), Vector3.ZERO, true)
+            _build_building_facade(Vector2(sx, sz), 48.0, 14.0, 38.0, yard_index * 4 + shed_index, false)
         for container_index in range(8):
             var cx := yard.x - 72.0 + float(container_index % 4) * 42.0
             var cz := yard.y + 54.0 + float(container_index / 4) * 18.0
@@ -2183,6 +2184,7 @@ func _build_bihta_outskirts() -> void:
         var cx := campus.x - 92.0 + float(campus_index) * 92.0
         _box(Vector3(cx, 10.0, campus.y), Vector3(70, 20, 48), Color(0.68, 0.68, 0.62), Vector3.ZERO, true, true)
         _box(Vector3(cx, 20.25, campus.y), Vector3(74, 0.5, 52), Color(0.24, 0.29, 0.34), Vector3.ZERO, true)
+        _build_building_facade(Vector2(cx, campus.y), 70.0, 20.0, 48.0, campus_index, true)
         _label(campus_names[campus_index], Vector3(cx, 27.0, campus.y - 34.0))
     _label("BIHTA EDUCATION & TECH CORRIDOR", Vector3(campus.x, 34.0, campus.y + 135.0))
 
@@ -2262,5 +2264,52 @@ func _build_bihta_combat_encounters() -> void:
     _build_combat_cover_cluster(Vector2(2050.0, 1310.0), "MARKET_EAST", "EAST MARKET COMBAT ZONE")
     _build_combat_cover_cluster(Vector2(-1320.0, 1050.0), "LOGISTICS_YARD", "LOGISTICS YARD COMBAT ZONE")
     _build_combat_cover_cluster(Vector2(2050.0, 2040.0), "CAMPUS_APPROACH", "CAMPUS APPROACH COMBAT ZONE")
+
+
+
+
+## Adds simple, low-poly façade cues so large map buildings read as playable
+## places instead of plain boxes. Details are visual-only and mobile friendly.
+func _build_building_facade(center: Vector2, width: float, height: float, length: float, variant: int, institutional: bool = false) -> void:
+    var glass := Color(0.12, 0.25, 0.31) if institutional else Color(0.19, 0.24, 0.25)
+    var trim := Color(0.72, 0.72, 0.65) if institutional else Color(0.36, 0.38, 0.38)
+    var door_color := Color(0.24, 0.29, 0.32) if institutional else Color(0.22, 0.24, 0.25)
+    var front_z := center.y + length * 0.5 + 0.14
+    var door_width := 9.0 if institutional else 11.0
+    var door_height := 5.4 if institutional else 6.0
+    var door := _box(
+        Vector3(center.x, door_height * 0.5, front_z),
+        Vector3(door_width, door_height, 0.18), door_color, Vector3.ZERO, false
+    )
+    door.name = "BihtaBuildingFacadeDoor_%02d" % variant
+    door.set_meta("building_facade_detail", true)
+    var columns := 2
+    for floor_index in range(2):
+        for window_index in range(columns):
+            var x_offset := (float(window_index) - 0.5) * width * 0.52
+            var window_y := 8.0 + float(floor_index) * 3.0 if institutional else 9.0 + float(floor_index) * 2.4
+            var window_width := 6.5 if institutional else 4.0
+            var window_height := 2.2 if institutional else 1.15
+            var window := _box(
+                Vector3(center.x + x_offset, window_y, front_z + 0.12),
+                Vector3(window_width, window_height, 0.12), glass, Vector3.ZERO, false
+            )
+            window.name = "BihtaBuildingFacadeWindow_%02d_%d_%d" % [variant, floor_index, window_index]
+            window.set_meta("building_facade_detail", true)
+            var sill := _box(
+                Vector3(center.x + x_offset, window_y - window_height * 0.5 - 0.12, front_z + 0.19),
+                Vector3(window_width + 0.35, 0.14, 0.16), trim, Vector3.ZERO, false
+            )
+            sill.name = "BihtaBuildingFacadeSill_%02d_%d_%d" % [variant, floor_index, window_index]
+            sill.set_meta("building_facade_detail", true)
+    if not institutional:
+        for vent_index in range(2):
+            var vent := _box(
+                Vector3(center.x + (float(vent_index) - 0.5) * width * 0.55, height + 1.1, center.y),
+                Vector3(2.2, 1.4, 2.0), trim, Vector3.ZERO, false
+            )
+            vent.name = "BihtaWarehouseRoofVent_%02d_%d" % [variant, vent_index]
+            vent.set_meta("building_facade_detail", true)
+    _label("CAMPUS BLOCK" if institutional else "WAREHOUSE", Vector3(center.x, height + 1.0, front_z + 0.4))
 
 
