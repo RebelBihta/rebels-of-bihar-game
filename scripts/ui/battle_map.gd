@@ -8,6 +8,8 @@ var expanded := false
 var satellite_mode := false
 var satellite_texture: Texture2D
 var relief_texture: Texture2D
+var satellite_world_size_m := 6000.0
+var satellite_region_name := "BIHTA / AMHARA"
 var satellite_zoom := 1
 var satellite_center := Vector2.ZERO
 var satellite_pan := Vector2.ZERO
@@ -31,8 +33,7 @@ func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_STOP
     process_mode = Node.PROCESS_MODE_ALWAYS
     custom_minimum_size = Vector2(154, 154)
-    if ResourceLoader.exists("res://assets/maps/bihar/bihta_satellite.png"):
-        satellite_texture = load("res://assets/maps/bihar/bihta_satellite.png") as Texture2D
+    _load_region_map_assets()
     _build_relief_texture()
     _set_minimap_layout()
     _setup_3d_viewports()
@@ -199,9 +200,49 @@ func _draw() -> void:
     else:
         _draw_bihta_minimap()
 
+func _load_region_map_assets() -> void:
+    var registry_path := "res://assets/maps/bihar/regions.json"
+    if not FileAccess.file_exists(registry_path):
+        return
+    var registry = JSON.parse_string(FileAccess.get_file_as_string(registry_path))
+    if not registry is Dictionary:
+        return
+    var selected: Dictionary = {}
+    for entry in registry.get("regions", []):
+        if entry is Dictionary and str(entry.get("id", "")) == GameSettings.map_region_id:
+            selected = entry
+            break
+    if selected.is_empty():
+        return
+    var root := "res://assets/maps/bihar/"
+    var satellite_path := root + str(selected.get("satellite", "bihta_satellite.png"))
+    var metadata_path := root + str(selected.get("metadata", "bihta_dem_metadata.json"))
+    if ResourceLoader.exists(satellite_path):
+        satellite_texture = load(satellite_path) as Texture2D
+    satellite_region_name = str(selected.get("name", "BIHAR")).to_upper()
+    if FileAccess.file_exists(metadata_path):
+        var metadata = JSON.parse_string(FileAccess.get_file_as_string(metadata_path))
+        if metadata is Dictionary:
+            satellite_world_size_m = float(metadata.get("world_size_m", satellite_world_size_m))
+
+
 func _build_relief_texture() -> void:
-    var dem_path := "res://assets/maps/bihar/bihta_dem.png"
-    var metadata_path := "res://assets/maps/bihar/bihta_dem_metadata.json"
+    var registry_path := "res://assets/maps/bihar/regions.json"
+    if not FileAccess.file_exists(registry_path):
+        return
+    var registry = JSON.parse_string(FileAccess.get_file_as_string(registry_path))
+    if not registry is Dictionary:
+        return
+    var selected: Dictionary = {}
+    for entry in registry.get("regions", []):
+        if entry is Dictionary and str(entry.get("id", "")) == GameSettings.map_region_id:
+            selected = entry
+            break
+    if selected.is_empty():
+        return
+    var root := "res://assets/maps/bihar/"
+    var dem_path := root + str(selected.get("dem", "bihta_dem.png"))
+    var metadata_path := root + str(selected.get("metadata", "bihta_dem_metadata.json"))
     if not ResourceLoader.exists(dem_path):
         return
     var dem_texture := load(dem_path) as Texture2D
@@ -210,8 +251,8 @@ func _build_relief_texture() -> void:
     var dem := dem_texture.get_image()
     if dem == null or dem.is_empty():
         return
-    var world_size := 6000.0
-    var vertical_scale := 8.925
+    var world_size := satellite_world_size_m
+    var vertical_scale := 260.0
     if FileAccess.file_exists(metadata_path):
         var metadata = JSON.parse_string(FileAccess.get_file_as_string(metadata_path))
         if metadata is Dictionary:
@@ -337,7 +378,7 @@ func _draw_world_map_markers() -> void:
 
 
 func _draw_satellite_map() -> void:
-    draw_string(ThemeDB.fallback_font, Vector2(22, 32), "BIHTA / AMHARA  •  SATELLITE MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
+    draw_string(ThemeDB.fallback_font, Vector2(22, 32), satellite_region_name + "  •  SATELLITE MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
     draw_string(ThemeDB.fallback_font, Vector2(22, 55), "COPERNICUS SENTINEL-2  •  6 KM AREA  •  NORTH UP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
     var map_side := minf(size.x - 36.0, size.y - 210.0)
     map_rect = Rect2(Vector2((size.x - map_side) * 0.5, 70), Vector2(map_side, map_side))
@@ -345,11 +386,12 @@ func _draw_satellite_map() -> void:
     if is_instance_valid(player):
         satellite_center = Vector2(player.global_position.x, player.global_position.z)
     satellite_center += satellite_pan
-    world_extent = 3000.0 / float(satellite_zoom)
+    world_extent = satellite_world_size_m * 0.5 / float(satellite_zoom)
     var source_size := Vector2(float(satellite_texture.get_width()), float(satellite_texture.get_height())) / float(satellite_zoom)
-    var source_origin := Vector2((satellite_center.x + 3000.0) / 6000.0 * satellite_texture.get_width() - source_size.x * 0.5, (satellite_center.y + 3000.0) / 6000.0 * satellite_texture.get_height() - source_size.y * 0.5)
-    source_origin.x = clampf(source_origin.x, 0.0, float(satellite_texture.get_width()) - source_size.x)
-    source_origin.y = clampf(source_origin.y, 0.0, float(satellite_texture.get_height()) - source_size.y)
+    var half_world := satellite_world_size_m * 0.5
+    var source_origin := Vector2((satellite_center.x + half_world) / satellite_world_size_m * satellite_texture.get_width() - source_size.x * 0.5, (satellite_center.y + half_world) / satellite_world_size_m * satellite_texture.get_height() - source_size.y * 0.5)
+    source_origin.x = clampf(source_origin.x, 0.0, maxf(0.0, float(satellite_texture.get_width()) - source_size.x))
+    source_origin.y = clampf(source_origin.y, 0.0, maxf(0.0, float(satellite_texture.get_height()) - source_size.y))
     draw_texture_rect_region(satellite_texture, map_rect, Rect2(source_origin, source_size), Color.WHITE, false)
     draw_rect(map_rect, Color(0.92, 0.96, 0.92, 0.9), false, 2.0)
     draw_string(ThemeDB.fallback_font, map_rect.position + Vector2(12, 24), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
