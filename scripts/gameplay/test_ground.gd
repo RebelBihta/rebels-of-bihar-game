@@ -34,6 +34,7 @@ var match_flow
 var match_status_label: Label
 var match_button: Button
 var queue_mode_option: OptionButton
+var map_region_option: OptionButton
 var revive_button: Button
 var squad_command_option: OptionButton
 var share_medkit_button: Button
@@ -362,7 +363,8 @@ func _build_world() -> void:
     var terrain_data_available := ResourceLoader.exists("res://assets/maps/bihar/bihta_dem.png")
     if terrain_data_available:
         var terrain := BiharTerrainScript.new()
-        terrain.name = "BihtaDEMDrivenTerrain"
+        terrain.region_id = GameSettings.map_region_id
+        terrain.name = "BiharRegionalDEMDrivenTerrain"
         # Real geographic span and vertical relief are loaded from the DEM metadata.
         terrain.grid_resolution = 257
         terrain.generate_collision = true
@@ -383,6 +385,13 @@ func _build_world() -> void:
         wall_x.get_child(1).visible = false
         var wall_z := _box(Vector3(0, 12, world_edge * s), Vector3(6000, 24, 20), invisible)
         wall_z.get_child(1).visible = false
+
+    # Hand-authored village/campus props below are specific to Bihta.
+    # Other regions use their own measured terrain and satellite imagery only,
+    # rather than receiving fictional Bihta structures at unrelated coordinates.
+    if GameSettings.map_region_id != "bihta":
+        _label(GameSettings.map_region_id.replace("_", " ").to_upper() + "  •  DEM / SATELLITE TERRAIN", Vector3(-180.0, 18.0, -180.0))
+        return
 
     # Field patches (cosmetic)
     var field_colors := [Color(0.42, 0.5, 0.2), Color(0.5, 0.52, 0.22), Color(0.33, 0.42, 0.18), Color(0.55, 0.5, 0.25)]
@@ -1273,6 +1282,17 @@ func _build_safe_zone() -> void:
     safe_zone.status_changed.connect(_on_zone_status_changed)
 
 
+func _on_map_region_selected(index: int) -> void:
+    if map_region_option == null or index < 0 or index >= map_region_option.item_count:
+        return
+    var next_region := str(map_region_option.get_item_metadata(index))
+    if next_region.is_empty() or next_region == GameSettings.map_region_id:
+        return
+    GameSettings.map_region_id = next_region
+    GameSettings.save_settings()
+    get_tree().reload_current_scene()
+
+
 func _build_hud() -> void:
     var hud := CanvasLayer.new()
     add_child(hud)
@@ -1283,6 +1303,23 @@ func _build_hud() -> void:
     info_label.add_theme_constant_override("shadow_offset_x", 1)
     info_label.add_theme_constant_override("shadow_offset_y", 1)
     hud.add_child(info_label)
+
+    map_region_option = OptionButton.new()
+    map_region_option.name = "BiharRegionSelector"
+    map_region_option.position = Vector2(220, 12)
+    map_region_option.custom_minimum_size = Vector2(190, 38)
+    var region_names := ["Bihta / Amhara", "Patna", "Gaya", "Bodh Gaya", "Nalanda", "Rajgir", "Vaishali", "Sasaram / Rohtas"]
+    var region_ids := ["bihta", "patna", "gaya", "bodh_gaya", "nalanda", "rajgir", "vaishali", "sasaram_rohtas"]
+    var selected_index := 0
+    for index in range(region_ids.size()):
+        map_region_option.add_item(region_names[index])
+        map_region_option.set_item_metadata(index, region_ids[index])
+        if region_ids[index] == GameSettings.map_region_id:
+            selected_index = index
+    map_region_option.select(selected_index)
+    map_region_option.tooltip_text = "Switch to another measured Bihar terrain region. The practice scene reloads."
+    map_region_option.item_selected.connect(_on_map_region_selected)
+    hud.add_child(map_region_option)
 
     aim_button = Button.new()
     aim_button.name = "AimToggleButton"
