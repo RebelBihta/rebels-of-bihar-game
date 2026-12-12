@@ -170,6 +170,9 @@ func _run_tests() -> void:
     var terrain_collision = scene.find_child("BiharTerrainChunkCollision_1_1", true, false)
     _check(terrain_collision is StaticBody3D and int(terrain_collision.get_meta("collision_sample_step", 1)) == 2, "large-area terrain collision uses reduced LOD sampling for mobile efficiency")
     _check(bool(terrain_instance.get("_terrain_ready")), "Copernicus DEM height sampler is initialized")
+    _check(terrain_instance.has_method("get_satellite_vegetation_count"), "satellite terrain exposes scalable vegetation scatter")
+    _check(int(terrain_instance.call("get_satellite_vegetation_count")) >= 0, "satellite vegetation scatter reports a valid instance count")
+    _check(terrain_instance.find_child("SatelliteTreeTrunks", true, false) != null and terrain_instance.find_child("SatelliteTreeCanopies", true, false) != null, "large-area vegetation uses two batched low-poly MultiMeshes")
     var satellite_material = near_terrain_chunk.get_active_material(0) if near_terrain_chunk != null else null
     _check(satellite_material is StandardMaterial3D and satellite_material.albedo_texture != null, "Sentinel-2 satellite image is bound to the terrain material")
     var battle_map = scene.get("battle_map")
