@@ -95,6 +95,15 @@ func _run_tests() -> void:
     _check(combat_poi_markers == 4, "four Bihta gameplay districts expose tactical combat encounter markers")
     _check(combat_poi_cover == 24, "four combat districts receive twenty-four collision-enabled cover objects")
     _check(building_facade_details >= 100, "industrial and campus buildings receive detailed doors, windows, sills and roof vents")
+    var supply_outposts: Array[Node] = scene.get_nodes_in_group("bihta_building_interior")
+    var district_caches: Array[Node] = scene.get_nodes_in_group("bihta_district_supply_cache")
+    var outpost_loot := 0
+    for outpost in supply_outposts:
+        _check(bool(outpost.get_meta("enterable", false)), "Bihta field outpost is marked enterable")
+        _check(int(outpost.get_meta("loot_count", 0)) == 4, "each field outpost receives four deterministic loot pickups")
+        outpost_loot += int(outpost.get_meta("loot_count", 0))
+    _check(supply_outposts.size() == 4, "four enterable supply outposts are built across Bihta combat districts")
+    _check(district_caches.size() == 4 and outpost_loot == 16, "all four districts receive their own physical supply cache and sixteen loot pickups")
 
 
 
