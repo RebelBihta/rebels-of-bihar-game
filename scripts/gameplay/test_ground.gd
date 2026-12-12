@@ -167,7 +167,7 @@ func _box(pos: Vector3, size: Vector3, color: Color, rot_deg: Vector3 = Vector3.
     return root
 
 
-func _label(text: String, pos: Vector3) -> void:
+func _label(text: String, pos: Vector3) -> Label3D:
     var l := Label3D.new()
     l.text = text
     var label_position := pos
@@ -179,6 +179,7 @@ func _label(text: String, pos: Vector3) -> void:
     l.outline_size = 12
     l.modulate = Color(1, 0.85, 0.85)
     add_child(l)
+    return l
 
 
 # ---------------------------------------------------------------- world
@@ -203,9 +204,9 @@ func _terrain_strip_x(node_name: String, center_x: float, center_z: float, lengt
             surface.add_vertex(Vector3(x, _terrain_height_at(x, z) + y_offset, z))
     for i in range(safe_segments):
         var a := i * 2
-        var b := a + 1
-        var c := a + 2
-        var d := a + 3
+        var b: int = a + 1
+        var c: int = a + 2
+        var d: int = a + 3
         surface.add_index(a)
         surface.add_index(c)
         surface.add_index(b)
@@ -552,7 +553,13 @@ func _build_bihta_market() -> void:
 
 func _build_canal_bridge() -> void:
     # Canal water and concrete banks follow the DEM instead of remaining flat slabs.
-    _terrain_strip_x("BihtaCanalWater", 0.0, -80.0, 200.0, 7.0, _mat(Color(0.08, 0.28, 0.42)), 0.045, 128)
+    var canal_water_material: Material = _mat(Color(0.08, 0.28, 0.42))
+    var canal_water_shader := load("res://shaders/bihta_canal_water.gdshader") as Shader
+    if canal_water_shader != null:
+        var animated_water := ShaderMaterial.new()
+        animated_water.shader = canal_water_shader
+        canal_water_material = animated_water
+    _terrain_strip_x("BihtaCanalWater", 0.0, -80.0, 200.0, 7.0, canal_water_material, 0.045, 128)
     _terrain_strip_x("BihtaCanalNorthBank", 0.0, -84.1, 200.0, 0.8, _mat(Color(0.42, 0.43, 0.42)), 0.23, 128)
     _terrain_strip_x("BihtaCanalSouthBank", 0.0, -75.9, 200.0, 0.8, _mat(Color(0.42, 0.43, 0.42)), 0.23, 128)
     # Raised deck follows the DEM and uses the exact same mesh for collision.
@@ -1792,6 +1799,320 @@ func _build_outskirts_house(center: Vector2, variant: int) -> void:
         _box(Vector3(center.x + side * width * 0.27, 2.45, center.y - depth * 0.5 - 0.045), Vector3(1.0, 0.9, 0.08), Color(0.20, 0.31, 0.34), Vector3.ZERO, false)
 
 
+## Batches subtle DEM-following crop ridges into one mesh per field.
+## This adds agricultural scale without pretending the flat Bihta DEM contains hills.
+## Small walled courtyards, hand pumps and household utility details for the village clusters.
+## Each object is placed through _box(), which offsets its base using the local DEM.
+func _build_village_courtyard(center: Vector2, variant: int) -> void:
+    var wall := Color(0.58, 0.52, 0.42)
+    var gate := Color(0.25, 0.19, 0.13)
+    var concrete := Color(0.42, 0.42, 0.39)
+    var half_x := 7.0
+    var half_z := 7.5
+    var wall_height := 1.35
+    var wall_thickness := 0.22
+    _box(Vector3(center.x - 3.0, wall_height * 0.5, center.y + half_z), Vector3(8.0, wall_height, wall_thickness), wall, Vector3.ZERO, true)
+    _box(Vector3(center.x + 5.0, wall_height * 0.5, center.y + half_z), Vector3(4.0, wall_height, wall_thickness), wall, Vector3.ZERO, true)
+    _box(Vector3(center.x, wall_height * 0.5, center.y - half_z), Vector3(14.0, wall_height, wall_thickness), wall, Vector3.ZERO, true)
+    _box(Vector3(center.x - half_x, wall_height * 0.5, center.y), Vector3(wall_thickness, wall_height, 15.0), wall, Vector3.ZERO, true)
+    _box(Vector3(center.x + half_x, wall_height * 0.5, center.y), Vector3(wall_thickness, wall_height, 15.0), wall, Vector3.ZERO, true)
+    _box(Vector3(center.x + 1.0, 0.75, center.y + half_z), Vector3(2.0, 1.5, 0.16), gate, Vector3.ZERO, false)
+    _box(Vector3(center.x + 4.0, 0.10, center.y + 3.2), Vector3(2.2, 0.20, 2.2), concrete, Vector3.ZERO, false)
+    var pump_color := Color(0.16, 0.34, 0.38) if variant % 2 == 0 else Color(0.34, 0.38, 0.34)
+    var pump_column := _box(Vector3(center.x + 4.0, 0.95, center.y + 3.2), Vector3(0.18, 1.7, 0.18), pump_color, Vector3.ZERO, false)
+    pump_column.name = "BihtaVillageHandPump"
+    pump_column.set_meta("village_hand_pump", true)
+    _box(Vector3(center.x + 4.45, 1.62, center.y + 3.2), Vector3(0.95, 0.12, 0.12), pump_color, Vector3(0, 0, -12), false)
+    _box(Vector3(center.x + 4.0, 1.15, center.y + 3.2), Vector3(0.12, 0.9, 0.12), pump_color, Vector3.ZERO, false)
+    if variant % 3 == 0:
+        _box(Vector3(center.x - 4.2, 1.0, center.y - 3.8), Vector3(3.2, 2.0, 2.8), Color(0.48, 0.39, 0.28), Vector3.ZERO, true)
+        _box(Vector3(center.x - 4.2, 2.1, center.y - 3.8), Vector3(3.6, 0.22, 3.2), Color(0.28, 0.24, 0.20), Vector3.ZERO, false)
+
+
+## Open, shallow roadside drains with DEM-following concrete lips.
+func _build_village_drain(center_x: float, center_z: float, length: float) -> void:
+    var drain := _mat(Color(0.16, 0.19, 0.19))
+    var lip := _mat(Color(0.48, 0.47, 0.42))
+    var drain_mesh_count := 0
+    var drain_bed := _terrain_strip_x("BihtaVillageDrainBed", center_x, center_z, length, 0.42, drain, 0.07, 32)
+    var north_lip := _terrain_strip_x("BihtaVillageDrainNorthLip", center_x, center_z - 0.32, length, 0.16, lip, 0.14, 32)
+    var south_lip := _terrain_strip_x("BihtaVillageDrainSouthLip", center_x, center_z + 0.32, length, 0.16, lip, 0.14, 32)
+    for drain_mesh in [drain_bed, north_lip, south_lip]:
+        if drain_mesh != null:
+            drain_mesh.set_meta("village_drain_mesh", true)
+            drain_mesh_count += 1
+    set_meta("village_drain_mesh_count", int(get_meta("village_drain_mesh_count", 0)) + drain_mesh_count)
+    for crossing_index in range(3):
+        var crossing_x := center_x - length * 0.34 + float(crossing_index) * length * 0.34
+        var deck := _terrain_patch_xz(
+            "BihtaVillageCulvertDeck_%02d" % crossing_index,
+            crossing_x, center_z, 3.4, 1.55, _mat(Color(0.49, 0.49, 0.46)), 0.28, 3, 3
+        )
+        if deck != null:
+            deck.set_meta("village_drain_crossing", true)
+
+
+func _build_crop_rows(field_name: String, center_x: float, center_z: float, width: float, length: float, row_count: int = 9) -> MeshInstance3D:
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var rows := maxi(3, row_count)
+    var segments := 24
+    var row_width := 0.72
+    for row_index in range(rows):
+        var row_x := center_x - width * 0.5 + (float(row_index) + 0.5) * width / float(rows)
+        var first_vertex: int = row_index * (segments + 1) * 2
+        for segment in range(segments + 1):
+            var tz := float(segment) / float(segments)
+            var z := center_z - length * 0.5 + tz * length
+            for side in [-1.0, 1.0]:
+                var x := row_x + float(side) * row_width * 0.5
+                surface.add_vertex(Vector3(x, _terrain_height_at(x, z) + 0.075, z))
+        for segment in range(segments):
+            var a: int = first_vertex + segment * 2
+            var b := a + 1
+            var c := a + 2
+            var d := a + 3
+            surface.add_index(a)
+            surface.add_index(c)
+            surface.add_index(b)
+            surface.add_index(b)
+            surface.add_index(c)
+            surface.add_index(d)
+    surface.generate_normals()
+    var mesh := surface.commit()
+    if mesh == null:
+        return null
+    var rows_node := MeshInstance3D.new()
+    rows_node.name = field_name + "CropRows"
+    rows_node.mesh = mesh
+    rows_node.material_override = _mat(Color(0.25, 0.34, 0.13))
+    rows_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    rows_node.set_meta("terrain_conforming", true)
+    rows_node.set_meta("crop_row_count", rows)
+    add_child(rows_node)
+    return rows_node
+
+
+## GPU-instanced roadside tree belts follow the DEM along the outer connectors.
+## These are generic vegetation dressing, not a claim about surveyed tree locations.
+func _build_roadside_tree_belt(node_name: String, start: Vector2, finish: Vector2, side_offset: float) -> int:
+    var road_vector := finish - start
+    var road_length := road_vector.length()
+    if road_length < 1.0:
+        return 0
+    var direction := road_vector / road_length
+    var side := Vector2(-direction.y, direction.x) * side_offset
+    var spacing: float = [150.0, 120.0, 95.0][GameSettings.graphics_quality]
+    var count := maxi(2, int(floor(road_length / spacing)))
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.15
+    trunk_mesh.bottom_radius = 0.24
+    trunk_mesh.height = 4.0
+    var crown_mesh := SphereMesh.new()
+    crown_mesh.radius = 1.0
+    crown_mesh.height = 2.0
+    var trunks := MultiMesh.new()
+    trunks.transform_format = MultiMesh.TRANSFORM_3D
+    trunks.mesh = trunk_mesh
+    trunks.instance_count = count
+    var crowns := MultiMesh.new()
+    crowns.transform_format = MultiMesh.TRANSFORM_3D
+    crowns.mesh = crown_mesh
+    crowns.instance_count = count
+    for i in range(count):
+        var t := (float(i) + 0.5) / float(count)
+        var point := start.lerp(finish, t) + side
+        var ground_y := _terrain_height_at(point.x, point.y)
+        var scale := rng.randf_range(0.82, 1.18)
+        var yaw := rng.randf_range(-0.35, 0.35)
+        var trunk_basis := Basis(Vector3.UP, yaw).scaled(Vector3(0.9, scale, 0.9))
+        trunks.set_instance_transform(i, Transform3D(trunk_basis, Vector3(point.x, ground_y + 2.0 * scale, point.y)))
+        var crown_basis := Basis(Vector3.UP, yaw).scaled(Vector3(1.65 * scale, 2.0 * scale, 1.65 * scale))
+        crowns.set_instance_transform(i, Transform3D(crown_basis, Vector3(point.x, ground_y + 5.0 * scale, point.y)))
+    var trunk_batch := MultiMeshInstance3D.new()
+    trunk_batch.name = node_name + "Trunks"
+    trunk_batch.multimesh = trunks
+    trunk_batch.material_override = _mat(Color(0.30, 0.20, 0.12))
+    trunk_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(trunk_batch)
+    var crown_batch := MultiMeshInstance3D.new()
+    crown_batch.name = node_name + "Canopies"
+    crown_batch.multimesh = crowns
+    crown_batch.material_override = _mat(Color(0.16, 0.34, 0.14))
+    crown_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(crown_batch)
+    trunk_batch.set_meta("terrain_conforming", true)
+    crown_batch.set_meta("terrain_conforming", true)
+    crown_batch.set_meta("tree_instance_count", count)
+    return count
+
+
+func _build_roadside_tree_belts() -> void:
+    var total := 0
+    var east_west_start := Vector2(-2800.0, -900.0)
+    var east_west_end := Vector2(2800.0, -850.0)
+    var north_south_start := Vector2(900.0, -2800.0)
+    var north_south_end := Vector2(900.0, 2800.0)
+    for side in [-1.0, 1.0]:
+        total += _build_roadside_tree_belt("BihtaEastWestRoadside_%s" % str(side), east_west_start, east_west_end, side * 16.0)
+        total += _build_roadside_tree_belt("BihtaNorthSouthRoadside_%s" % str(side), north_south_start, north_south_end, side * 14.0)
+    set_meta("roadside_tree_instance_count", total)
+
+
+## Utility poles and overhead conductors along the two authored Bihta connector roads.
+## All pole bases and wire endpoints sample the installed DEM; this is gameplay dressing.
+func _build_utility_line(node_name: String, start: Vector2, finish: Vector2, side_offset: float) -> int:
+    var line := finish - start
+    var length := line.length()
+    if length < 100.0:
+        return 0
+    var direction := line / length
+    var side := Vector2(-direction.y, direction.x) * side_offset
+    var count := maxi(3, int(floor(length / 190.0)) + 1)
+    var pole_mesh := CylinderMesh.new()
+    pole_mesh.top_radius = 0.105
+    pole_mesh.bottom_radius = 0.16
+    pole_mesh.height = 7.2
+    var pole_batch := MultiMesh.new()
+    pole_batch.transform_format = MultiMesh.TRANSFORM_3D
+    pole_batch.mesh = pole_mesh
+    pole_batch.instance_count = count
+    var arm_mesh := BoxMesh.new()
+    arm_mesh.size = Vector3(2.6, 0.14, 0.18)
+    var arm_batch := MultiMesh.new()
+    arm_batch.transform_format = MultiMesh.TRANSFORM_3D
+    arm_batch.mesh = arm_mesh
+    arm_batch.instance_count = count
+    var wire_mesh := CylinderMesh.new()
+    wire_mesh.top_radius = 0.025
+    wire_mesh.bottom_radius = 0.025
+    wire_mesh.height = 1.0
+    var wire_batch := MultiMesh.new()
+    wire_batch.transform_format = MultiMesh.TRANSFORM_3D
+    wire_batch.mesh = wire_mesh
+    wire_batch.instance_count = (count - 1) * 2
+    var previous_top := Vector3.ZERO
+    for i in range(count):
+        var t := float(i) / float(count - 1)
+        var point := start.lerp(finish, t) + side
+        var ground_y := _terrain_height_at(point.x, point.y)
+        var pole_pos := Vector3(point.x, ground_y + 3.6, point.y)
+        pole_batch.set_instance_transform(i, Transform3D(Basis.IDENTITY, pole_pos))
+        var yaw := atan2(direction.x, direction.y)
+        var arm_basis := Basis(Vector3.UP, yaw)
+        arm_batch.set_instance_transform(i, Transform3D(arm_basis, Vector3(point.x, ground_y + 6.75, point.y)))
+        var current_top := Vector3(point.x, ground_y + 7.05, point.y)
+        if i > 0:
+            for wire_index in range(2):
+                var sag := Vector3(0.0, -0.45 - float(wire_index) * 0.12, 0.0)
+                var from_point := previous_top + sag
+                var to_point := current_top + sag
+                var span := to_point - from_point
+                var wire_basis := Basis(Quaternion(Vector3.UP, span.normalized())).scaled(Vector3(1.0, span.length(), 1.0))
+                wire_batch.set_instance_transform((i - 1) * 2 + wire_index, Transform3D(wire_basis, (from_point + to_point) * 0.5))
+        previous_top = current_top
+    for spec in [
+        {"suffix": "Poles", "batch": pole_batch, "material": _mat(Color(0.34, 0.31, 0.25))},
+        {"suffix": "Crossarms", "batch": arm_batch, "material": _mat(Color(0.38, 0.34, 0.27))},
+        {"suffix": "Conductors", "batch": wire_batch, "material": _mat(Color(0.12, 0.12, 0.13))}
+    ]:
+        var instance := MultiMeshInstance3D.new()
+        instance.name = node_name + str(spec.suffix)
+        instance.multimesh = spec.batch
+        instance.material_override = spec.material
+        instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        instance.set_meta("terrain_conforming", true)
+        instance.set_meta("utility_pole_count", count)
+        add_child(instance)
+    return count
+
+
+func _build_bihta_utility_lines() -> void:
+    var total := 0
+    total += _build_utility_line("BihtaEastWestUtility", Vector2(-2800.0, -900.0), Vector2(2800.0, -850.0), -11.0)
+    total += _build_utility_line("BihtaNorthSouthUtility", Vector2(900.0, -2800.0), Vector2(900.0, 2800.0), -10.0)
+    set_meta("utility_pole_count", total)
+
+
+## Compact rural market frontage and low-cost street lighting for the authored village sectors.
+## These are generic playable environment props, not mapped real-world shop locations.
+func _build_village_market(center: Vector2, market_index: int) -> void:
+    var plaster_colors := [
+        Color(0.66, 0.57, 0.43), Color(0.57, 0.61, 0.55),
+        Color(0.65, 0.62, 0.51), Color(0.56, 0.49, 0.40)
+    ]
+    var roof_color := Color(0.24, 0.27, 0.29)
+    for shop_index in range(4):
+        var x := center.x + float(shop_index % 2) * 12.0 - 6.0
+        var z := center.y + float(shop_index / 2) * 11.0 + 26.0
+        var wall_color: Color = plaster_colors[(shop_index + market_index) % plaster_colors.size()]
+        var shop := _box(Vector3(x, 2.0, z), Vector3(9.0, 4.0, 7.0), wall_color, Vector3.ZERO, true)
+        shop.name = "BihtaVillageMarketShop_%02d_%02d" % [market_index, shop_index]
+        shop.set_meta("village_market_shop", true)
+        var roof := _box(Vector3(x, 4.15, z), Vector3(9.8, 0.3, 7.8), roof_color, Vector3.ZERO, true)
+        roof.name = "BihtaVillageMarketRoof_%02d_%02d" % [market_index, shop_index]
+        var awning_color := Color(0.54, 0.18, 0.12) if shop_index % 2 == 0 else Color(0.16, 0.31, 0.36)
+        _box(Vector3(x, 2.8, z - 3.75), Vector3(8.4, 0.18, 1.35), awning_color, Vector3(-8.0, 0.0, 0.0), false)
+        _box(Vector3(x, 1.15, z - 3.95), Vector3(7.4, 1.1, 0.35), Color(0.31, 0.24, 0.17), Vector3.ZERO, false)
+        var sign := _label(["KIRANA", "CHAI & SNACKS", "REPAIR SHOP", "GENERAL STORE"][shop_index], Vector3(x, 5.3, z - 4.2))
+        sign.name = "BihtaVillageMarketSign_%02d_%02d" % [market_index, shop_index]
+    _label("VILLAGE MARKET", Vector3(center.x, 7.2, center.y + 13.0))
+
+
+func _build_village_street_light(position_xz: Vector2, light_index: int) -> void:
+    var pole_color := Color(0.22, 0.24, 0.25)
+    var pole := _box(Vector3(position_xz.x, 3.4, position_xz.y), Vector3(0.22, 6.8, 0.22), pole_color, Vector3.ZERO, false)
+    pole.name = "BihtaVillageStreetLightPole_%02d" % light_index
+    pole.set_meta("village_street_light", true)
+    _box(Vector3(position_xz.x + 0.95, 6.55, position_xz.y), Vector3(1.9, 0.13, 0.13), pole_color, Vector3(0.0, 0.0, -8.0), false)
+    var lamp := OmniLight3D.new()
+    lamp.name = "BihtaVillageStreetLightGlow_%02d" % light_index
+    lamp.light_color = Color(1.0, 0.78, 0.48)
+    lamp.light_energy = 0.55
+    lamp.omni_range = 16.0
+    lamp.omni_attenuation = 1.35
+    lamp.shadow_enabled = false
+    lamp.position = Vector3(position_xz.x + 1.7, _terrain_height_at(position_xz.x, position_xz.y) + 6.35, position_xz.y)
+    lamp.set_meta("mobile_light_budget", true)
+    add_child(lamp)
+
+
+func _build_village_street_lights() -> void:
+    var positions := [
+        Vector2(-2200.0, -1450.0), Vector2(-1150.0, -1250.0),
+        Vector2(350.0, -1050.0), Vector2(2050.0, 1250.0),
+        Vector2(900.0, -900.0), Vector2(900.0, 450.0),
+        Vector2(-1200.0, -1450.0), Vector2(250.0, -1120.0)
+    ]
+    for i in range(positions.size()):
+        _build_village_street_light(positions[i], i)
+
+
+## Readable junction markings and signboards on the two authored connector intersections.
+func _build_rural_junction(center: Vector2, junction_index: int) -> void:
+    var junction := Node3D.new()
+    junction.name = "BihtaRuralRoadJunction_%02d" % junction_index
+    junction.set_meta("rural_road_junction", true)
+    add_child(junction)
+    var marking := Color(0.86, 0.83, 0.69)
+    for stripe_index in range(5):
+        var offset := float(stripe_index) * 1.45 - 2.9
+        _box(Vector3(center.x + offset, 0.055, center.y - 8.0), Vector3(0.42, 0.07, 5.0), marking, Vector3.ZERO, false)
+        _box(Vector3(center.x + offset, 0.055, center.y + 8.0), Vector3(0.42, 0.07, 5.0), marking, Vector3.ZERO, false)
+        _box(Vector3(center.x - 8.0, 0.055, center.y + offset), Vector3(5.0, 0.07, 0.42), marking, Vector3.ZERO, false)
+        _box(Vector3(center.x + 8.0, 0.055, center.y + offset), Vector3(5.0, 0.07, 0.42), marking, Vector3.ZERO, false)
+    var sign_post := _box(Vector3(center.x + 14.0, 1.7, center.y + 10.0), Vector3(0.16, 3.4, 0.16), Color(0.24, 0.25, 0.24), Vector3.ZERO, false)
+    sign_post.name = "BihtaJunctionSignPost_%02d" % junction_index
+    var sign_board := _box(Vector3(center.x + 14.0, 3.0, center.y + 10.0), Vector3(3.8, 1.0, 0.16), Color(0.13, 0.31, 0.22), Vector3.ZERO, false)
+    sign_board.name = "BihtaJunctionSignBoard_%02d" % junction_index
+    _label("BIHTA  /  AMHARA", Vector3(center.x + 14.0, 3.2, center.y + 9.75))
+
+
+func _build_rural_junctions() -> void:
+    _build_rural_junction(Vector2(900.0, -900.0), 0)
+    _build_rural_junction(Vector2(900.0, 450.0), 1)
+
+
 func _build_bihta_outskirts() -> void:
     # The installed 6 km Bihta-Amhara DEM is the ground reference. These
     # authored districts expand gameplay coverage; they are not survey-accurate
@@ -1826,8 +2147,15 @@ func _build_bihta_outskirts() -> void:
             var row := house_index / 3
             var column := house_index % 3
             var offset := Vector2(float(column) * 22.0 - 22.0, float(row) * 24.0 - 12.0)
-            _build_outskirts_house(origin + offset, village_index + house_index)
+            var house_center := origin + offset
+            _build_outskirts_house(house_center, village_index + house_index)
+            _build_village_courtyard(house_center, village_index + house_index)
+        _build_village_drain(origin.x, origin.y + 34.0, 88.0)
+        if village_index == 1 or village_index == 3:
+            _build_village_market(origin, village_index)
         _label("BIHTA VILLAGE SECTOR %02d" % [village_index + 1], Vector3(origin.x, 11.0, origin.y - 42.0))
+    _build_village_street_lights()
+    _build_rural_junctions()
 
     # Industrial/logistics yards: large readable sheds, fenced perimeters,
     # container stacks and internal service lanes.
@@ -1840,6 +2168,7 @@ func _build_bihta_outskirts() -> void:
             var sz := yard.y - 34.0 + float(shed_index / 2) * 68.0
             _box(Vector3(sx, 7.0, sz), Vector3(48, 14, 38), Color(0.43, 0.47, 0.48), Vector3.ZERO, true, true)
             _box(Vector3(sx, 14.25, sz), Vector3(50, 0.5, 40), Color(0.22, 0.25, 0.28), Vector3.ZERO, true)
+            _build_building_facade(Vector2(sx, sz), 48.0, 14.0, 38.0, yard_index * 4 + shed_index, false)
         for container_index in range(8):
             var cx := yard.x - 72.0 + float(container_index % 4) * 42.0
             var cz := yard.y + 54.0 + float(container_index / 4) * 18.0
@@ -1855,16 +2184,32 @@ func _build_bihta_outskirts() -> void:
         var cx := campus.x - 92.0 + float(campus_index) * 92.0
         _box(Vector3(cx, 10.0, campus.y), Vector3(70, 20, 48), Color(0.68, 0.68, 0.62), Vector3.ZERO, true, true)
         _box(Vector3(cx, 20.25, campus.y), Vector3(74, 0.5, 52), Color(0.24, 0.29, 0.34), Vector3.ZERO, true)
+        _build_building_facade(Vector2(cx, campus.y), 70.0, 20.0, 48.0, campus_index, true)
         _label(campus_names[campus_index], Vector3(cx, 27.0, campus.y - 34.0))
     _label("BIHTA EDUCATION & TECH CORRIDOR", Vector3(campus.x, 34.0, campus.y + 135.0))
 
-    # Sparse farm plots and tree belts keep the expanded map legible on mobile.
-    var field_materials := [Color(0.39, 0.46, 0.20), Color(0.48, 0.45, 0.22), Color(0.34, 0.42, 0.18)]
+    # Farm plots follow the DEM instead of floating as flat rectangles above
+    # sloped ground. Low subdivision keeps collision and draw cost modest.
+    var field_materials: Array[Material] = [
+        _mat(Color(0.39, 0.46, 0.20)),
+        _mat(Color(0.48, 0.45, 0.22)),
+        _mat(Color(0.34, 0.42, 0.18))
+    ]
     for field_index in range(18):
         var fx := -2500.0 + float((field_index % 6) * 820)
         var fz := 350.0 + float((field_index / 6) * 720)
-        var field := _box(Vector3(fx, 0.015, fz), Vector3(250, 0.03, 180), field_materials[field_index % field_materials.size()], Vector3.ZERO, false)
-        field.name = "BihtaAgriculturalField_%02d" % field_index
+        var field := _terrain_patch_xz(
+            "BihtaAgriculturalField_%02d" % field_index,
+            fx, fz, 250.0, 180.0,
+            field_materials[field_index % field_materials.size()],
+            0.045, 6, 5
+        )
+        if field != null:
+            field.set_meta("terrain_conforming", true)
+            field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            _build_crop_rows("BihtaAgriculturalField_%02d" % field_index, fx, fz, 250.0, 180.0, 9)
+    _build_roadside_tree_belts()
+    _build_bihta_utility_lines()
     for tree_index in range(90):
         var tx := rng.randf_range(-2750.0, 2750.0)
         var tz := rng.randf_range(-2700.0, 2700.0)
@@ -1873,3 +2218,169 @@ func _build_bihta_outskirts() -> void:
         var trunk_height := rng.randf_range(3.5, 6.0)
         _box(Vector3(tx, trunk_height * 0.5, tz), Vector3(0.55, trunk_height, 0.55), Color(0.25, 0.16, 0.10), Vector3.ZERO, false)
         _box(Vector3(tx, trunk_height + 2.0, tz), Vector3(3.8, 4.2, 3.8), Color(0.16, 0.30, 0.14), Vector3.ZERO, false)
+    _build_bihta_combat_encounters()
+    _build_bihta_supply_outposts()
+
+
+## Adds terrain-conforming cover lanes around the authored Bihta market, logistics
+## and education gameplay districts. These are fictional encounter layouts.
+func _build_combat_cover_cluster(center: Vector2, zone_id: String, zone_label: String) -> void:
+    var sandbag := Color(0.48, 0.43, 0.32)
+    var concrete := Color(0.38, 0.40, 0.40)
+    var steel := Color(0.24, 0.28, 0.30)
+    var cover_specs: Array[Dictionary] = [
+        {"offset": Vector2(-13.0, 0.0), "size": Vector3(5.0, 1.15, 0.75), "color": sandbag, "yaw": 0.0},
+        {"offset": Vector2(-5.0, -5.0), "size": Vector3(4.2, 1.25, 0.7), "color": concrete, "yaw": 90.0},
+        {"offset": Vector2(5.0, -5.0), "size": Vector3(4.2, 1.25, 0.7), "color": concrete, "yaw": 90.0},
+        {"offset": Vector2(13.0, 0.0), "size": Vector3(5.0, 1.15, 0.75), "color": sandbag, "yaw": 0.0},
+        {"offset": Vector2(-5.0, 7.0), "size": Vector3(3.2, 1.45, 0.85), "color": steel, "yaw": 0.0},
+        {"offset": Vector2(7.0, 7.0), "size": Vector3(3.2, 1.45, 0.85), "color": steel, "yaw": 0.0}
+    ]
+    var cover_count := 0
+    for spec_index in range(cover_specs.size()):
+        var spec: Dictionary = cover_specs[spec_index]
+        var offset: Vector2 = spec["offset"]
+        var size: Vector3 = spec["size"]
+        var cover := _box(
+            Vector3(center.x + offset.x, size.y * 0.5, center.y + offset.y),
+            size, spec["color"], Vector3(0.0, float(spec["yaw"]), 0.0), true, true
+        )
+        cover.name = "BihtaCombatCover_%s_%02d" % [zone_id, spec_index]
+        cover.add_to_group("combat_cover")
+        cover.add_to_group("bihta_combat_poi_cover")
+        cover.set_meta("combat_poi_id", zone_id)
+        cover.set_meta("terrain_conforming", true)
+        cover_count += 1
+    var zone_marker := Node3D.new()
+    zone_marker.name = "BihtaCombatPOI_%s" % zone_id
+    zone_marker.add_to_group("bihta_combat_poi")
+    zone_marker.set_meta("cover_count", cover_count)
+    zone_marker.set_meta("terrain_conforming", true)
+    add_child(zone_marker)
+    _label(zone_label, Vector3(center.x, 8.0, center.y - 15.0))
+
+
+func _build_bihta_combat_encounters() -> void:
+    _build_combat_cover_cluster(Vector2(-1150.0, -1190.0), "MARKET_WEST", "MARKET COMBAT ZONE")
+    _build_combat_cover_cluster(Vector2(2050.0, 1310.0), "MARKET_EAST", "EAST MARKET COMBAT ZONE")
+    _build_combat_cover_cluster(Vector2(-1320.0, 1050.0), "LOGISTICS_YARD", "LOGISTICS YARD COMBAT ZONE")
+    _build_combat_cover_cluster(Vector2(2050.0, 2040.0), "CAMPUS_APPROACH", "CAMPUS APPROACH COMBAT ZONE")
+
+
+
+
+## Adds simple, low-poly façade cues so large map buildings read as playable
+## places instead of plain boxes. Details are visual-only and mobile friendly.
+func _build_building_facade(center: Vector2, width: float, height: float, length: float, variant: int, institutional: bool = false) -> void:
+    var glass := Color(0.12, 0.25, 0.31) if institutional else Color(0.19, 0.24, 0.25)
+    var trim := Color(0.72, 0.72, 0.65) if institutional else Color(0.36, 0.38, 0.38)
+    var door_color := Color(0.24, 0.29, 0.32) if institutional else Color(0.22, 0.24, 0.25)
+    var front_z := center.y + length * 0.5 + 0.14
+    var door_width := 9.0 if institutional else 11.0
+    var door_height := 5.4 if institutional else 6.0
+    var door := _box(
+        Vector3(center.x, door_height * 0.5, front_z),
+        Vector3(door_width, door_height, 0.18), door_color, Vector3.ZERO, false
+    )
+    door.name = "BihtaBuildingFacadeDoor_%02d" % variant
+    door.set_meta("building_facade_detail", true)
+    var columns := 2
+    for floor_index in range(2):
+        for window_index in range(columns):
+            var x_offset := (float(window_index) - 0.5) * width * 0.52
+            var window_y := 8.0 + float(floor_index) * 3.0 if institutional else 9.0 + float(floor_index) * 2.4
+            var window_width := 6.5 if institutional else 4.0
+            var window_height := 2.2 if institutional else 1.15
+            var window := _box(
+                Vector3(center.x + x_offset, window_y, front_z + 0.12),
+                Vector3(window_width, window_height, 0.12), glass, Vector3.ZERO, false
+            )
+            window.name = "BihtaBuildingFacadeWindow_%02d_%d_%d" % [variant, floor_index, window_index]
+            window.set_meta("building_facade_detail", true)
+            var sill := _box(
+                Vector3(center.x + x_offset, window_y - window_height * 0.5 - 0.12, front_z + 0.19),
+                Vector3(window_width + 0.35, 0.14, 0.16), trim, Vector3.ZERO, false
+            )
+            sill.name = "BihtaBuildingFacadeSill_%02d_%d_%d" % [variant, floor_index, window_index]
+            sill.set_meta("building_facade_detail", true)
+    if not institutional:
+        for vent_index in range(2):
+            var vent := _box(
+                Vector3(center.x + (float(vent_index) - 0.5) * width * 0.55, height + 1.1, center.y),
+                Vector3(2.2, 1.4, 2.0), trim, Vector3.ZERO, false
+            )
+            vent.name = "BihtaWarehouseRoofVent_%02d_%d" % [variant, vent_index]
+            vent.set_meta("building_facade_detail", true)
+    _label("CAMPUS BLOCK" if institutional else "WAREHOUSE", Vector3(center.x, height + 1.0, front_z + 0.4))
+
+
+
+
+## Four small open-front outposts add enterable interior spaces and district-specific
+## loot caches. Their footprints and props sample the installed Bihta DEM.
+func _build_bihta_supply_outposts() -> void:
+    var districts: Array[Dictionary] = [
+        {"id": "MARKET_WEST", "center": Vector2(-1120.0, -1225.0)},
+        {"id": "MARKET_EAST", "center": Vector2(2080.0, 1280.0)},
+        {"id": "LOGISTICS", "center": Vector2(-1280.0, 1085.0)},
+        {"id": "CAMPUS", "center": Vector2(2080.0, 2010.0)}
+    ]
+    var wall := Color(0.48, 0.47, 0.42)
+    var floor := Color(0.29, 0.30, 0.29)
+    var roof := Color(0.20, 0.23, 0.25)
+    for district_index in range(districts.size()):
+        var district: Dictionary = districts[district_index]
+        var district_id := str(district["id"])
+        var center: Vector2 = district["center"]
+        var interior := Node3D.new()
+        interior.name = "BihtaSupplyOutpostInterior_%s" % district_id
+        interior.add_to_group("bihta_building_interior")
+        interior.set_meta("district_id", district_id)
+        interior.set_meta("enterable", true)
+        add_child(interior)
+        var floor_mesh := _box(Vector3(center.x, 0.12, center.y), Vector3(12.0, 0.24, 10.0), floor, Vector3.ZERO, true, true)
+        floor_mesh.name = "BihtaOutpostFloor_%s" % district_id
+        floor_mesh.set_meta("interior_prop", true)
+        var back := _box(Vector3(center.x, 3.0, center.y + 4.8), Vector3(12.0, 6.0, 0.4), wall, Vector3.ZERO, true, true)
+        var left := _box(Vector3(center.x - 5.8, 3.0, center.y), Vector3(0.4, 6.0, 10.0), wall, Vector3.ZERO, true, true)
+        var right := _box(Vector3(center.x + 5.8, 3.0, center.y), Vector3(0.4, 6.0, 10.0), wall, Vector3.ZERO, true, true)
+        var roof_mesh := _box(Vector3(center.x, 6.15, center.y), Vector3(12.0, 0.3, 10.0), roof, Vector3.ZERO, true, true)
+        for structure in [back, left, right, roof_mesh]:
+            structure.set_meta("interior_prop", true)
+        var counter := _box(Vector3(center.x - 2.4, 1.0, center.y + 1.2), Vector3(3.0, 1.0, 0.8), Color(0.34, 0.25, 0.17), Vector3.ZERO, true, true)
+        counter.name = "BihtaOutpostCounter_%s" % district_id
+        counter.set_meta("interior_prop", true)
+        var shelf := _box(Vector3(center.x + 3.5, 1.35, center.y + 2.5), Vector3(0.45, 2.7, 3.0), Color(0.27, 0.24, 0.20), Vector3.ZERO, true, true)
+        shelf.name = "BihtaOutpostShelf_%s" % district_id
+        shelf.set_meta("interior_prop", true)
+        var cache := _box(Vector3(center.x + 2.0, 0.55, center.y - 1.8), Vector3(1.5, 1.1, 1.1), Color(0.18, 0.29, 0.20), Vector3.ZERO, true, true)
+        cache.name = "BihtaDistrictSupplyCache_%s" % district_id
+        cache.add_to_group("bihta_district_supply_cache")
+        cache.set_meta("district_id", district_id)
+        cache.set_meta("interior_prop", true)
+        var cache_label := _label("SUPPLY CACHE", Vector3(center.x + 2.0, 2.1, center.y - 1.8))
+        cache_label.name = "BihtaDistrictSupplyLabel_%s" % district_id
+        var loot_items: Array[Dictionary] = MatchRulesScript.roll_supply_cache(801120 + district_index)
+        var loot_count := 0
+        for item_index in range(loot_items.size()):
+            var item_data: Dictionary = loot_items[item_index]
+            var pickup = LootPickupScript.new()
+            pickup.name = "BihtaOutpostLoot_%s_%02d" % [district_id, item_index]
+            pickup.pickup_type = int(item_data["type"])
+            pickup.amount = int(item_data["amount"])
+            pickup.label_text = str(item_data["label"])
+            pickup.ammo_weapon_id = str(item_data.get("weapon", "carbine"))
+            pickup.attachment_id = str(item_data.get("attachment", "red_dot"))
+            pickup.weapon_id = str(item_data.get("weapon", "smg"))
+            pickup.weapon_slot_index = int(item_data.get("slot", -1))
+            pickup.rarity = int(item_data.get("rarity", 0))
+            var loot_position := Vector3(center.x - 2.0 + float(item_index) * 1.0, 0.0, center.y - 0.6)
+            loot_position.y += _terrain_height_at(loot_position.x, loot_position.z) + 0.18
+            pickup.position = loot_position
+            pickup.pickup_collected.connect(_on_pickup_collected)
+            interior.add_child(pickup)
+            loot_count += 1
+        interior.set_meta("loot_count", loot_count)
+        _label("FIELD OUTPOST / %s" % district_id.replace("_", " "), Vector3(center.x, 8.0, center.y - 6.0))
+
+

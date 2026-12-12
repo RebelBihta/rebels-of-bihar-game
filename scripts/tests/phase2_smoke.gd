@@ -18,6 +18,95 @@ func _run_tests() -> void:
     root.add_child(scene)
     await process_frame
 
+    # The Bihta agricultural plots must follow the DEM instead of remaining
+    # flat floating slabs on hillsides.
+    var terrain_following_fields := 0
+    for child in scene.get_children():
+        if str(child.name).begins_with("BihtaAgriculturalField_") and not str(child.name).ends_with("CropRows") and not str(child.name).ends_with("Collision"):
+            terrain_following_fields += 1
+            _check(child is MeshInstance3D and child.get("mesh") != null, "farm plot is a generated terrain mesh")
+            _check(bool(child.get_meta("terrain_conforming", false)), "farm plot is tagged as DEM-conforming")
+    _check(terrain_following_fields == 18, "expanded Bihta map builds all eighteen DEM-conforming farm plots")
+    var crop_row_fields := 0
+    for child in scene.get_children():
+        if str(child.name).begins_with("BihtaAgriculturalField_") and str(child.name).ends_with("CropRows"):
+            crop_row_fields += 1
+            _check(child is MeshInstance3D and child.mesh != null, "farm crop ridges are batched into a generated mesh")
+            _check(bool(child.get_meta("terrain_conforming", false)) and int(child.get_meta("crop_row_count", 0)) >= 3, "crop rows follow DEM elevation and expose their row count")
+    _check(crop_row_fields == 18, "all eighteen Bihta farm plots receive terrain-conforming crop rows")
+    var roadside_tree_batches := 0
+    var roadside_tree_instances := 0
+    for child in scene.get_children():
+        if str(child.name).begins_with("BihtaEastWestRoadside_") or str(child.name).begins_with("BihtaNorthSouthRoadside_"):
+            roadside_tree_batches += 1
+            _check(child is MultiMeshInstance3D and child.multimesh != null, "roadside trees use GPU-instanced geometry")
+            if str(child.name).ends_with("Canopies"):
+                roadside_tree_instances += int(child.get_meta("tree_instance_count", 0))
+            _check(bool(child.get_meta("terrain_conforming", false)), "roadside vegetation is aligned to the local DEM")
+    _check(roadside_tree_batches == 8, "four outer connector shoulders have separate trunk and canopy batches")
+    _check(roadside_tree_instances >= 40, "outer connectors receive a meaningful roadside tree belt")
+    var utility_batches := 0
+    var utility_poles := 0
+    var village_hand_pumps := 0
+    var village_drain_meshes := 0
+    var village_culvert_decks := 0
+    var village_market_shops := 0
+    var village_street_lights := 0
+    var rural_junctions := 0
+    var combat_poi_markers := 0
+    var combat_poi_cover := 0
+    var building_facade_details := 0
+    for child in scene.get_children():
+        if str(child.name).begins_with("BihtaEastWestUtility") or str(child.name).begins_with("BihtaNorthSouthUtility"):
+            utility_batches += 1
+            _check(child is MultiMeshInstance3D and child.multimesh != null, "utility infrastructure is GPU-instanced")
+            _check(bool(child.get_meta("terrain_conforming", false)), "utility poles and overhead lines follow the DEM")
+            if str(child.name).ends_with("Poles"):
+                utility_poles += int(child.get_meta("utility_pole_count", 0))
+        if bool(child.get_meta("village_hand_pump", false)):
+            village_hand_pumps += 1
+        if str(child.name).begins_with("BihtaVillageDrain"):
+            village_drain_meshes += 1
+        if bool(child.get_meta("village_drain_crossing", false)):
+            village_culvert_decks += 1
+        if bool(child.get_meta("village_market_shop", false)):
+            village_market_shops += 1
+        if bool(child.get_meta("village_street_light", false)):
+            village_street_lights += 1
+        if bool(child.get_meta("rural_road_junction", false)):
+            rural_junctions += 1
+        if child.is_in_group("bihta_combat_poi"):
+            combat_poi_markers += 1
+            _check(int(child.get_meta("cover_count", 0)) == 6, "combat district declares six tactical cover objects")
+        if child.is_in_group("bihta_combat_poi_cover"):
+            combat_poi_cover += 1
+            _check(bool(child.get_meta("terrain_conforming", false)), "combat cover uses DEM-grounded placement")
+        if bool(child.get_meta("building_facade_detail", false)):
+            building_facade_details += 1
+    _check(utility_batches == 6, "two connector routes build pole, crossarm and conductor batches")
+    _check(utility_poles >= 50, "rural connector utility network has regular pole spacing")
+    _check(village_hand_pumps == 24, "all village homes receive a hand-pump courtyard prop")
+    village_drain_meshes = int(scene.get_meta("village_drain_mesh_count", 0))
+    _check(village_drain_meshes == 12, "four village sectors receive three successfully generated DEM-following drain meshes each")
+    _check(village_culvert_decks == 12, "each village sector receives three collision-ready culvert crossings")
+    _check(village_market_shops == 8, "two village markets contain four distinct storefronts each")
+    _check(village_street_lights == 8, "village streets and connector junctions receive low-cost lighting")
+    _check(rural_junctions == 2, "two authored Bihta road junctions include markings and signage")
+    _check(combat_poi_markers == 4, "four Bihta gameplay districts expose tactical combat encounter markers")
+    _check(combat_poi_cover == 24, "four combat districts receive twenty-four collision-enabled cover objects")
+    _check(building_facade_details >= 100, "industrial and campus buildings receive detailed doors, windows, sills and roof vents")
+    var supply_outposts: Array[Node] = get_nodes_in_group("bihta_building_interior")
+    var district_caches: Array[Node] = get_nodes_in_group("bihta_district_supply_cache")
+    var outpost_loot := 0
+    for outpost in supply_outposts:
+        _check(bool(outpost.get_meta("enterable", false)), "Bihta field outpost is marked enterable")
+        _check(int(outpost.get_meta("loot_count", 0)) == 4, "each field outpost receives four deterministic loot pickups")
+        outpost_loot += int(outpost.get_meta("loot_count", 0))
+    _check(supply_outposts.size() == 4, "four enterable supply outposts are built across Bihta combat districts")
+    _check(district_caches.size() == 4 and outpost_loot == 16, "all four districts receive their own physical supply cache and sixteen loot pickups")
+
+
+
     # Resolve the autoload by node path: custom SceneTree scripts do not get
     # compile-time singleton identifiers in every headless invocation mode.
     var audio_manager: Node = root.get_node_or_null("AudioManager")
@@ -36,6 +125,8 @@ func _run_tests() -> void:
     var terrain_config = terrain_script.new()
     _check(int(terrain_config.get("chunks_per_axis")) == 4, "terrain defaults to four chunks per axis")
     _check(terrain_config.has_method("_create_chunk_mesh"), "terrain builder exposes low-resolution chunk mesh generation")
+    _check(ResourceLoader.exists("res://shaders/bihar_satellite_terrain.gdshader"), "realistic satellite terrain shader is packaged")
+    _check(terrain_config.has_method("_make_material"), "terrain builder exposes its satellite material factory")
     terrain_config.free()
 
     var player = scene.get("player")
@@ -46,6 +137,8 @@ func _run_tests() -> void:
     _check(safe_zone != null, "safe zone is spawned")
     _check(player.is_in_group("player"), "player group is registered")
     _check(player.get("camera") != null, "third-person camera is attached for stance and sprint FOV")
+    _check(float(player.floor_snap_length) >= 0.5 and float(player.safe_margin) >= 0.04, "player capsule has robust terrain floor snap and collision margin")
+    _check(player.has_method("_stabilize_ground_contact"), "player has a near-ground DEM seam recovery cast")
     _check(InputMap.has_action("prone"), "prone stance input action is registered")
     _check(player.has_method("_set_prone") and player.has_method("_set_stance"), "player exposes safe prone/crouch stance transitions")
     player.call("_set_prone", true)
@@ -103,6 +196,8 @@ func _run_tests() -> void:
     _check(weapons.weapon_visual.get_parent() == player.get_weapon_socket(), "weapon is attached to the character grip socket")
     _check(player.has_method("get_weapon_socket_mode") and player.get_weapon_socket_mode() in ["SKELETON_RIGHT_HAND", "MODEL_FALLBACK"], "weapon socket selects a safe rig-aware attachment mode")
     _check(player.has_method("get_weapon_hand_bone_name") and player.has_method("get_imported_animation_names"), "soldier exposes discovered hand-bone and imported animation metadata")
+    _check(player.has_method("has_two_hand_weapon_rig") and player.has_method("get_left_hand_bone_name"), "soldier exposes optional left-hand support grip IK rig")
+    _check(weapons.has_method("get_support_hand_target_global"), "weapon exposes foregrip target for the off-hand")
     _check(player.has_method("set_combat_pose") and player.has_method("notify_combat_shot"), "player exposes aim/reload/fire pose hooks")
     _check(weapons.get("bolt_visual") != null, "weapon reload bolt visual is attached")
     _check(weapons.get("muzzle_flash") != null, "muzzle flash visual is attached")
@@ -166,11 +261,18 @@ func _run_tests() -> void:
     var terrain_collision = scene.find_child("BiharTerrainChunkCollision_1_1", true, false)
     _check(terrain_collision is StaticBody3D and int(terrain_collision.get_meta("collision_sample_step", 1)) == 2, "large-area terrain collision uses reduced LOD sampling for mobile efficiency")
     _check(bool(terrain_instance.get("_terrain_ready")), "Copernicus DEM height sampler is initialized")
+    _check(terrain_instance.has_method("get_satellite_vegetation_count"), "satellite terrain exposes scalable vegetation scatter")
+    _check(int(terrain_instance.call("get_satellite_vegetation_count")) >= 0, "satellite vegetation scatter reports a valid instance count")
+    _check(terrain_instance.find_child("SatelliteTreeTrunks", true, false) != null and terrain_instance.find_child("SatelliteTreeCanopies", true, false) != null, "large-area vegetation uses two batched low-poly MultiMeshes")
     var satellite_material = near_terrain_chunk.get_active_material(0) if near_terrain_chunk != null else null
-    _check(satellite_material is StandardMaterial3D and satellite_material.albedo_texture != null, "Sentinel-2 satellite image is bound to the terrain material")
+    _check(satellite_material is ShaderMaterial and satellite_material.shader != null and satellite_material.get_shader_parameter("satellite_albedo") != null, "Sentinel-2 satellite image is bound to the realistic terrain shader")
     var battle_map = scene.get("battle_map")
     _check(battle_map != null and battle_map.get("satellite_texture") != null, "full-screen tactical map loads the Bihta satellite texture")
+    _check(battle_map.get("relief_texture") != null, "compact minimap builds a hill-shaded DEM terrain-relief tile")
+    _check(battle_map.get("minimap_3d_viewport") is SubViewport and battle_map.get("minimap_3d_camera") is Camera3D, "compact minimap renders a live low-resolution 3D world view")
     _check(battle_map.has_method("_draw_satellite_map"), "full-screen map provides satellite imagery mode")
+    _check(battle_map.has_method("_pan_map"), "satellite map supports touch and mouse drag panning")
+    _check(battle_map.get("satellite_pan") is Vector2, "satellite map keeps a bounded pan offset")
     _check(int(battle_map.get("satellite_zoom")) == 1, "satellite map starts at a full 6 km view")
     _check(battle_map.has_method("_map_point"), "satellite map exposes world-to-screen coordinate projection")
     _check(battle_map.get("satellite_center") is Vector2, "satellite map tracks its player-centred view origin")
@@ -206,6 +308,9 @@ func _run_tests() -> void:
     _check(rail_ballast != null and rail_ballast.mesh != null, "railway ballast uses a terrain-following mesh")
     _check(rail_left != null and rail_left.mesh != null and rail_right != null and rail_right.mesh != null, "both railway rails use terrain-following meshes")
     _check(canal_water != null and canal_water.mesh != null, "canal water surface uses a terrain-following mesh")
+    _check(load("res://shaders/bihta_canal_water.gdshader") != null, "subtle animated canal water shader is packaged")
+    if canal_water != null:
+        _check(canal_water.material_override is ShaderMaterial and canal_water.material_override.shader != null, "canal uses the animated water material")
     var sample_tree = scene.find_child("Trunk", true, false)
     var village_foundation = scene.find_child("VillageHouseFoundation_-80_25", true, false)
     var market_foundation = scene.find_child("MarketShopFoundation_-78", true, false)
@@ -223,7 +328,7 @@ func _run_tests() -> void:
     _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "enterable house remains seated on the DEM foundation cap")
     _check(scene.find_child("VillageHouseFoundation_-80_25PerimeterSupport_1_0", true, false) != null, "enterable house foundation retains terrain-cut supports")
     var combat_cover: Array[Node] = get_nodes_in_group("combat_cover")
-    _check(combat_cover.size() == 14, "market, village, industrial, tech-base and route cover props are generated")
+    _check(combat_cover.size() == 38, "existing practice cover plus four Bihta encounter districts generate thirty-eight combat cover props")
     var village_route_cover: Array[Node] = get_nodes_in_group("village_combat_route")
     _check(village_route_cover.size() == 4, "four staggered cover positions connect village building approaches")
     for route_index in village_route_cover.size():

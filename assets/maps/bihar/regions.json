@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "province": "Bihar",
+  "country": "India",
+  "map_mode": "regional_streamed_3d",
+  "source_policy": "Use measured Copernicus DEM and Sentinel-2 rasters. Do not synthesize elevation or label fictional gameplay structures as surveyed real buildings.",
+  "regions": [
+    {"id":"bihta","name":"Bihta-Amhara","status":"source_assets_installed","dem":"bihta_dem.png","satellite":"bihta_satellite.png","metadata":"bihta_dem_metadata.json","world_size_m":6000},
+    {"id":"patna","name":"Patna","status":"raster_pipeline_configured","dem":"patna/dem.png","satellite":"patna/satellite.png","metadata":"patna/metadata.json","world_size_m":6000},
+    {"id":"gaya","name":"Gaya","status":"raster_pipeline_configured","dem":"gaya/dem.png","satellite":"gaya/satellite.png","metadata":"gaya/metadata.json","world_size_m":6000},
+    {"id":"bodh_gaya","name":"Bodh Gaya","status":"raster_pipeline_configured","dem":"bodh_gaya/dem.png","satellite":"bodh_gaya/satellite.png","metadata":"bodh_gaya/metadata.json","world_size_m":5000},
+    {"id":"nalanda","name":"Nalanda","status":"raster_pipeline_configured","dem":"nalanda/dem.png","satellite":"nalanda/satellite.png","metadata":"nalanda/metadata.json","world_size_m":5000},
+    {"id":"rajgir","name":"Rajgir","status":"raster_pipeline_configured","dem":"rajgir/dem.png","satellite":"rajgir/satellite.png","metadata":"rajgir/metadata.json","world_size_m":6000},
+    {"id":"vaishali","name":"Vaishali","status":"raster_pipeline_configured","dem":"vaishali/dem.png","satellite":"vaishali/satellite.png","metadata":"vaishali/metadata.json","world_size_m":5000},
+    {"id":"sasaram_rohtas","name":"Sasaram / Rohtas","status":"raster_pipeline_configured","dem":"sasaram_rohtas/dem.png","satellite":"sasaram_rohtas/satellite.png","metadata":"sasaram_rohtas/metadata.json","world_size_m":7000}
+  ]
+}
