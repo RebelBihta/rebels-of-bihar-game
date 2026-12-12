@@ -12,6 +12,7 @@ var satellite_texture: Texture2D
 var relief_texture: Texture2D
 var satellite_zoom := 1
 var satellite_center := Vector2.ZERO
+var satellite_pan := Vector2.ZERO
 var world_extent := 100.0
 var map_rect := Rect2()
 
@@ -69,6 +70,7 @@ func _handle_map_tap(point: Vector2) -> void:
     elif expanded and point.x > size.x - 245.0 and point.x < size.x - 90.0 and point.y < 90.0:
         satellite_mode = not satellite_mode
         satellite_zoom = 1
+        satellite_pan = Vector2.ZERO
         queue_redraw()
     elif expanded and satellite_mode and point.y > map_rect.end.y + 8.0 and point.y < map_rect.end.y + 64.0:
         if point.x > size.x - 120.0:
@@ -88,6 +90,24 @@ func _gui_input(event: InputEvent) -> void:
     elif event is InputEventScreenTouch and event.pressed:
         _handle_map_tap(event.position)
         accept_event()
+    elif event is InputEventScreenDrag:
+        _pan_satellite_map(event.relative, event.position)
+        accept_event()
+    elif event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+        _pan_satellite_map(event.relative, event.position)
+        accept_event()
+
+
+func _pan_satellite_map(screen_delta: Vector2, pointer: Vector2) -> void:
+    if not expanded or not satellite_mode or not map_rect.has_point(pointer):
+        return
+    if map_rect.size.x <= 1.0:
+        return
+    var metres_per_pixel := (world_extent * 2.0) / map_rect.size.x
+    satellite_pan -= screen_delta * metres_per_pixel
+    satellite_pan.x = clampf(satellite_pan.x, -2800.0, 2800.0)
+    satellite_pan.y = clampf(satellite_pan.y, -2800.0, 2800.0)
+    queue_redraw()
 
 
 func _map_point(world_x: float, world_z: float) -> Vector2:
@@ -232,6 +252,7 @@ func _draw_satellite_map() -> void:
     satellite_center = Vector2.ZERO
     if is_instance_valid(player):
         satellite_center = Vector2(player.global_position.x, player.global_position.z)
+    satellite_center += satellite_pan
     world_extent = 3000.0 / float(satellite_zoom)
     var source_size := Vector2(float(satellite_texture.get_width()), float(satellite_texture.get_height())) / float(satellite_zoom)
     var source_origin := Vector2(
