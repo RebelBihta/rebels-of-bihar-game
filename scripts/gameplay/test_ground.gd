@@ -552,7 +552,13 @@ func _build_bihta_market() -> void:
 
 func _build_canal_bridge() -> void:
     # Canal water and concrete banks follow the DEM instead of remaining flat slabs.
-    _terrain_strip_x("BihtaCanalWater", 0.0, -80.0, 200.0, 7.0, _mat(Color(0.08, 0.28, 0.42)), 0.045, 128)
+    var canal_water_material: Material = _mat(Color(0.08, 0.28, 0.42))
+    var canal_water_shader := load("res://shaders/bihta_canal_water.gdshader") as Shader
+    if canal_water_shader != null:
+        var animated_water := ShaderMaterial.new()
+        animated_water.shader = canal_water_shader
+        canal_water_material = animated_water
+    _terrain_strip_x("BihtaCanalWater", 0.0, -80.0, 200.0, 7.0, canal_water_material, 0.045, 128)
     _terrain_strip_x("BihtaCanalNorthBank", 0.0, -84.1, 200.0, 0.8, _mat(Color(0.42, 0.43, 0.42)), 0.23, 128)
     _terrain_strip_x("BihtaCanalSouthBank", 0.0, -75.9, 200.0, 0.8, _mat(Color(0.42, 0.43, 0.42)), 0.23, 128)
     # Raised deck follows the DEM and uses the exact same mesh for collision.
