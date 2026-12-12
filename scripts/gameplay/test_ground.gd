@@ -1818,7 +1818,9 @@ func _build_village_courtyard(center: Vector2, variant: int) -> void:
     _box(Vector3(center.x + 1.0, 0.75, center.y + half_z), Vector3(2.0, 1.5, 0.16), gate, Vector3.ZERO, false)
     _box(Vector3(center.x + 4.0, 0.10, center.y + 3.2), Vector3(2.2, 0.20, 2.2), concrete, Vector3.ZERO, false)
     var pump_color := Color(0.16, 0.34, 0.38) if variant % 2 == 0 else Color(0.34, 0.38, 0.34)
-    _box(Vector3(center.x + 4.0, 0.95, center.y + 3.2), Vector3(0.18, 1.7, 0.18), pump_color, Vector3.ZERO, false)
+    var pump_column := _box(Vector3(center.x + 4.0, 0.95, center.y + 3.2), Vector3(0.18, 1.7, 0.18), pump_color, Vector3.ZERO, false)
+    pump_column.name = "BihtaVillageHandPump"
+    pump_column.set_meta("village_hand_pump", true)
     _box(Vector3(center.x + 4.45, 1.62, center.y + 3.2), Vector3(0.95, 0.12, 0.12), pump_color, Vector3(0, 0, -12), false)
     _box(Vector3(center.x + 4.0, 1.15, center.y + 3.2), Vector3(0.12, 0.9, 0.12), pump_color, Vector3.ZERO, false)
     if variant % 3 == 0:
