@@ -17,6 +17,7 @@ const VehicleControllerScript := preload("res://scripts/vehicles/vehicle_control
 const CombatReticleScript := preload("res://scripts/ui/combat_reticle.gd")
 const BattleMapScript := preload("res://scripts/ui/battle_map.gd")
 const BiharTerrainScript := preload("res://scripts/world/bihar_heightmap_terrain.gd")
+const OSMCityFeaturesScript := preload("res://scripts/world/osm_city_features.gd")
 const MENU_SCENE := "res://scenes/boot/main_menu.tscn"
 const SPAWN := Vector3(0.0, 1.0, 12.0)
 
@@ -390,7 +391,11 @@ func _build_world() -> void:
     # Other regions use their own measured terrain and satellite imagery only,
     # rather than receiving fictional Bihta structures at unrelated coordinates.
     if GameSettings.map_region_id != "bihta":
-        _label(GameSettings.map_region_id.replace("_", " ").to_upper() + "  •  DEM / SATELLITE TERRAIN", Vector3(-180.0, 18.0, -180.0))
+        var city_features := OSMCityFeaturesScript.new()
+        city_features.name = "OpenStreetMapRegionalCityFeatures"
+        city_features.setup(GameSettings.map_region_id, terrain_instance)
+        add_child(city_features)
+        _label(GameSettings.map_region_id.replace("_", " ").to_upper() + "  •  OSM / DEM / SATELLITE", Vector3(-180.0, 18.0, -180.0))
         return
 
     # Field patches (cosmetic)
