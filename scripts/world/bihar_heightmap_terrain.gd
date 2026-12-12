@@ -15,6 +15,8 @@ extends Node3D
 
 var _height_image: Image
 var _terrain_ready := false
+var _vegetation_instance_count := 0
+var _vegetation_multimeshes: Array[MultiMeshInstance3D] = []
 
 
 func _ready() -> void:
@@ -64,6 +66,96 @@ func build_terrain() -> void:
             _build_terrain_chunk(chunk_x, chunk_z, x_start, x_end, z_start, z_end, half, material)
 
     _terrain_ready = true
+    if albedo != null:
+        _build_satellite_vegetation(albedo)
+
+
+## Scatters low-poly tree instances only over green satellite pixels. Two MultiMesh
+## batches keep the 6 km landscape affordable on Android; distant trees are visual
+## dressing only and deliberately have no physics bodies.
+func _build_satellite_vegetation(satellite: Texture2D) -> void:
+    var image := satellite.get_image()
+    if image == null or image.is_empty():
+        return
+    var quality := 1
+    var settings := get_node_or_null("/root/GameSettings")
+    if settings != null:
+        quality = clampi(int(settings.get("graphics_quality")), 0, 2)
+    var target_count := [1100, 1900, 2700][quality]
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.10
+    trunk_mesh.bottom_radius = 0.17
+    trunk_mesh.height = 2.2
+    trunk_mesh.radial_segments = 6
+    trunk_mesh.rings = 1
+    trunk_mesh.material = _vegetation_material(Color(0.25, 0.16, 0.09))
+    var crown_mesh := SphereMesh.new()
+    crown_mesh.radius = 1.0
+    crown_mesh.height = 2.1
+    crown_mesh.radial_segments = 7
+    crown_mesh.rings = 4
+    crown_mesh.material = _vegetation_material(Color(0.16, 0.30, 0.12))
+    var trunk_batch := _make_multimesh_batch("SatelliteTreeTrunks", trunk_mesh, target_count)
+    var crown_batch := _make_multimesh_batch("SatelliteTreeCanopies", crown_mesh, target_count)
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 801106
+    var accepted := 0
+    var attempts := 0
+    while accepted < target_count and attempts < target_count * 24:
+        attempts += 1
+        var u := rng.randf()
+        var v := rng.randf()
+        var pixel := image.get_pixel(int(u * float(image.get_width() - 1)), int(v * float(image.get_height() - 1)))
+        var green_score := pixel.g - (pixel.r + pixel.b) * 0.5
+        if green_score < 0.025 or pixel.g < 0.16:
+            continue
+        var x := (u - 0.5) * world_size_m
+        var z := (v - 0.5) * world_size_m
+        if Vector2(x, z).length() < 145.0:
+            continue
+        var scale_factor := rng.randf_range(0.72, 1.35)
+        var yaw := rng.randf_range(-PI, PI)
+        var base := Vector3(x, get_height_at_local_position(x, z), z)
+        var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_factor)
+        trunk_batch.multimesh.set_instance_transform(accepted, Transform3D(basis, base + Vector3(0.0, 1.1 * scale_factor, 0.0)))
+        crown_batch.multimesh.set_instance_transform(accepted, Transform3D(basis, base + Vector3(0.0, 3.0 * scale_factor, 0.0)))
+        crown_batch.multimesh.set_instance_color(accepted, Color(0.84 + rng.randf() * 0.16, 0.88 + rng.randf() * 0.12, 0.78 + rng.randf() * 0.18, 1.0))
+        accepted += 1
+    trunk_batch.multimesh.visible_instance_count = accepted
+    crown_batch.multimesh.visible_instance_count = accepted
+    _vegetation_instance_count = accepted
+    trunk_batch.visibility_range_end = 2400.0
+    crown_batch.visibility_range_end = 2400.0
+    _vegetation_multimeshes.append(trunk_batch)
+    _vegetation_multimeshes.append(crown_batch)
+    add_child(trunk_batch)
+    add_child(crown_batch)
+
+
+func _make_multimesh_batch(batch_name: String, mesh: Mesh, capacity: int) -> MultiMeshInstance3D:
+    var multi := MultiMesh.new()
+    multi.transform_format = MultiMesh.TRANSFORM_3D
+    multi.use_colors = true
+    multi.mesh = mesh
+    multi.instance_count = capacity
+    multi.visible_instance_count = 0
+    var instance := MultiMeshInstance3D.new()
+    instance.name = batch_name
+    instance.multimesh = multi
+    instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    return instance
+
+
+func _vegetation_material(color: Color) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 1.0
+    material.vertex_color_use_as_albedo = true
+    return material
+
+
+func get_satellite_vegetation_count() -> int:
+    return _vegetation_instance_count
 
 
 func _build_terrain_chunk(chunk_x: int, chunk_z: int, x_start: int, x_end: int, z_start: int, z_end: int, half: float, material: Material) -> void:
