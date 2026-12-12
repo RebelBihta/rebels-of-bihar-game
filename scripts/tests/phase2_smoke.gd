@@ -236,6 +236,9 @@ func _run_tests() -> void:
     _check(rail_ballast != null and rail_ballast.mesh != null, "railway ballast uses a terrain-following mesh")
     _check(rail_left != null and rail_left.mesh != null and rail_right != null and rail_right.mesh != null, "both railway rails use terrain-following meshes")
     _check(canal_water != null and canal_water.mesh != null, "canal water surface uses a terrain-following mesh")
+    _check(load("res://shaders/bihta_canal_water.gdshader") != null, "subtle animated canal water shader is packaged")
+    if canal_water != null:
+        _check(canal_water.material_override is ShaderMaterial and canal_water.material_override.shader != null, "canal uses the animated water material")
     var sample_tree = scene.find_child("Trunk", true, false)
     var village_foundation = scene.find_child("VillageHouseFoundation_-80_25", true, false)
     var market_foundation = scene.find_child("MarketShopFoundation_-78", true, false)
