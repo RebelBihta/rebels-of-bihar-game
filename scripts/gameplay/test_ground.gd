@@ -1803,9 +1803,9 @@ func _build_outskirts_house(center: Vector2, variant: int) -> void:
 ## Small walled courtyards, hand pumps and household utility details for the village clusters.
 ## Each object is placed through _box(), which offsets its base using the local DEM.
 func _build_village_courtyard(center: Vector2, variant: int) -> void:
-    var wall := _mat(Color(0.58, 0.52, 0.42))
-    var gate := _mat(Color(0.25, 0.19, 0.13))
-    var concrete := _mat(Color(0.42, 0.42, 0.39))
+    var wall := Color(0.58, 0.52, 0.42)
+    var gate := Color(0.25, 0.19, 0.13)
+    var concrete := Color(0.42, 0.42, 0.39)
     var half_x := 7.0
     var half_z := 7.5
     var wall_height := 1.35
