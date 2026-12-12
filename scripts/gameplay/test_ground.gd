@@ -2081,6 +2081,31 @@ func _build_village_street_lights() -> void:
         _build_village_street_light(positions[i], i)
 
 
+## Readable junction markings and signboards on the two authored connector intersections.
+func _build_rural_junction(center: Vector2, junction_index: int) -> void:
+    var junction := Node3D.new()
+    junction.name = "BihtaRuralRoadJunction_%02d" % junction_index
+    junction.set_meta("rural_road_junction", true)
+    add_child(junction)
+    var marking := Color(0.86, 0.83, 0.69)
+    for stripe_index in range(5):
+        var offset := float(stripe_index) * 1.45 - 2.9
+        _box(Vector3(center.x + offset, 0.055, center.y - 8.0), Vector3(0.42, 0.07, 5.0), marking, Vector3.ZERO, false)
+        _box(Vector3(center.x + offset, 0.055, center.y + 8.0), Vector3(0.42, 0.07, 5.0), marking, Vector3.ZERO, false)
+        _box(Vector3(center.x - 8.0, 0.055, center.y + offset), Vector3(5.0, 0.07, 0.42), marking, Vector3.ZERO, false)
+        _box(Vector3(center.x + 8.0, 0.055, center.y + offset), Vector3(5.0, 0.07, 0.42), marking, Vector3.ZERO, false)
+    var sign_post := _box(Vector3(center.x + 14.0, 1.7, center.y + 10.0), Vector3(0.16, 3.4, 0.16), Color(0.24, 0.25, 0.24), Vector3.ZERO, false)
+    sign_post.name = "BihtaJunctionSignPost_%02d" % junction_index
+    var sign_board := _box(Vector3(center.x + 14.0, 3.0, center.y + 10.0), Vector3(3.8, 1.0, 0.16), Color(0.13, 0.31, 0.22), Vector3.ZERO, false)
+    sign_board.name = "BihtaJunctionSignBoard_%02d" % junction_index
+    _label("BIHTA  /  AMHARA", Vector3(center.x + 14.0, 3.2, center.y + 9.75))
+
+
+func _build_rural_junctions() -> void:
+    _build_rural_junction(Vector2(900.0, -900.0), 0)
+    _build_rural_junction(Vector2(900.0, 450.0), 1)
+
+
 func _build_bihta_outskirts() -> void:
     # The installed 6 km Bihta-Amhara DEM is the ground reference. These
     # authored districts expand gameplay coverage; they are not survey-accurate
@@ -2123,6 +2148,7 @@ func _build_bihta_outskirts() -> void:
             _build_village_market(origin, village_index)
         _label("BIHTA VILLAGE SECTOR %02d" % [village_index + 1], Vector3(origin.x, 11.0, origin.y - 42.0))
     _build_village_street_lights()
+    _build_rural_junctions()
 
     # Industrial/logistics yards: large readable sheds, fenced perimeters,
     # container stacks and internal service lanes.
