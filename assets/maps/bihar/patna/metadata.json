@@ -16,10 +16,12 @@
   "world_size_m": 6000,
   "dem": {
     "dataset": "Copernicus DEM GLO-30 Public",
-    "source_url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N25_00_E085_00_DEM/Copernicus_DSM_COG_10_N25_00_E085_00_DEM.tif",
-    "elevation_min_m_p01": 49.202,
-    "elevation_max_m_p99": 61.055,
-    "vertical_scale_m": 11.853,
+    "source_urls": [
+      "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N25_00_E085_00_DEM/Copernicus_DSM_COG_10_N25_00_E085_00_DEM.tif"
+    ],
+    "elevation_min_m_p01": 49.208,
+    "elevation_max_m_p99": 61.006,
+    "vertical_scale_m": 11.798,
     "source_pixel_spacing": "approximately 30 m",
     "output": "dem.png (257x257 normalized grayscale)"
   },
@@ -31,7 +33,7 @@
     "cloud_cover_percent": 4.758026,
     "output": "satellite.png (1024x1024 RGB)"
   },
-  "generated_utc": "2026-12-12T14:15:26.046822+00:00",
+  "generated_utc": "2026-12-12T14:18:10.311287+00:00",
   "attribution": [
     "Copernicus DEM: \u00a9 DLR e.V. 2010\u20132014, Airbus Defence and Space GmbH 2014\u20132018, provided under COPERNICUS by the European Union and ESA.",
     "Satellite: \u00a9 Copernicus Sentinel data 2026, processed from Sentinel-2 Level-2A."

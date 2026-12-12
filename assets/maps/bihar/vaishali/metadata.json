@@ -16,10 +16,13 @@
   "world_size_m": 5000,
   "dem": {
     "dataset": "Copernicus DEM GLO-30 Public",
-    "source_url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N25_00_E085_00_DEM/Copernicus_DSM_COG_10_N25_00_E085_00_DEM.tif",
-    "elevation_min_m_p01": 0.0,
-    "elevation_max_m_p99": 61.914,
-    "vertical_scale_m": 61.914,
+    "source_urls": [
+      "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N25_00_E085_00_DEM/Copernicus_DSM_COG_10_N25_00_E085_00_DEM.tif",
+      "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N26_00_E085_00_DEM/Copernicus_DSM_COG_10_N26_00_E085_00_DEM.tif"
+    ],
+    "elevation_min_m_p01": 52.768,
+    "elevation_max_m_p99": 62.092,
+    "vertical_scale_m": 9.325,
     "source_pixel_spacing": "approximately 30 m",
     "output": "dem.png (257x257 normalized grayscale)"
   },
@@ -31,7 +34,7 @@
     "cloud_cover_percent": 4.758026,
     "output": "satellite.png (1024x1024 RGB)"
   },
-  "generated_utc": "2026-12-12T14:15:36.687699+00:00",
+  "generated_utc": "2026-12-12T14:18:24.149051+00:00",
   "attribution": [
     "Copernicus DEM: \u00a9 DLR e.V. 2010\u20132014, Airbus Defence and Space GmbH 2014\u20132018, provided under COPERNICUS by the European Union and ESA.",
     "Satellite: \u00a9 Copernicus Sentinel data 2026, processed from Sentinel-2 Level-2A."
