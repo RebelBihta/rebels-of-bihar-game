@@ -47,7 +47,7 @@
     "cloud_cover_percent": 2.04128,
     "output": "satellite.png (1024x1024 RGB)"
   },
-  "generated_utc": "2026-12-12T15:54:23.526626+00:00",
+  "generated_utc": "2026-12-12T16:01:59.509241+00:00",
   "attribution": [
     "Copernicus DEM: \u00a9 DLR e.V. 2010\u20132014, Airbus Defence and Space GmbH 2014\u20132018, provided under COPERNICUS by the European Union and ESA.",
     "Satellite: \u00a9 Copernicus Sentinel data 2026, processed from Sentinel-2 Level-2A."
