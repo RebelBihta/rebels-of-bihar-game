@@ -167,7 +167,7 @@ func _box(pos: Vector3, size: Vector3, color: Color, rot_deg: Vector3 = Vector3.
     return root
 
 
-func _label(text: String, pos: Vector3) -> void:
+func _label(text: String, pos: Vector3) -> Label3D:
     var l := Label3D.new()
     l.text = text
     var label_position := pos
@@ -179,6 +179,7 @@ func _label(text: String, pos: Vector3) -> void:
     l.outline_size = 12
     l.modulate = Color(1, 0.85, 0.85)
     add_child(l)
+    return l
 
 
 # ---------------------------------------------------------------- world
