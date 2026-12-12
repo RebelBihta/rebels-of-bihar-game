@@ -327,7 +327,8 @@ func _draw_bihta_minimap() -> void:
         draw_circle(pos, 2.5, ACCENT)
         var heading := -player.global_rotation.y
         draw_line(pos, pos + Vector2(sin(heading), -cos(heading)) * 8.0, Color.WHITE, 2.0)
-    draw_string(ThemeDB.fallback_font, Vector2(10, 19), "BIHTA • 3D", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+    if GameSettings.map_region_id == "bihta":
+        draw_string(ThemeDB.fallback_font, Vector2(10, 19), "BIHTA • 3D", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
 
 func _draw_fullscreen_3d_map() -> void:
     map_rect = Rect2(Vector2(0, 0), size)
