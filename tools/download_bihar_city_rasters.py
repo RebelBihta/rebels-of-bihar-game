@@ -143,7 +143,7 @@ def process(region):
     (out/"metadata.json").write_text(json.dumps(meta,indent=2)+"\n",encoding="utf-8")
     (out/"SOURCE_CREDITS.md").write_text(
         f"# {region['name']} map source record\n\n- Bounds: {bbox}\n- Map span: {region['span_m']} m\n"
-        f"- DEM P01–P99: {low:.2f}–{high:.2f} m\n- DEM: {url}\n"
+        f"- DEM P01–P99: {low:.2f}–{high:.2f} m\n- DEM: {', '.join(urls)}\n"
         f"- Sentinel-2 scene: {item.get('id')} ({props.get('datetime')}); cloud {props.get('eo:cloud_cover')}%\n"
         "- Attribution and terms: see metadata.json.\n",encoding="utf-8")
     print(f"[{slug}] ready: relief {high-low:.2f} m; Sentinel {item.get('id')}",flush=True)
