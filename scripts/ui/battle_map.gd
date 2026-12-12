@@ -13,6 +13,9 @@ var relief_texture: Texture2D
 var satellite_zoom := 1
 var satellite_center := Vector2.ZERO
 var satellite_pan := Vector2.ZERO
+var minimap_3d_viewport: SubViewport
+var minimap_3d_camera: Camera3D
+var minimap_refresh_accum := 0.0
 var world_extent := 100.0
 var map_rect := Rect2()
 
@@ -30,12 +33,44 @@ func _ready() -> void:
         satellite_texture = load("res://assets/maps/bihar/bihta_satellite.png") as Texture2D
     _build_relief_texture()
     _set_minimap_layout()
+    _setup_3d_minimap()
     queue_redraw()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
     if is_instance_valid(player):
+        if minimap_3d_camera != null:
+            minimap_3d_camera.global_position = player.global_position + Vector3(0.0, 62.0, 42.0)
+            minimap_3d_camera.look_at(player.global_position, Vector3.UP)
+        minimap_refresh_accum += delta
+        if minimap_3d_viewport != null and minimap_refresh_accum >= 0.12:
+            minimap_refresh_accum = 0.0
+            minimap_3d_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
         queue_redraw()
+
+
+func _setup_3d_minimap() -> void:
+    var main_viewport := get_viewport()
+    if main_viewport == null or main_viewport.world_3d == null:
+        return
+    minimap_3d_viewport = SubViewport.new()
+    minimap_3d_viewport.name = "Terrain3DMinimapViewport"
+    minimap_3d_viewport.size = Vector2i(160, 160)
+    minimap_3d_viewport.transparent_bg = true
+    minimap_3d_viewport.disable_3d = false
+    minimap_3d_viewport.world_3d = main_viewport.world_3d
+    minimap_3d_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+    add_child(minimap_3d_viewport)
+
+    minimap_3d_camera = Camera3D.new()
+    minimap_3d_camera.name = "Terrain3DMinimapCamera"
+    minimap_3d_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+    minimap_3d_camera.fov = 58.0
+    minimap_3d_camera.near = 0.2
+    minimap_3d_camera.far = 260.0
+    minimap_3d_camera.cull_mask = 1
+    minimap_3d_viewport.add_child(minimap_3d_camera)
+    minimap_3d_camera.make_current()
 
 
 func _set_minimap_layout() -> void:
@@ -203,7 +238,8 @@ func _draw_bihta_minimap() -> void:
         var near_right := map_rect.position + Vector2(map_rect.size.x * 0.965, map_rect.size.y)
         var terrain_quad := PackedVector2Array([far_left, far_right, near_right, near_left])
         var terrain_uv := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
-        draw_polygon(terrain_quad, PackedColorArray([Color(1, 1, 1, 0.97)]), terrain_uv, relief_texture)
+        var minimap_texture: Texture2D = minimap_3d_viewport.get_texture() if minimap_3d_viewport != null else relief_texture
+        draw_polygon(terrain_quad, PackedColorArray([Color(1, 1, 1, 0.97)]), terrain_uv, minimap_texture)
         draw_polyline(PackedVector2Array([far_left, far_right, near_right, near_left, far_left]), Color(0.72, 0.84, 0.72, 0.9), 1.4, true)
     for i in range(1, 8):
         var p := float(i) / 8.0
