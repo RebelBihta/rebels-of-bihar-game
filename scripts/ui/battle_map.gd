@@ -180,6 +180,8 @@ func _pan_map(delta: Vector2, pointer: Vector2) -> void:
 
 func _map_point(world_x: float, world_z: float) -> Vector2:
     var center := satellite_center if expanded and satellite_mode else Vector2.ZERO
+    if not expanded and is_instance_valid(player):
+        center = Vector2(player.global_position.x, player.global_position.z)
     var u := clampf((world_x - center.x + world_extent) / (world_extent * 2.0), 0.0, 1.0)
     var v := clampf((world_z - center.y + world_extent) / (world_extent * 2.0), 0.0, 1.0)
     if not expanded:
@@ -321,7 +323,8 @@ func _draw_bihta_minimap() -> void:
         draw_string(ThemeDB.fallback_font, Vector2(10, 19), satellite_region_name + "  •  LIVE 3D", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
     if is_instance_valid(safe_zone):
         var radius: float = float(safe_zone.get("current_radius"))
-        var center := _map_point(0.0, 0.0)
+        var zone_center := safe_zone.global_position
+        var center := _map_point(zone_center.x, zone_center.z)
         draw_arc(center, radius / (world_extent * 2.0) * map_rect.size.x, 0.0, TAU, 96, Color(0.2, 0.86, 0.48, 0.95), 1.5, true)
     if is_instance_valid(player):
         var pos := _map_point(player.global_position.x, player.global_position.z)
