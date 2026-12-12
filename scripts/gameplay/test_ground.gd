@@ -1835,6 +1835,14 @@ func _build_village_drain(center_x: float, center_z: float, length: float) -> vo
     _terrain_strip_x("BihtaVillageDrainBed", center_x, center_z, length, 0.42, drain, 0.07, 32)
     _terrain_strip_x("BihtaVillageDrainNorthLip", center_x, center_z - 0.32, length, 0.16, lip, 0.14, 32)
     _terrain_strip_x("BihtaVillageDrainSouthLip", center_x, center_z + 0.32, length, 0.16, lip, 0.14, 32)
+    for crossing_index in range(3):
+        var crossing_x := center_x - length * 0.34 + float(crossing_index) * length * 0.34
+        var deck := _terrain_patch_xz(
+            "BihtaVillageCulvertDeck_%02d" % crossing_index,
+            crossing_x, center_z, 3.4, 1.55, _mat(Color(0.49, 0.49, 0.46)), 0.28, 3, 3
+        )
+        if deck != null:
+            deck.set_meta("village_drain_crossing", true)
 
 
 func _build_crop_rows(field_name: String, center_x: float, center_z: float, width: float, length: float, row_count: int = 9) -> MeshInstance3D:
