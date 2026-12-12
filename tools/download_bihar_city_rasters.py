@@ -3,6 +3,7 @@
 from __future__ import annotations
 import json, math
 from datetime import datetime, timezone
+import time
 from pathlib import Path
 import numpy as np
 import requests
@@ -131,19 +132,33 @@ out body geom;"""
     payload = None
     errors = []
     for endpoint in OVERPASS_URLS:
-        try:
-            response = requests.post(
-                endpoint, data={"data": query}, timeout=(20, 180),
-                headers={"User-Agent": "RebelsOfBiharGame/1.0 (open geodata preparation)"}
-            )
-            response.raise_for_status()
-            payload = response.json()
+        for attempt in range(2):
+            try:
+                response = requests.post(
+                    endpoint, data={"data": query}, timeout=(20, 120),
+                    headers={"User-Agent": "RebelsOfBiharGame/1.0 (open geodata preparation)"}
+                )
+                response.raise_for_status()
+                payload = response.json()
+                break
+            except Exception as exc:
+                errors.append(f"{endpoint} attempt {attempt + 1}: {exc}")
+                print(f"[{region['slug']}] OSM endpoint failed: {errors[-1]}", flush=True)
+                time.sleep(4)
+        if payload is not None:
             break
-        except Exception as exc:
-            errors.append(f"{endpoint}: {exc}")
-            print(f"[{region['slug']}] OSM endpoint failed: {errors[-1]}", flush=True)
     if payload is None:
-        raise RuntimeError(f"{region['slug']}: all OpenStreetMap Overpass endpoints failed: {'; '.join(errors)}")
+        result = {
+            "schema_version": 1, "status": "unavailable", "source": "OpenStreetMap",
+            "attribution": "© OpenStreetMap contributors",
+            "center_lon_lat": region["center"], "bbox_wgs84": list(bbox),
+            "counts": {"roads": 0, "waterways": 0, "buildings": 0, "pois": 0},
+            "roads": [], "waterways": [], "buildings": [], "pois": [],
+            "errors": errors, "generated_utc": datetime.now(timezone.utc).isoformat()
+        }
+        out_path.write_text(json.dumps(result, separators=(",", ":")) + "\n", encoding="utf-8")
+        print(f"[{region['slug']}] OSM unavailable after retries; DEM/satellite preparation will continue.", flush=True)
+        return {"status": "unavailable", **result["counts"]}
 
     roads, waterways, buildings, pois = [], [], [], []
     for element in payload.get("elements", []):
@@ -227,7 +242,7 @@ out body geom;"""
     }
     out_path.write_text(json.dumps(result, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"[{region['slug']}] OSM ready: roads={len(roads)} waterways={len(waterways)} buildings={len(buildings)} POIs={len(pois)}", flush=True)
-    return result["counts"]
+    return {"status": "ready", **result["counts"]}
 
 
 def process(region):
@@ -255,7 +270,7 @@ def process(region):
                  "elevation_min_m_p01":round(low,3),"elevation_max_m_p99":round(high,3),
                  "vertical_scale_m":round(high-low,3),"source_pixel_spacing":"approximately 30 m",
                  "output":"dem.png (257x257 normalized grayscale)"},
-          "osm":{"dataset":"OpenStreetMap","attribution":"© OpenStreetMap contributors","features":osm_counts,"output":"osm_features.json"},
+          "osm":{"dataset":"OpenStreetMap","attribution":"© OpenStreetMap contributors","status":osm_counts.get("status","unknown"),"features":osm_counts,"output":"osm_features.json"},
           "satellite":{"dataset":"Copernicus Sentinel-2 Level-2A Collection 1","catalog":STAC_URL,
                        "item_id":item.get("id"),"acquisition_datetime":props.get("datetime"),
                        "cloud_cover_percent":props.get("eo:cloud_cover"),"output":"satellite.png (1024x1024 RGB)"},
