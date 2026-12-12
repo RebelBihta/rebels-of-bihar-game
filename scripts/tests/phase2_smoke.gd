@@ -45,6 +45,17 @@ func _run_tests() -> void:
             _check(bool(child.get_meta("terrain_conforming", false)), "roadside vegetation is aligned to the local DEM")
     _check(roadside_tree_batches == 8, "four outer connector shoulders have separate trunk and canopy batches")
     _check(roadside_tree_instances >= 40, "outer connectors receive a meaningful roadside tree belt")
+    var utility_batches := 0
+    var utility_poles := 0
+    for child in scene.get_children():
+        if str(child.name).begins_with("BihtaEastWestUtility") or str(child.name).begins_with("BihtaNorthSouthUtility"):
+            utility_batches += 1
+            _check(child is MultiMeshInstance3D and child.multimesh != null, "utility infrastructure is GPU-instanced")
+            _check(bool(child.get_meta("terrain_conforming", false)), "utility poles and overhead lines follow the DEM")
+            utility_poles = maxi(utility_poles, int(child.get_meta("utility_pole_count", 0)))
+    _check(utility_batches == 6, "two connector routes build pole, crossarm and conductor batches")
+    _check(utility_poles >= 50, "rural connector utility network has regular pole spacing")
+
 
 
     # Resolve the autoload by node path: custom SceneTree scripts do not get
