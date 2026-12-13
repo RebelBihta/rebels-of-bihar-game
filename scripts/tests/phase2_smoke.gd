@@ -127,6 +127,7 @@ func _run_tests() -> void:
     var osm_city_config = osm_city_script.new()
     _check(osm_city_config.has_method("_build_intersection_bridges"), "regional city builder generates raised road-water crossing bridges")
     _check(osm_city_config.has_method("_build_waterway_banks"), "regional city builder generates terrain-conforming 3D waterway banks")
+    _check(osm_city_config.has_method("_build_landmark_models") and osm_city_config.has_method("_add_landmark_part"), "regional city builder creates procedural 3D landmark silhouettes")
     _check(osm_city_config.has_method("_build_pois"), "regional city builder includes capped POI label generation")
     var terrain_config = terrain_script.new()
     _check(int(terrain_config.get("chunks_per_axis")) == 4, "terrain defaults to four chunks per axis")
