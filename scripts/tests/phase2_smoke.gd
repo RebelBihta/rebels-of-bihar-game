@@ -506,11 +506,22 @@ func _run_tests() -> void:
         if int(route_piece.get_meta("route_order", -1)) != route_index or not (route_piece is StaticBody3D) or route_piece.get_node_or_null("CollisionShape3D") == null:
             tech_route_order_valid = false
     _check(tech_route_order_valid, "tech base approach cover is collidable and deterministically ordered")
+    var industrial_link: Array[Node] = get_nodes_in_group("industrial_tech_link")
+    industrial_link.sort_custom(func(a: Node, b: Node) -> bool:
+        return int(a.get_meta("route_order", -1)) < int(b.get_meta("route_order", -1))
+    )
+    var industrial_link_valid := industrial_link.size() == 4
+    for link_index in industrial_link.size():
+        var link_piece := industrial_link[link_index]
+        if int(link_piece.get_meta("route_order", -1)) != link_index or not (link_piece is StaticBody3D) or link_piece.get_node_or_null("CollisionShape3D") == null:
+            industrial_link_valid = false
+    _check(industrial_link_valid, "tech-to-industrial combat lane has four ordered collidable cover positions")
+    _check(scene.find_child("TechIndustrialLinkAmmoLoot", true, false) != null, "tech-to-industrial combat lane includes a collectible carbine ammo cache")
     _check(scene.find_child("VillageHouseRoofAmmoLoot", true, false) != null, "first village house has rooftop loot reachable by exterior stairs")
     _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "enterable house remains seated on the DEM foundation cap")
     _check(scene.find_child("VillageHouseFoundation_-80_25PerimeterSupport_1_0", true, false) != null, "enterable house foundation retains terrain-cut supports")
     var combat_cover: Array[Node] = get_nodes_in_group("combat_cover")
-    _check(combat_cover.size() == 19, "market, village, industrial, tech-base and route cover props are generated")
+    _check(combat_cover.size() == 23, "market, village, industrial, tech-base and connected-route cover props are generated")
     var market_alley_cover: Array[Node] = get_nodes_in_group("market_alley_combat_route")
     _check(market_alley_cover.size() == 2, "two collidable cover positions flank the shared Bihta market alley")
     for alley_cover_index in market_alley_cover.size():
