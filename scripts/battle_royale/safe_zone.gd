@@ -26,6 +26,7 @@ var zone_center: Vector3 = Vector3.ZERO
 var damage_clock: float = 0.0
 var ring_mesh: TorusMesh
 var ring_instance: MeshInstance3D
+var ring_material: StandardMaterial3D
 var label: Label3D
 var last_status: String = ""
 var last_mesh_radius: float = START_RADIUS
@@ -49,18 +50,18 @@ func _build_visual() -> void:
     ring_mesh.rings = 8
     ring_mesh.ring_segments = 160
 
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color(1.0, 0.12, 0.2, 0.72)
-    material.emission_enabled = true
-    material.emission = Color(1.0, 0.04, 0.12)
-    material.emission_energy_multiplier = 1.2
-    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    ring_material = StandardMaterial3D.new()
+    ring_material.albedo_color = Color(0.18, 0.92, 0.48, 0.72)
+    ring_material.emission_enabled = true
+    ring_material.emission = Color(0.08, 1.0, 0.36)
+    ring_material.emission_energy_multiplier = 1.2
+    ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
     ring_instance = MeshInstance3D.new()
     ring_instance.name = "SafeZoneBoundary"
     ring_instance.mesh = ring_mesh
-    ring_instance.material_override = material
+    ring_instance.material_override = ring_material
     ring_instance.position = Vector3(zone_center.x, 0.18, zone_center.z)
     add_child(ring_instance)
 
@@ -99,7 +100,24 @@ func _process(delta: float) -> void:
             damage_clock -= DAMAGE_TICK_SECONDS
     else:
         damage_clock = 0.0
+    _update_zone_visuals(outside)
     _update_status(outside)
+
+
+func _update_zone_visuals(outside: bool) -> void:
+    var snapshot := get_zone_snapshot()
+    var pulse := 0.5 + 0.5 * sin(elapsed * 5.0)
+    var base_color := Color(1.0, 0.16, 0.12) if outside else (Color(1.0, 0.48, 0.12) if bool(snapshot["closing"]) else Color(0.18, 0.92, 0.48))
+    ring_material.albedo_color = Color(base_color.r, base_color.g, base_color.b, 0.62 + pulse * 0.28)
+    ring_material.emission = base_color
+    ring_material.emission_energy_multiplier = 1.0 + pulse * (2.2 if outside or bool(snapshot["closing"]) else 0.8)
+    label.modulate = base_color.lightened(0.22)
+    if bool(snapshot["final"]):
+        label.text = "FINAL SAFE ZONE  ·  20M"
+    elif bool(snapshot["closing"]):
+        label.text = "ZONE %d CLOSING  ·  %02dS" % [int(snapshot["phase"]), int(ceil(float(snapshot["seconds_to_next"]))) ]
+    else:
+        label.text = "ZONE %d  ·  SHRINK IN %02dS" % [int(snapshot["phase"]), int(ceil(float(snapshot["seconds_to_next"]))) ]
 
 
 func _advance_zone(delta: float) -> void:
