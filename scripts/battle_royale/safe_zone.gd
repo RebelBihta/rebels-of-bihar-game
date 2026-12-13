@@ -3,22 +3,33 @@ extends Node3D
 
 signal status_changed(text: String)
 
-const CENTER := Vector3.ZERO
 const START_RADIUS := 90.0
 const FINAL_RADIUS := 20.0
-const WAIT_SECONDS := 15.0
-const SHRINK_SECONDS := 180.0
+const STAGE_RADII: Array[float] = [90.0, 62.0, 38.0, 20.0]
+const STAGE_CENTERS: Array[Vector3] = [
+    Vector3(0.0, 0.0, 0.0),
+    Vector3(8.0, 0.0, -6.0),
+    Vector3(-4.0, 0.0, -2.0),
+    Vector3(0.0, 0.0, 0.0)
+]
+const STAGE_WAIT_SECONDS: Array[float] = [15.0, 12.0, 10.0]
+const STAGE_SHRINK_SECONDS: Array[float] = [45.0, 40.0, 35.0]
 const DAMAGE_PER_SECOND := 5.0
+const DAMAGE_TICK_SECONDS := 1.0
 
 var player
 var elapsed: float = 0.0
+var phase_elapsed: float = 0.0
+var stage_index: int = 0
 var current_radius: float = START_RADIUS
+var zone_center: Vector3 = Vector3.ZERO
 var damage_clock: float = 0.0
 var ring_mesh: TorusMesh
 var ring_instance: MeshInstance3D
 var label: Label3D
 var last_status: String = ""
 var last_mesh_radius: float = START_RADIUS
+var last_mesh_center: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -50,12 +61,13 @@ func _build_visual() -> void:
     ring_instance.name = "SafeZoneBoundary"
     ring_instance.mesh = ring_mesh
     ring_instance.material_override = material
-    ring_instance.position = Vector3(CENTER.x, 0.18, CENTER.z)
+    ring_instance.position = Vector3(zone_center.x, 0.18, zone_center.z)
     add_child(ring_instance)
 
     label = Label3D.new()
-    label.text = "SAFE ZONE"
-    label.position = Vector3(CENTER.x, 2.2, CENTER.z)
+    label.name = "SafeZonePhaseLabel"
+    label.text = "SAFE ZONE  ·  PHASE 1"
+    label.position = Vector3(zone_center.x, 2.2, zone_center.z)
     label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     label.font_size = 52
     label.pixel_size = 0.012
@@ -68,34 +80,88 @@ func _process(delta: float) -> void:
     if player == null:
         return
     elapsed += delta
-    var shrink_progress := clampf((elapsed - WAIT_SECONDS) / SHRINK_SECONDS, 0.0, 1.0)
-    current_radius = lerpf(START_RADIUS, FINAL_RADIUS, shrink_progress)
-    if absf(current_radius - last_mesh_radius) >= 0.25:
+    _advance_zone(delta)
+    if absf(current_radius - last_mesh_radius) >= 0.2:
         ring_mesh.outer_radius = current_radius
         last_mesh_radius = current_radius
+    if zone_center.distance_to(last_mesh_center) >= 0.1:
+        ring_instance.position = Vector3(zone_center.x, 0.18, zone_center.z)
+        label.position = Vector3(zone_center.x, 2.2, zone_center.z)
+        last_mesh_center = zone_center
 
-    var offset := Vector2(player.global_position.x - CENTER.x, player.global_position.z - CENTER.z)
+    var offset := Vector2(player.global_position.x - zone_center.x, player.global_position.z - zone_center.z)
     var outside := offset.length() > current_radius
     if outside:
         damage_clock += delta
-        if damage_clock >= 1.0:
-            player.call("apply_damage", DAMAGE_PER_SECOND * damage_clock)
-            damage_clock = 0.0
+        while damage_clock >= DAMAGE_TICK_SECONDS:
+            if is_instance_valid(player) and player.has_method("apply_damage"):
+                player.call("apply_damage", DAMAGE_PER_SECOND * DAMAGE_TICK_SECONDS)
+            damage_clock -= DAMAGE_TICK_SECONDS
     else:
         damage_clock = 0.0
-    _update_status(outside, shrink_progress)
+    _update_status(outside)
 
 
-func _update_status(outside: bool = false, shrink_progress: float = 0.0) -> void:
+func _advance_zone(delta: float) -> void:
+    if stage_index >= STAGE_SHRINK_SECONDS.size():
+        current_radius = FINAL_RADIUS
+        zone_center = STAGE_CENTERS.back()
+        return
+
+    phase_elapsed += delta
+    var wait_time: float = STAGE_WAIT_SECONDS[stage_index]
+    if phase_elapsed <= wait_time:
+        current_radius = STAGE_RADII[stage_index]
+        zone_center = STAGE_CENTERS[stage_index]
+        return
+
+    var shrink_time: float = STAGE_SHRINK_SECONDS[stage_index]
+    var progress := clampf((phase_elapsed - wait_time) / shrink_time, 0.0, 1.0)
+    current_radius = lerpf(STAGE_RADII[stage_index], STAGE_RADII[stage_index + 1], progress)
+    zone_center = STAGE_CENTERS[stage_index].lerp(STAGE_CENTERS[stage_index + 1], progress)
+    if progress >= 1.0:
+        stage_index += 1
+        phase_elapsed = 0.0
+        if stage_index < STAGE_RADII.size():
+            current_radius = STAGE_RADII[stage_index]
+            zone_center = STAGE_CENTERS[stage_index]
+        else:
+            current_radius = FINAL_RADIUS
+            zone_center = STAGE_CENTERS.back()
+        label.text = "SAFE ZONE  ·  PHASE %d" % (stage_index + 1)
+
+
+func get_zone_snapshot() -> Dictionary:
+    var waiting := stage_index < STAGE_SHRINK_SECONDS.size() and phase_elapsed <= STAGE_WAIT_SECONDS[stage_index]
+    var closing := stage_index < STAGE_SHRINK_SECONDS.size() and not waiting
+    var remaining := 0.0
+    if waiting:
+        remaining = STAGE_WAIT_SECONDS[stage_index] - phase_elapsed
+    elif closing:
+        remaining = STAGE_WAIT_SECONDS[stage_index] + STAGE_SHRINK_SECONDS[stage_index] - phase_elapsed
+    return {
+        "phase": mini(stage_index + 1, STAGE_RADII.size()),
+        "radius": current_radius,
+        "center": zone_center,
+        "waiting": waiting,
+        "closing": closing,
+        "final": stage_index >= STAGE_SHRINK_SECONDS.size(),
+        "seconds_to_next": maxf(0.0, remaining)
+    }
+
+
+func _update_status(outside: bool = false) -> void:
+    var snapshot := get_zone_snapshot()
+    var phase_number := int(snapshot["phase"])
     var text: String
     if outside:
-        text = "OUTSIDE SAFE ZONE  ·  TAKING DAMAGE"
-    elif shrink_progress >= 1.0:
-        text = "FINAL ZONE  ·  HOLD POSITION"
-    elif elapsed < WAIT_SECONDS:
-        text = "SAFE ZONE  ·  SHRINK STARTS IN %02d" % int(ceil(WAIT_SECONDS - elapsed))
+        text = "OUTSIDE SAFE ZONE  ·  TAKING %d DAMAGE/S" % int(DAMAGE_PER_SECOND)
+    elif bool(snapshot["final"]):
+        text = "FINAL ZONE  ·  RADIUS %d M" % int(round(current_radius))
+    elif bool(snapshot["waiting"]):
+        text = "ZONE %d  ·  SHRINK IN %02d" % [phase_number, int(ceil(float(snapshot["seconds_to_next"])))]
     else:
-        text = "SAFE ZONE  ·  RADIUS %d M" % int(round(current_radius))
+        text = "ZONE %d CLOSING  ·  %d M" % [phase_number, int(round(current_radius))]
     if text != last_status:
         last_status = text
         status_changed.emit(text)
