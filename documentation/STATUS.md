@@ -719,3 +719,9 @@
 - Added collidable floor, roof, walls, console and interior cover, plus a collectible carbine-ammo pickup and REBEL control-node status panel.
 - Shifted the exterior energy-core landmark away from the room footprint.
 - Phase 2 smoke tests now expect ten enterable structures and validate the control-room shell, doorway, loot and panel. Device gameplay QA remains postponed.
+
+
+## 2026-12-13 — Tech-base combat approach
+- Added three additional collidable flanking cover positions around the existing tech-base ramp approach, preserving the central approach corridor.
+- Grouped all four tech-base approach cover pieces under a deterministic route order for future AI/navigation and regression inspection.
+- Phase 2 smoke tests now validate four ordered, collidable tech-base route positions and the updated total of 19 combat-cover props. Device gameplay QA remains postponed.
