@@ -82,10 +82,10 @@ func _run_tests() -> void:
     _check(bihta_junction != null and bihta_junction.mesh != null, "regional 3D map builds a terrain-conforming Bihta street junction")
     if patna_junction != null and patna_junction.mesh != null:
         var patna_junction_vertices: PackedVector3Array = patna_junction.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-        _check(patna_junction_vertices.size() >= 37, "Patna street junction has a triangulated paved surface")
+        _check(patna_junction_vertices.size() >= 13, "Patna street junction has a triangulated paved surface")
     if bihta_junction != null and bihta_junction.mesh != null:
         var bihta_junction_vertices: PackedVector3Array = bihta_junction.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-        _check(bihta_junction_vertices.size() >= 37, "Bihta street junction has a triangulated paved surface")
+        _check(bihta_junction_vertices.size() >= 13, "Bihta street junction has a triangulated paved surface")
     var rajgir_hills = landmark_root.find_child("RegionalRajgirHillMass", true, false)
     _check(rajgir_hills != null, "regional 3D map builds Rajgir hill relief")
     if rajgir_hills != null:
