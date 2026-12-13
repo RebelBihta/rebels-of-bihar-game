@@ -209,6 +209,7 @@ func _build_regional_terrain_preview() -> void:
     terrain.scale = Vector3(1.0, 1.0, 0.888)
     world_root.add_child(terrain)
     _build_regional_3d_landmarks(world_root, terrain)
+    _build_regional_full_layout(world_root, terrain)
     var environment_node := WorldEnvironment.new()
     var env := Environment.new()
     env.background_mode = Environment.BG_COLOR
@@ -285,6 +286,131 @@ func _build_regional_3d_landmarks(world_root: Node3D, terrain: Node3D) -> void:
         label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
         label.no_depth_test = true
         world_root.add_child(label)
+
+
+## Schematic regional layout: Ganga corridor, connecting road spines, city masses
+## and Rajgir relief. These are map-scale visual references, not surveyed footprints.
+func _regional_world_position(longitude: float, latitude: float, terrain: Node3D) -> Vector3:
+    var local_x := ((longitude - 83.0) / 5.0) * 500000.0 - 250000.0
+    var local_z := ((28.0 - latitude) / 4.0) * 500000.0 - 250000.0
+    return Vector3(local_x, float(terrain.call("get_height_at_local_position", local_x, local_z)), local_z * 0.888)
+
+
+func _build_regional_full_layout(world_root: Node3D, terrain: Node3D) -> void:
+    _build_regional_river(world_root, terrain)
+    _build_regional_route(world_root, terrain, "RegionalNHRoute", [
+        Vector2(84.03, 24.95), Vector2(84.87, 25.56), Vector2(85.1376, 25.5941),
+        Vector2(85.44, 25.135), Vector2(85.42, 25.03)
+    ], Color(0.82, 0.68, 0.42), 850.0)
+    _build_regional_route(world_root, terrain, "RegionalNorthRoute", [
+        Vector2(84.87, 25.56), Vector2(85.13, 25.99), Vector2(85.1376, 25.5941)
+    ], Color(0.72, 0.76, 0.68), 520.0)
+    _build_regional_city_cluster(world_root, terrain, "PATNA", 85.1376, 25.5941, 1.0)
+    _build_regional_city_cluster(world_root, terrain, "BIHTA", 84.87, 25.56, 0.55)
+    _build_regional_city_cluster(world_root, terrain, "GAYA", 84.99, 24.696, 0.62)
+    _build_regional_city_cluster(world_root, terrain, "NALANDA", 85.44, 25.135, 0.42)
+    _build_regional_city_cluster(world_root, terrain, "SASARAM", 84.03, 24.95, 0.42)
+    _build_regional_city_cluster(world_root, terrain, "VAISHALI", 85.13, 25.99, 0.35)
+    _build_regional_hill_mass(world_root, terrain)
+
+
+func _build_regional_river(world_root: Node3D, terrain: Node3D) -> void:
+    var points := [Vector2(83.15, 25.72), Vector2(83.85, 25.68), Vector2(84.45, 25.66),
+        Vector2(84.95, 25.68), Vector2(85.35, 25.70), Vector2(86.0, 25.73),
+        Vector2(86.8, 25.77), Vector2(87.75, 25.82)]
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for i in range(points.size()):
+        var p: Vector3 = _regional_world_position(points[i].x, points[i].y, terrain)
+        var half_width := Vector3(2300.0, 0.0, 0.0)
+        surface.add_vertex(p - half_width + Vector3.UP * 90.0)
+        surface.add_vertex(p + half_width + Vector3.UP * 90.0)
+    for i in range(points.size() - 1):
+        var a := i * 2
+        surface.add_index(a)
+        surface.add_index(a + 2)
+        surface.add_index(a + 1)
+        surface.add_index(a + 1)
+        surface.add_index(a + 2)
+        surface.add_index(a + 3)
+    surface.generate_normals()
+    var river := MeshInstance3D.new()
+    river.name = "RegionalGangaRiverCorridor"
+    river.mesh = surface.commit()
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = Color(0.08, 0.34, 0.52)
+    mat.roughness = 0.24
+    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    river.material_override = mat
+    river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    world_root.add_child(river)
+
+
+func _build_regional_route(world_root: Node3D, terrain: Node3D, route_name: String, points: Array, route_color: Color, width: float) -> void:
+    for i in range(points.size() - 1):
+        var a2: Vector2 = points[i]
+        var b2: Vector2 = points[i + 1]
+        var a: Vector3 = _regional_world_position(a2.x, a2.y, terrain)
+        var b: Vector3 = _regional_world_position(b2.x, b2.y, terrain)
+        var road := MeshInstance3D.new()
+        road.name = route_name + "_" + str(i)
+        var mesh := BoxMesh.new()
+        mesh.size = Vector3(width, 100.0, a.distance_to(b))
+        road.mesh = mesh
+        road.position = (a + b) * 0.5 + Vector3.UP * 120.0
+        road.look_at(b, Vector3.UP)
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = route_color
+        mat.roughness = 0.95
+        road.material_override = mat
+        road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        world_root.add_child(road)
+
+
+func _build_regional_city_cluster(world_root: Node3D, terrain: Node3D, city_name: String, longitude: float, latitude: float, density: float) -> void:
+    var root := Node3D.new()
+    root.name = "RegionalCity_" + city_name
+    root.position = _regional_world_position(longitude, latitude, terrain)
+    world_root.add_child(root)
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = Color(0.40, 0.48, 0.49)
+    mat.roughness = 0.88
+    for i in range(9):
+        var angle := TAU * float(i) / 9.0
+        var radius := (1800.0 + float(i % 3) * 1100.0) * density
+        var height := (420.0 + float((i * 173) % 620)) * density
+        var block := MeshInstance3D.new()
+        block.name = city_name + "_Block_" + str(i)
+        var mesh := BoxMesh.new()
+        mesh.size = Vector3(520.0 * density, height, 620.0 * density)
+        block.mesh = mesh
+        block.position = Vector3(cos(angle) * radius, height * 0.5 + 80.0, sin(angle) * radius)
+        block.material_override = mat
+        block.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        root.add_child(block)
+
+
+func _build_regional_hill_mass(world_root: Node3D, terrain: Node3D) -> void:
+    var root := Node3D.new()
+    root.name = "RegionalRajgirHillMass"
+    root.position = _regional_world_position(85.42, 25.03, terrain)
+    world_root.add_child(root)
+    for i in range(7):
+        var hill := MeshInstance3D.new()
+        hill.name = "RajgirRidge_" + str(i)
+        var mesh := SphereMesh.new()
+        mesh.radial_segments = 12
+        mesh.rings = 6
+        hill.mesh = mesh
+        var radius := 3200.0 + float(i % 3) * 1800.0
+        hill.position = Vector3(cos(float(i) * TAU / 7.0) * radius, 900.0 + float(i % 3) * 350.0, sin(float(i) * TAU / 7.0) * radius)
+        hill.scale = Vector3(2400.0, 1800.0 + float(i % 3) * 500.0, 2100.0)
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = Color(0.30, 0.37, 0.28)
+        mat.roughness = 1.0
+        hill.material_override = mat
+        hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        root.add_child(hill)
 
 
 func _map_point(world_x: float, world_z: float) -> Vector2:
