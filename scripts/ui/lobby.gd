@@ -7,6 +7,7 @@ const TEST_GROUND := "res://scenes/gameplay/test_ground.tscn"
 
 var _selected_team := "SOLO"
 var _selected_tab := "PLAY"
+var _team_buttons: Dictionary = {}
 
 
 func _ready() -> void:
@@ -144,6 +145,7 @@ func _build_mode_panel() -> Control:
         b.toggle_mode = true
         b.button_pressed = mode == _selected_team
         b.pressed.connect(_select_team.bind(mode))
+        _team_buttons[mode] = b
         box.add_child(b)
 
     box.add_child(_thin_line())
@@ -210,7 +212,9 @@ func _thin_line() -> Control:
 
 func _select_team(mode: String) -> void:
     _selected_team = mode
-    # Refresh button state without changing the selected queue.
+    for team in _team_buttons:
+        var button: Button = _team_buttons[team]
+        button.button_pressed = team == _selected_team
 
 
 func _on_deploy() -> void:
