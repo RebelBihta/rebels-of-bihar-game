@@ -81,6 +81,10 @@ func _run_tests() -> void:
                 _check(ridge_vertices.size() >= 30, ridge_name + " uses a continuous DEM-following ridge mesh")
                 _check(ridge_normals.size() > 0 and ridge_normals[0].y > 0.0, ridge_name + " has upward-facing ridge surface normals")
     _check(landmark_root.find_child("RegionalNHRoute_0", true, false) != null, "regional 3D map builds connecting route segments")
+    var regional_route = landmark_root.find_child("RegionalNHRoute_0", true, false)
+    if regional_route != null and regional_route.mesh != null:
+        var route_vertices: PackedVector3Array = regional_route.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+        _check(route_vertices.size() >= 18, "regional route uses a sampled terrain-conforming ribbon mesh")
     landmark_root.free()
     landmark_terrain.free()
     map_probe.free()
