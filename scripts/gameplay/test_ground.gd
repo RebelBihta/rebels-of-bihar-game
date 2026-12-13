@@ -711,7 +711,7 @@ func _build_industrial_yard() -> void:
                 _build_enterable_industrial_container(float(x), float(z), container_base_y)
             else:
                 _box_at_foundation_base(Vector3(x, 1.3, z), Vector3(6, 2.6, 2.4), c, container_base_y, rot, true, true)
-            if n % 3 == 0:
+            if n % 3 == 0 and not (x == 58 and z == -48):
                 _box_at_foundation_base(Vector3(x, 3.9, z), Vector3(6, 2.6, 2.4), colors[(n + 1) % colors.size()], container_base_y, rot, true)
             n += 1
     _label("INDUSTRIAL YARD (placeholder)", Vector3(48, 8, -56))
