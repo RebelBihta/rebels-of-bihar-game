@@ -391,13 +391,13 @@ func _build_regional_road_kerb_pair(world_root: Node3D, terrain: Node3D, kerb_na
                 var next_geo: Vector2 = start_geo.lerp(end_geo, float(mini(8, step + 1)) / 8.0)
                 var prev: Vector3 = _regional_world_position(prev_geo.x, prev_geo.y, terrain)
                 var next: Vector3 = _regional_world_position(next_geo.x, next_geo.y, terrain)
-                var tangent := Vector2(next.x - prev.x, next.z - prev.z).normalized()
-                var side := Vector2(-tangent.y, tangent.x)
-                var edge := Vector2(center.x, center.z) + side * offset * side_sign
-                var inner := edge - side * width * 0.5 * side_sign
-                var outer := edge + side * width * 0.5 * side_sign
-                var inner_z := inner.y / 0.888
-                var outer_z := outer.y / 0.888
+                var tangent: Vector2 = Vector2(next.x - prev.x, next.z - prev.z).normalized()
+                var side: Vector2 = Vector2(-tangent.y, tangent.x)
+                var edge: Vector2 = Vector2(center.x, center.z) + side * offset * side_sign
+                var inner: Vector2 = edge - side * width * 0.5 * side_sign
+                var outer: Vector2 = edge + side * width * 0.5 * side_sign
+                var inner_z: float = inner.y / 0.888
+                var outer_z: float = outer.y / 0.888
                 var inner_y: float = float(terrain.call("get_height_at_local_position", inner.x, inner_z))
                 var outer_y: float = float(terrain.call("get_height_at_local_position", outer.x, outer_z))
                 surface.add_vertex(Vector3(inner.x, inner_y + 145.0, inner.y))
@@ -474,14 +474,14 @@ func _build_regional_sidewalk_pair(world_root: Node3D, terrain: Node3D, sidewalk
             var surface := SurfaceTool.new()
             surface.begin(Mesh.PRIMITIVE_TRIANGLES)
             for step in range(9):
-                var geo := start_geo.lerp(end_geo, float(step) / 8.0)
-                var center := _regional_world_position(geo.x, geo.y, terrain)
-                var previous_geo := start_geo.lerp(end_geo, float(maxi(0, step - 1)) / 8.0)
-                var next_geo := start_geo.lerp(end_geo, float(mini(8, step + 1)) / 8.0)
-                var previous := _regional_world_position(previous_geo.x, previous_geo.y, terrain)
-                var next := _regional_world_position(next_geo.x, next_geo.y, terrain)
+                var geo: Vector2 = start_geo.lerp(end_geo, float(step) / 8.0)
+                var center: Vector3 = _regional_world_position(geo.x, geo.y, terrain)
+                var previous_geo: Vector2 = start_geo.lerp(end_geo, float(maxi(0, step - 1)) / 8.0)
+                var next_geo: Vector2 = start_geo.lerp(end_geo, float(mini(8, step + 1)) / 8.0)
+                var previous: Vector3 = _regional_world_position(previous_geo.x, previous_geo.y, terrain)
+                var next: Vector3 = _regional_world_position(next_geo.x, next_geo.y, terrain)
                 var tangent := Vector2(next.x - previous.x, next.z - previous.z).normalized()
-                var side := Vector2(-tangent.y, tangent.x)
+                var side: Vector2 = Vector2(-tangent.y, tangent.x)
                 var sidewalk_center: Vector2 = Vector2(center.x, center.z) + side * offset * side_sign
                 var half_width: Vector2 = side * width * 0.5
                 var left_x: float = sidewalk_center.x - half_width.x
@@ -511,6 +511,13 @@ func _build_regional_sidewalk_pair(world_root: Node3D, terrain: Node3D, sidewalk
             sidewalk.material_override = material
             sidewalk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             world_root.add_child(sidewalk)
+            var walkable_body := StaticBody3D.new()
+            walkable_body.name = sidewalk.name + "_WalkableCollision"
+            var walkable_shape := CollisionShape3D.new()
+            walkable_shape.name = "WalkableSurface"
+            walkable_shape.shape = sidewalk.mesh.create_trimesh_shape()
+            walkable_body.add_child(walkable_shape)
+            world_root.add_child(walkable_body)
 
 
 ## Small DEM-grounded building blockout around the Patna and Bihta street grids.
@@ -699,13 +706,13 @@ func _build_regional_riverbank(world_root: Node3D, terrain: Node3D, points: Arra
     surface.begin(Mesh.PRIMITIVE_TRIANGLES)
     for sample_index in range(points.size()):
         var geo: Vector2 = points[sample_index]
-        var center := _regional_world_position(geo.x, geo.y, terrain)
+        var center: Vector3 = _regional_world_position(geo.x, geo.y, terrain)
         var previous_geo: Vector2 = points[maxi(0, sample_index - 1)]
         var next_geo: Vector2 = points[mini(points.size() - 1, sample_index + 1)]
-        var previous := _regional_world_position(previous_geo.x, previous_geo.y, terrain)
-        var next := _regional_world_position(next_geo.x, next_geo.y, terrain)
+        var previous: Vector3 = _regional_world_position(previous_geo.x, previous_geo.y, terrain)
+        var next: Vector3 = _regional_world_position(next_geo.x, next_geo.y, terrain)
         var tangent := Vector2(next.x - previous.x, next.z - previous.z).normalized()
-        var side := Vector2(-tangent.y, tangent.x) * bank_side
+        var side: Vector2 = Vector2(-tangent.y, tangent.x) * bank_side
         var inner_x: float = center.x + side.x * 2500.0
         var outer_x: float = center.x + side.x * 3500.0
         var inner_z: float = (center.z + side.y * 2500.0) / 0.888
@@ -747,13 +754,13 @@ func _build_regional_route(world_root: Node3D, terrain: Node3D, route_name: Stri
         surface.begin(Mesh.PRIMITIVE_TRIANGLES)
         for sample_index in range(samples.size()):
             var geo := samples[sample_index]
-            var center := _regional_world_position(geo.x, geo.y, terrain)
+            var center: Vector3 = _regional_world_position(geo.x, geo.y, terrain)
             var previous_geo: Vector2 = samples[maxi(0, sample_index - 1)]
             var next_geo: Vector2 = samples[mini(samples.size() - 1, sample_index + 1)]
-            var previous := _regional_world_position(previous_geo.x, previous_geo.y, terrain)
-            var next := _regional_world_position(next_geo.x, next_geo.y, terrain)
+            var previous: Vector3 = _regional_world_position(previous_geo.x, previous_geo.y, terrain)
+            var next: Vector3 = _regional_world_position(next_geo.x, next_geo.y, terrain)
             var tangent := Vector2(next.x - previous.x, next.z - previous.z).normalized()
-            var side := Vector2(-tangent.y, tangent.x) * width * 0.5
+            var side: Vector2 = Vector2(-tangent.y, tangent.x) * width * 0.5
             var left_x: float = center.x - side.x
             var right_x: float = center.x + side.x
             var left_z: float = (center.z - side.y) / 0.888
@@ -851,7 +858,7 @@ func _build_regional_ridge(parent: Node3D, terrain: Node3D, ridge_name: String, 
         var previous := _regional_world_position(samples[maxi(0, i - 1)].x, samples[maxi(0, i - 1)].y, terrain)
         var next := _regional_world_position(samples[mini(samples.size() - 1, i + 1)].x, samples[mini(samples.size() - 1, i + 1)].y, terrain)
         var tangent := Vector2(next.x - previous.x, next.z - previous.z).normalized()
-        var side := Vector2(-tangent.y, tangent.x)
+        var side: Vector2 = Vector2(-tangent.y, tangent.x)
         var taper := minf(1.0, minf(float(i + 1) / 3.0, float(samples.size() - i) / 3.0))
         for cross_index in range(cross_section.size()):
             var cross_value: float = float(cross_section[cross_index])
