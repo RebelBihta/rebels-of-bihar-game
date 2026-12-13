@@ -113,7 +113,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _sync_terrain_viewport() -> void:
-    var local_should_render := expanded and satellite_mode and terrain_3d_mode and not regional_3d_mode and terrain_viewport != null
+    var local_should_render := terrain_viewport != null and (not expanded or (satellite_mode and terrain_3d_mode and not regional_3d_mode))
     var region_should_render := expanded and satellite_mode and regional_3d_mode and regional_terrain_viewport != null
     terrain_viewport_active = local_should_render or region_should_render
     if terrain_viewport != null:
@@ -129,7 +129,7 @@ func _build_3d_terrain_preview() -> void:
         return
     terrain_viewport = SubViewport.new()
     terrain_viewport.name = "Bihar3DTerrainMapViewport"
-    terrain_viewport.size = Vector2i(1024, 1024)
+    terrain_viewport.size = Vector2i(384, 384)
     terrain_viewport.own_world_3d = true
     terrain_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
     add_child(terrain_viewport)
@@ -257,7 +257,17 @@ func _draw() -> void:
 func _draw_bihta_minimap() -> void:
     world_extent = 100.0
     map_rect = Rect2(Vector2(5, 5), size - Vector2(10, 10))
-    draw_rect(map_rect, BG, true)
+    if terrain_viewport != null and terrain_camera != null:
+        var focus := Vector3.ZERO
+        if is_instance_valid(player):
+            focus = player.global_position
+        terrain_camera.size = 240.0
+        terrain_camera.position = Vector3(focus.x, focus.y + 260.0, focus.z + 180.0)
+        terrain_camera.look_at(focus, Vector3.UP)
+        draw_texture_rect(terrain_viewport.get_texture(), map_rect, false, Color.WHITE)
+        draw_rect(map_rect, Color(0.80, 0.90, 0.86, 0.9), false, 1.5)
+    else:
+        draw_rect(map_rect, BG, true)
     for i in range(1, 8):
         var p := float(i) / 8.0
         var x := map_rect.position.x + map_rect.size.x * p
