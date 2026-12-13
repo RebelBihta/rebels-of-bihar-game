@@ -898,5 +898,14 @@ func _run_tests() -> void:
     _check(paused, "elimination pauses the offline practice run")
     paused = false
 
+    # Tear down the complete match scene before exiting the SceneTree test.
+    # This releases Area3D RIDs (loot pickups) and scene-owned resources cleanly.
+    print("SMOKE_STAGE: scene_teardown_begin")
+    root.remove_child(scene)
+    scene.free()
+    await process_frame
+    await process_frame
+    print("SMOKE_STAGE: scene_teardown_complete")
+
     print("PHASE2_SMOKE_PASS")
     quit(0)
