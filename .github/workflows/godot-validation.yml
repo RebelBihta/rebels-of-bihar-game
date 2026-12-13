@@ -10,6 +10,8 @@ on:
       - "scenes/**"
       - "project.godot"
       - "export_presets.cfg"
+      - "assets/maps/bihar/bihar_region_dem.png"
+      - "assets/maps/bihar/bihar_region_dem_metadata.json"
       - ".github/workflows/godot-validation.yml"
   workflow_dispatch:
 
