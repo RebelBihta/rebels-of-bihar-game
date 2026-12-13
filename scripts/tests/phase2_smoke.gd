@@ -75,8 +75,11 @@ func _run_tests() -> void:
             var ridge = rajgir_hills.find_child(ridge_name, true, false)
             _check(ridge != null and ridge.mesh != null, "Rajgir relief includes " + ridge_name)
             if ridge != null and ridge.mesh != null:
-                var ridge_vertices: PackedVector3Array = ridge.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+                var ridge_arrays: Array = ridge.mesh.surface_get_arrays(0)
+                var ridge_vertices: PackedVector3Array = ridge_arrays[Mesh.ARRAY_VERTEX]
+                var ridge_normals: PackedVector3Array = ridge_arrays[Mesh.ARRAY_NORMAL]
                 _check(ridge_vertices.size() >= 30, ridge_name + " uses a continuous DEM-following ridge mesh")
+                _check(ridge_normals.size() > 0 and ridge_normals[0].y > 0.0, ridge_name + " has upward-facing ridge surface normals")
     _check(landmark_root.find_child("RegionalNHRoute_0", true, false) != null, "regional 3D map builds connecting route segments")
     landmark_root.free()
     landmark_terrain.free()
