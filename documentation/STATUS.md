@@ -627,3 +627,5 @@
 - The beacon follows the live player coordinate converted from the Bihta DEM footprint, samples the regional DEM for its ground height, and rotates with the player's heading.
 - Removed the duplicate flat player pin from regional 3D mode; the local satellite/3D map retains its screen-space player pin and direction line.
 - Added smoke assertions for the 3D beacon components, heading bar and DEM-ground anchoring. This is automated scene validation, not device gameplay QA.
+
+- Clarified that the displayed elevation is the game's local terrain Y value, not a surveyed altitude above sea level; added a heading-follow regression assertion for the 3D beacon.
