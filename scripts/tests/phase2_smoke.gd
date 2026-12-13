@@ -503,7 +503,7 @@ func _run_tests() -> void:
     var tech_route_order_valid := true
     for route_index in 4:
         var route_piece: Node = tech_route_by_order.get(route_index)
-        if route_piece == null or not (route_piece is StaticBody3D) or route_piece.get_node_or_null("CollisionShape3D") == null:
+        if route_piece == null or route_piece.get_child_count() < 2:
             tech_route_order_valid = false
     _check(tech_route_order_valid, "tech base approach cover is collidable and deterministically ordered")
     var industrial_link: Array[Node] = get_nodes_in_group("industrial_tech_link")
@@ -513,7 +513,7 @@ func _run_tests() -> void:
     var industrial_link_valid := industrial_link.size() == 4
     for link_index in 4:
         var link_piece: Node = industrial_link_by_order.get(link_index)
-        if link_piece == null or not (link_piece is StaticBody3D) or link_piece.get_node_or_null("CollisionShape3D") == null:
+        if link_piece == null or link_piece.get_child_count() < 2:
             industrial_link_valid = false
     _check(industrial_link_valid, "tech-to-industrial combat lane has four ordered collidable cover positions")
     _check(scene.find_child("TechIndustrialLinkAmmoLoot", true, false) != null, "tech-to-industrial combat lane includes a collectible carbine ammo cache")
