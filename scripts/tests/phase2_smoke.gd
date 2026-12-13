@@ -432,7 +432,29 @@ func _run_tests() -> void:
     var enterable_house := scene.find_child("EnterableVillageHouse", true, false)
     _check(enterable_house != null and enterable_house.is_in_group("enterable_building"), "village includes a tagged enterable building shell")
     var enterable_houses: Array[Node] = get_nodes_in_group("enterable_building")
-    _check(enterable_houses.size() == 3, "three village houses have enterable interiors")
+    _check(enterable_houses.size() == 7, "three village houses and four Bihta market shops have enterable interiors")
+    var enterable_shop_count := 0
+    for shop_index in range(4):
+        var shop := scene.find_child("EnterableMarketShop_%02d" % shop_index, true, false)
+        _check(shop != null and shop.is_in_group("market_shop"), "market shop %02d is tagged as an enterable building" % shop_index)
+        if shop != null:
+            var left_wall := shop.get_node_or_null("FrontLeftWall") as StaticBody3D
+            var right_wall := shop.get_node_or_null("FrontRightWall") as StaticBody3D
+            var lintel := shop.get_node_or_null("FrontDoorLintel") as StaticBody3D
+            var floor_piece := shop.get_node_or_null("InteriorFloor") as StaticBody3D
+            var roof_piece := shop.get_node_or_null("Roof") as StaticBody3D
+            _check(left_wall != null and right_wall != null and lintel != null, "market shop %02d has split front-wall collision with a doorway gap" % shop_index)
+            _check(floor_piece != null and roof_piece != null, "market shop %02d has collidable floor and roof" % shop_index)
+            _check(shop.get_node_or_null("InteriorCounter") is StaticBody3D and shop.get_node_or_null("InteriorShelf") is StaticBody3D, "market shop %02d has interior cover obstacles" % shop_index)
+            _check(shop.get_node_or_null("ShopSignText") is Label3D and shop.get_node_or_null("MarketShopLoot_%02d" % shop_index) != null, "market shop %02d has sign and collectible interior loot" % shop_index)
+            if left_wall != null and right_wall != null:
+                var left_shape := left_wall.get_node_or_null("CollisionShape3D") as CollisionShape3D
+                var right_shape := right_wall.get_node_or_null("CollisionShape3D") as CollisionShape3D
+                if left_shape != null and right_shape != null and left_shape.shape is BoxShape3D and right_shape.shape is BoxShape3D:
+                    var doorway_gap := right_wall.position.x - (left_wall.position.x + (left_shape.shape as BoxShape3D).size.x * 0.5) - (right_shape.shape as BoxShape3D).size.x * 0.5
+                    _check(is_equal_approx(doorway_gap, 1.8), "market shop %02d keeps a clear 1.8 m doorway" % shop_index)
+                    enterable_shop_count += 1
+    _check(enterable_shop_count == 4, "all four Bihta market shops have validated collision-free entrance gaps")
     _check(scene.find_child("VillageHouseAmmoLoot", true, false) != null, "first enterable village house contains a collectible ammo pickup")
     _check(scene.find_child("VillageHouseAmmoLoot_-66_45", true, false) != null and scene.find_child("VillageHouseAmmoLoot_-52_25", true, false) != null, "other enterable houses contain separate interior loot")
     _check(scene.find_child("VillageHouseRoofAmmoLoot", true, false) != null, "first village house has rooftop loot reachable by exterior stairs")
