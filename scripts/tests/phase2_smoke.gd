@@ -89,6 +89,13 @@ func _run_tests() -> void:
             bihta_block_count += 1
     _check(patna_block_count == 9, "Patna local street district has nine DEM-grounded building blockouts")
     _check(bihta_block_count == 9, "Bihta local street district has nine DEM-grounded building blockouts")
+    _check(landmark_root.get_node_or_null("PatnaNeighbourhoodParkGround") != null, "Patna district includes a DEM-conforming green-space pad")
+    _check(landmark_root.get_node_or_null("BihtaNeighbourhoodParkGround") != null, "Bihta district includes a DEM-conforming green-space pad")
+    var park_tree_count := 0
+    for child in landmark_root.get_children():
+        if str(child.name).begins_with("PatnaNeighbourhoodParkTree_") or str(child.name).begins_with("BihtaNeighbourhoodParkTree_"):
+            park_tree_count += 1
+    _check(park_tree_count == 10, "Patna and Bihta green spaces each include five terrain-grounded low-poly trees")
     if patna_junction != null and patna_junction.mesh != null:
         var patna_junction_vertices: PackedVector3Array = patna_junction.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
         _check(patna_junction_vertices.size() >= 13, "Patna street junction has a triangulated paved surface")
