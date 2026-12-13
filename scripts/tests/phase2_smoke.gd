@@ -467,6 +467,21 @@ func _run_tests() -> void:
     var shared_market_alley_collision := scene.find_child("BihtaMarketSharedPedestrianAlleyCollision", true, false)
     _check(shared_market_alley is MeshInstance3D and shared_market_alley_collision is StaticBody3D, "all shop connectors meet a collidable shared market alley")
     _check(market_walkway_count == 4, "all four market shop entrances connect to the shared alley")
+    var village_connector_count := 0
+    for connector_name in ["VillageHouseAlleyConnector_West", "VillageHouseAlleyConnector_Central", "VillageHouseAlleyConnector_East"]:
+        var village_connector := scene.find_child(connector_name, true, false)
+        var village_collision := scene.find_child(connector_name + "Collision", true, false)
+        _check(village_connector is MeshInstance3D and village_connector.is_in_group("village_walkway"), "%s has a DEM-conforming walkway mesh" % connector_name)
+        _check(village_collision is StaticBody3D and village_collision.get_child_count() > 0, "%s has walkable collision" % connector_name)
+        if village_connector is MeshInstance3D and village_collision is StaticBody3D:
+            village_connector_count += 1
+    var lower_village_lane := scene.find_child("VillageSharedPedestrianLane_Lower", true, false)
+    var upper_village_lane := scene.find_child("VillageSharedPedestrianLane_Upper", true, false)
+    var lower_village_collision := scene.find_child("VillageSharedPedestrianLane_LowerCollision", true, false)
+    var upper_village_collision := scene.find_child("VillageSharedPedestrianLane_UpperCollision", true, false)
+    _check(lower_village_lane is MeshInstance3D and lower_village_collision is StaticBody3D, "lower village lane is visible and collidable")
+    _check(upper_village_lane is MeshInstance3D and upper_village_collision is StaticBody3D, "upper village lane is visible and collidable")
+    _check(village_connector_count == 3, "all three enterable houses connect into the village pedestrian network")
     _check(scene.find_child("VillageHouseAmmoLoot", true, false) != null, "first enterable village house contains a collectible ammo pickup")
     _check(scene.find_child("VillageHouseAmmoLoot_-66_45", true, false) != null and scene.find_child("VillageHouseAmmoLoot_-52_25", true, false) != null, "other enterable houses contain separate interior loot")
     _check(scene.find_child("VillageHouseRoofAmmoLoot", true, false) != null, "first village house has rooftop loot reachable by exterior stairs")
