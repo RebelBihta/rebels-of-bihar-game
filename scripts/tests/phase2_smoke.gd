@@ -488,7 +488,13 @@ func _run_tests() -> void:
     _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "enterable house remains seated on the DEM foundation cap")
     _check(scene.find_child("VillageHouseFoundation_-80_25PerimeterSupport_1_0", true, false) != null, "enterable house foundation retains terrain-cut supports")
     var combat_cover: Array[Node] = get_nodes_in_group("combat_cover")
-    _check(combat_cover.size() == 14, "market, village, industrial, tech-base and route cover props are generated")
+    _check(combat_cover.size() == 16, "market, village, industrial, tech-base and route cover props are generated")
+    var market_alley_cover: Array[Node] = get_nodes_in_group("market_alley_combat_route")
+    _check(market_alley_cover.size() == 2, "two collidable cover positions flank the shared Bihta market alley")
+    for alley_cover_index in market_alley_cover.size():
+        var alley_cover_node := market_alley_cover[alley_cover_index]
+        _check(alley_cover_node is StaticBody3D and alley_cover_node.get_child_count() > 1, "market alley cover %02d has collision and visible geometry" % alley_cover_index)
+        _check(int(alley_cover_node.get_meta("route_order", -1)) == alley_cover_index, "market alley cover %02d keeps deterministic route order" % alley_cover_index)
     var village_route_cover: Array[Node] = get_nodes_in_group("village_combat_route")
     _check(village_route_cover.size() == 4, "four staggered cover positions connect village building approaches")
     for route_index in village_route_cover.size():
