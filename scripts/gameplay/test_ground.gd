@@ -448,7 +448,7 @@ func _build_village() -> void:
             _terrain_foundation("VillageHouseFoundation_%d_%d" % [cx, cz], float(cx), float(cz), 6.4, 6.4)
             var house_base_y := _terrain_foundation_base_y(float(cx), float(cz), 6.4, 6.4)
             var c: Color = palette[i % palette.size()]
-            if (cx == -80 and cz == 25) or (cx == -66 and cz == 45) or (cx == -52 and cz == 25):
+            if (cx == -80 and cz == 25) or (cx == -80 and cz == 45) or (cx == -66 and cz == 45) or (cx == -52 and cz == 25):
                 _build_enterable_village_house(float(cx), float(cz), house_base_y, c)
             else:
                 _box_at_foundation_base(Vector3(cx, 1.6, cz), Vector3(6, 3.2, 6), c, house_base_y, Vector3.ZERO, true, true)
@@ -457,6 +457,7 @@ func _build_village() -> void:
     # Walkable, DEM-conforming paths connect the three enterable houses to two shared village lanes.
     var village_connectors := [
         {"id": "VillageHouseAlleyConnector_West", "x": -80.0, "z": 31.5, "length": 7.0},
+        {"id": "VillageHouseAlleyConnector_NorthWest", "x": -80.0, "z": 51.5, "length": 7.0},
         {"id": "VillageHouseAlleyConnector_Central", "x": -66.0, "z": 51.5, "length": 7.0},
         {"id": "VillageHouseAlleyConnector_East", "x": -52.0, "z": 31.5, "length": 7.0}
     ]
