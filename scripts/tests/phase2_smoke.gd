@@ -74,6 +74,8 @@ func _run_tests() -> void:
         var bank_vertices: PackedVector3Array = west_bank.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
         _check(bank_vertices.size() >= 16, "Ganga bank accents use sampled DEM-following geometry")
     _check(landmark_root.find_child("RegionalCity_PATNA", true, false) != null and landmark_root.find_child("RegionalCity_GAYA", true, false) != null, "regional 3D map builds Patna and Gaya city masses")
+    _check(landmark_root.find_child("PatnaInnerStreetEastWest_0", true, false) != null and landmark_root.find_child("PatnaInnerStreetNorthSouth_0", true, false) != null, "regional 3D map adds local Patna street corridors")
+    _check(landmark_root.find_child("BihtaLocalStreetWestEast_0", true, false) != null and landmark_root.find_child("BihtaLocalStreetNorthSouth_0", true, false) != null, "regional 3D map adds local Bihta street corridors")
     var rajgir_hills = landmark_root.find_child("RegionalRajgirHillMass", true, false)
     _check(rajgir_hills != null, "regional 3D map builds Rajgir hill relief")
     if rajgir_hills != null:
