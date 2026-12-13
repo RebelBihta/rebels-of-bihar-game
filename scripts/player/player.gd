@@ -67,6 +67,11 @@ func _ready() -> void:
     _ensure_prone_input_action()
     collision_layer = 2
     collision_mask = 1
+    # Stabilize CharacterBody3D grounding on uneven DEM terrain and small seams.
+    floor_snap_length = 0.35
+    floor_max_angle = deg_to_rad(50.0)
+    floor_stop_on_slope = true
+    safe_margin = 0.04
     _build_collider()
     _build_model()
     _build_camera()
