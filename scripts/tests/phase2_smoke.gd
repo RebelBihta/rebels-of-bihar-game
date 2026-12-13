@@ -214,6 +214,7 @@ func _run_tests() -> void:
     print("SMOKE_STAGE: regional_probe_cleanup_complete")
 
     print("SMOKE_STAGE: regional_map_probe_freed")
+    print("SMOKE_STAGE: gameplay_nodes_resolved")
     var player = scene.get("player")
     var vehicle = scene.get("vehicle")
     var safe_zone = scene.get("safe_zone")
@@ -250,6 +251,8 @@ func _run_tests() -> void:
     _check(is_equal_approx(float(player.get("capsule").height), 0.72), "prone stance lowers the collision capsule")
     player.call("_set_prone", false)
     _check(not bool(player.get("prone")), "player can return from prone stance")
+
+    print("SMOKE_STAGE: player_and_zone_checks_complete")
 
     # Exercise the same virtual InputMap actions used by the Android touch HUD.
     var touch_script = load("res://scripts/ui/touch_controls.gd")
@@ -293,6 +296,7 @@ func _run_tests() -> void:
     touch_test.queue_free()
     await process_frame
 
+    print("SMOKE_STAGE: touch_controls_checks_complete")
     var weapons = player.get("weapon_system")
     _check(weapons != null, "weapon controller is attached")
     _check(weapons.get("weapon_visual") != null, "detailed weapon visual is attached")
@@ -353,6 +357,7 @@ func _run_tests() -> void:
     _check(vehicle.get("wheels").size() == 8, "vehicle tyres and hubs are included in wheel animation")
     _check(vehicle.get("front_wheel_mounts").size() == 2, "front wheels have independent steering mounts")
     _check(vehicle.get("vehicle_visual") != null, "vehicle body visual supports responsive suspension motion")
+    print("SMOKE_STAGE: weapon_visual_checks_complete")
     var dem_texture := load("res://assets/maps/bihar/bihta_dem.png") as Texture2D
     var satellite_texture := load("res://assets/maps/bihar/bihta_satellite.png") as Texture2D
     var dem_image: Image = dem_texture.get_image() if dem_texture != null else null
