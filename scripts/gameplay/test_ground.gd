@@ -883,6 +883,27 @@ func _build_combat_cover() -> void:
     link_loot.position = Vector3(60.0, 0.3, -5.0)
     add_child(link_loot)
 
+    # Industrial-yard entry: two staggered barriers guide the final approach
+    # without sealing the vehicle/service-lane gap.
+    var yard_entry_points: Array[Vector3] = [
+        Vector3(52.0, 0.72, -40.0),
+        Vector3(84.0, 0.72, -53.0)
+    ]
+    for yard_index in yard_entry_points.size():
+        var yard_cover := _box(yard_entry_points[yard_index], Vector3(4.0, 1.35, 0.85), concrete, Vector3(0.0, 90.0, 0.0), true, true)
+        yard_cover.name = "IndustrialYardEntryCover_%02d" % yard_index
+        yard_cover.add_to_group("combat_cover")
+        yard_cover.add_to_group("industrial_yard_entry")
+        yard_cover.set_meta("route_order", yard_index)
+
+    var yard_medkit := LootPickupScript.new()
+    yard_medkit.name = "IndustrialYardEntryMedkit"
+    yard_medkit.pickup_type = 0
+    yard_medkit.amount = 35
+    yard_medkit.label_text = "INDUSTRIAL ENTRY MED KIT"
+    yard_medkit.position = Vector3(76.0, 0.3, -65.0)
+    add_child(yard_medkit)
+
     # Staggered cover-to-cover route around the three enterable village houses.
     var village_route_points: Array[Vector3] = [
         Vector3(-91.0, 0.55, 42.0),
