@@ -432,7 +432,7 @@ func _run_tests() -> void:
     var enterable_house := scene.find_child("EnterableVillageHouse", true, false)
     _check(enterable_house != null and enterable_house.is_in_group("enterable_building"), "village includes a tagged enterable building shell")
     var enterable_houses: Array[Node] = get_nodes_in_group("enterable_building")
-    _check(enterable_houses.size() == 8, "four village houses and four Bihta market shops have enterable interiors")
+    _check(enterable_houses.size() == 9, "four village houses, four market shops and one industrial container have enterable interiors")
     var enterable_shop_count := 0
     for shop_index in range(4):
         var shop := scene.find_child("EnterableMarketShop_%02d" % shop_index, true, false)
@@ -485,6 +485,11 @@ func _run_tests() -> void:
     _check(scene.find_child("VillageHouseAmmoLoot", true, false) != null, "first enterable village house contains a collectible ammo pickup")
     _check(scene.find_child("VillageHouseAmmoLoot_-66_45", true, false) != null and scene.find_child("VillageHouseAmmoLoot_-52_25", true, false) != null, "other enterable houses contain separate interior loot")
     _check(scene.find_child("VillageHouseAmmoLoot_-80_45", true, false) != null, "new north-west enterable house contains its own interior ammo pickup")
+    var industrial_container := scene.find_child("EnterableIndustrialContainer", true, false)
+    _check(industrial_container != null and industrial_container.is_in_group("industrial_interior"), "industrial yard contains a tagged enterable cargo container")
+    _check(industrial_container != null and industrial_container.get_node_or_null("ContainerFloor") != null and industrial_container.get_node_or_null("ContainerRoof") != null, "industrial container has a collidable floor and roof")
+    _check(industrial_container != null and industrial_container.get_node_or_null("ContainerDoorLeft") != null and industrial_container.get_node_or_null("ContainerDoorRight") != null, "industrial container doorway is framed by side panels with a clear central opening")
+    _check(industrial_container != null and industrial_container.get_node_or_null("IndustrialContainerLoot") != null, "industrial container contains its own collectible carbine ammo pickup")
     _check(scene.find_child("VillageHouseRoofAmmoLoot", true, false) != null, "first village house has rooftop loot reachable by exterior stairs")
     _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "enterable house remains seated on the DEM foundation cap")
     _check(scene.find_child("VillageHouseFoundation_-80_25PerimeterSupport_1_0", true, false) != null, "enterable house foundation retains terrain-cut supports")
