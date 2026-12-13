@@ -540,14 +540,84 @@ func _build_bihta_market() -> void:
         _terrain_foundation("MarketShopFoundation_%d" % x, float(x), 68.0, 8.6, 6.6)
         var shop_base_y := _terrain_foundation_base_y(float(x), 68.0, 8.6, 6.6)
         var base_color: Color = shop_colors[index % shop_colors.size()]
-        _box_at_foundation_base(Vector3(x, 1.45, 68), Vector3(8, 2.9, 6), base_color, shop_base_y, Vector3.ZERO, true, true)
-        _box_at_foundation_base(Vector3(x, 3.05, 68), Vector3(8.6, 0.28, 6.6), Color(0.16, 0.17, 0.2), shop_base_y, Vector3.ZERO, true)
+        _build_enterable_market_shop(x, shop_base_y, index, base_color)
         _box(Vector3(x, 2.35, 64.8), Vector3(7.2, 0.55, 0.18), Color(0.88, 0.72, 0.38), Vector3.ZERO, false, false, true)
         _box(Vector3(x, 1.1, 64.2), Vector3(7.4, 0.18, 1.2), base_color.lightened(0.2), Vector3.ZERO, false)
         _box(Vector3(x - 2.4, 0.45, 63.8), Vector3(0.8, 0.9, 0.8), Color(0.45, 0.28, 0.14), Vector3.ZERO, true)
         _box(Vector3(x + 2.4, 0.45, 63.8), Vector3(0.8, 0.9, 0.8), Color(0.45, 0.28, 0.14), Vector3.ZERO, true)
         index += 1
     _label("BIHTA MARKET  ·  PLACEHOLDER", Vector3(-60, 7.5, 78))
+
+
+## Four market stalls use walk-in shells with a clear 1.8 m front doorway.
+## The shell has real wall/floor/roof collision; the interior counter remains cover.
+func _build_enterable_market_shop(cx: float, base_y: float, shop_index: int, wall_color: Color) -> void:
+    var shop := Node3D.new()
+    shop.name = "EnterableMarketShop_%02d" % shop_index
+    shop.position = Vector3(cx, base_y, 68.0)
+    shop.add_to_group("enterable_building")
+    shop.add_to_group("market_shop")
+    add_child(shop)
+
+    _add_market_shop_piece(shop, "InteriorFloor", Vector3(0.0, 0.12, 0.0), Vector3(8.0, 0.22, 6.0), Color(0.48, 0.45, 0.39))
+    _add_market_shop_piece(shop, "Roof", Vector3(0.0, 3.05, 0.0), Vector3(8.6, 0.28, 6.6), Color(0.16, 0.17, 0.2))
+    _add_market_shop_piece(shop, "BackWall", Vector3(0.0, 1.5, -2.9), Vector3(8.0, 2.8, 0.22), wall_color.darkened(0.08))
+    _add_market_shop_piece(shop, "LeftWall", Vector3(-3.9, 1.5, 0.0), Vector3(0.22, 2.8, 6.0), wall_color)
+    _add_market_shop_piece(shop, "RightWall", Vector3(3.9, 1.5, 0.0), Vector3(0.22, 2.8, 6.0), wall_color)
+    # Two front wall sections and a lintel leave the central entrance unobstructed.
+    _add_market_shop_piece(shop, "FrontLeftWall", Vector3(-2.45, 1.5, 2.9), Vector3(3.1, 2.8, 0.22), wall_color)
+    _add_market_shop_piece(shop, "FrontRightWall", Vector3(2.45, 1.5, 2.9), Vector3(3.1, 2.8, 0.22), wall_color)
+    _add_market_shop_piece(shop, "FrontDoorLintel", Vector3(0.0, 2.68, 2.9), Vector3(1.8, 0.44, 0.22), wall_color)
+    _add_market_shop_piece(shop, "InteriorCounter", Vector3(0.0, 0.62, -1.65), Vector3(5.2, 0.9, 0.75), wall_color.darkened(0.2))
+    _add_market_shop_piece(shop, "InteriorShelf", Vector3(-2.55, 1.45, -1.5), Vector3(0.65, 1.8, 1.5), Color(0.34, 0.24, 0.16))
+    _add_market_shop_piece(shop, "EntranceThreshold", Vector3(0.0, 0.08, 3.02), Vector3(1.65, 0.16, 0.48), Color(0.38, 0.36, 0.32))
+    _add_market_shop_piece(shop, "ShopSignBacking", Vector3(0.0, 2.36, 3.05), Vector3(6.8, 0.48, 0.12), Color(0.88, 0.72, 0.38), false)
+
+    var sign_label := Label3D.new()
+    sign_label.name = "ShopSignText"
+    sign_label.text = "BIHTA MARKET  /  SHOP %02d" % (shop_index + 1)
+    sign_label.position = Vector3(0.0, 2.36, 3.12)
+    sign_label.font_size = 42
+    sign_label.pixel_size = 0.008
+    sign_label.modulate = Color(0.08, 0.08, 0.07)
+    sign_label.outline_size = 3
+    shop.add_child(sign_label)
+
+    var loot = LootPickupScript.new()
+    loot.name = "MarketShopLoot_%02d" % shop_index
+    loot.pickup_type = 2
+    loot.amount = 24
+    loot.ammo_weapon_id = "carbine"
+    loot.label_text = "MARKET AMMO"
+    loot.position = Vector3(0.0, 0.28, -0.55)
+    shop.add_child(loot)
+
+
+func _add_market_shop_piece(parent: Node3D, piece_name: String, local_position: Vector3, piece_size: Vector3, color: Color, collide: bool = true) -> Node3D:
+    var mesh := BoxMesh.new()
+    mesh.size = piece_size
+    if collide:
+        var body := StaticBody3D.new()
+        body.name = piece_name
+        body.position = local_position
+        var visual := MeshInstance3D.new()
+        visual.mesh = mesh
+        visual.material_override = _mat(color)
+        body.add_child(visual)
+        var shape := CollisionShape3D.new()
+        var box_shape := BoxShape3D.new()
+        box_shape.size = piece_size
+        shape.shape = box_shape
+        body.add_child(shape)
+        parent.add_child(body)
+        return body
+    var visual_only := MeshInstance3D.new()
+    visual_only.name = piece_name
+    visual_only.mesh = mesh
+    visual_only.material_override = _mat(color, true)
+    visual_only.position = local_position
+    parent.add_child(visual_only)
+    return visual_only
 
 
 func _build_canal_bridge() -> void:
