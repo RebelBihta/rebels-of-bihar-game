@@ -145,7 +145,8 @@ func _build_3d_terrain_preview() -> void:
     terrain_camera.name = "BiharMap3DCamera"
     terrain_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
     terrain_camera.size = 9000.0
-    terrain_camera.position = Vector3(0.0, 6500.0, 5200.0)
+    terrain_camera.far = 12000.0
+    terrain_camera.position = Vector3(0.0, 3200.0, 2600.0)
     terrain_camera.look_at(Vector3.ZERO, Vector3.UP)
     world_root.add_child(terrain_camera)
     terrain_camera.current = true
@@ -227,7 +228,7 @@ func _draw_satellite_map() -> void:
     world_extent = 3000.0 / float(satellite_zoom)
     if terrain_camera != null:
         terrain_camera.size = 6000.0 / float(satellite_zoom)
-        terrain_camera.position = Vector3(satellite_center.x, 6500.0, satellite_center.y + 5200.0)
+        terrain_camera.position = Vector3(satellite_center.x, 3200.0, satellite_center.y + 2600.0)
         terrain_camera.look_at(Vector3(satellite_center.x, 0.0, satellite_center.y), Vector3.UP)
     var source_size := Vector2(float(satellite_texture.get_width()), float(satellite_texture.get_height())) / float(satellite_zoom)
     var source_origin := Vector2(
