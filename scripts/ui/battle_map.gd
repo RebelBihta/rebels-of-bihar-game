@@ -439,11 +439,13 @@ func _build_regional_ridge(parent: Node3D, terrain: Node3D, ridge_name: String, 
         var side := Vector2(-tangent.y, tangent.x)
         var taper := minf(1.0, minf(float(i + 1) / 3.0, float(samples.size() - i) / 3.0))
         for cross_index in range(cross_section.size()):
-            var offset := side * cross_section[cross_index] * ridge_width * 0.5
-            var local_x := center.x + offset.x
-            var local_z := (center.z + offset.y) / 0.888
-            var ground_y := float(terrain.call("get_height_at_local_position", local_x, local_z))
-            var raised_crest := ridge_height * crest_profile[cross_index] * taper
+            var cross_value: float = float(cross_section[cross_index])
+            var crest_value: float = float(crest_profile[cross_index])
+            var offset: Vector2 = side * cross_value * ridge_width * 0.5
+            var local_x: float = center.x + offset.x
+            var local_z: float = (center.z + offset.y) / 0.888
+            var ground_y: float = float(terrain.call("get_height_at_local_position", local_x, local_z))
+            var raised_crest: float = ridge_height * crest_value * taper
             surface.add_vertex(Vector3(local_x, ground_y + raised_crest + 35.0, center.z + offset.y))
 
     var columns := cross_section.size()
