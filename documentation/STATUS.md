@@ -725,3 +725,9 @@
 - Added three additional collidable flanking cover positions around the existing tech-base ramp approach, preserving the central approach corridor.
 - Grouped all four tech-base approach cover pieces under a deterministic route order for future AI/navigation and regression inspection.
 - Phase 2 smoke tests now validate four ordered, collidable tech-base route positions and the updated total of 19 combat-cover props. Device gameplay QA remains postponed.
+
+
+## 2026-12-13 — Tech-base route regression correction
+- Godot smoke testing exposed that scene group enumeration order is not a stable route-order contract.
+- Updated the regression test to sort tagged route nodes by their explicit route_order metadata before checking collision bodies. No gameplay geometry was changed in this correction.
+- Android Debug APK build for the prior batch succeeded; the prior Godot validation failed only at the new route-order assertion and is being rerun after this correction.
