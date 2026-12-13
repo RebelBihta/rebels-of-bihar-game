@@ -636,3 +636,10 @@
 - This verifies procedural mesh/socket geometry mathematically; it does not replace visual validation of the imported soldier's hand pose or finger wrap on a device.
 
 - Follow-up CI caught an important motion-update regression: the weapon's recoil/bob controller was reading a zero home offset, overwriting the socket alignment after the first frame. The home offset is now initialized from the grip invariant so normal motion updates preserve hand placement.
+
+
+## 2026-12-13 — Patna and Bihta rooftop silhouette pass
+- Added a small rooftop access-room mass to each of the 18 local building blockouts and six periodic water-tank silhouettes across the two districts.
+- Rooftop details are parented to their building visuals, so they inherit each block's position and remain visually grouped; the existing coarse building collision volumes are intentionally unchanged.
+- Added Phase 2 smoke assertions for all 18 access-room details and six water tanks.
+- These additions improve map-scale urban silhouette variety only. They are not finished architecture, interactable rooftop gameplay, climbable access, interiors or surveyed structures. Device visual/performance QA remains postponed.
