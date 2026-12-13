@@ -467,8 +467,66 @@ func _build_regional_local_streets(world_root: Node3D, terrain: Node3D) -> void:
     ], 88.0, 26.0)
     _build_regional_crossing(world_root, terrain, "PatnaPedestrianCrossing", Vector2(85.14, 25.592), Vector2(1.0, 0.32), 8)
     _build_regional_crossing(world_root, terrain, "BihtaPedestrianCrossing", Vector2(84.87, 25.557), Vector2(1.0, 0.32), 8)
+    _build_regional_streetlight_row(world_root, terrain, "PatnaStreetlight", [Vector2(85.095, 25.575), Vector2(85.125, 25.586), Vector2(85.155, 25.598), Vector2(85.185, 25.610)], 190.0, 4)
+    _build_regional_streetlight_row(world_root, terrain, "BihtaStreetlight", [Vector2(84.835, 25.545), Vector2(84.865, 25.555), Vector2(84.895, 25.565), Vector2(84.925, 25.575)], 165.0, 4)
 
 
+
+
+## Roadside poles and compact emissive lamp heads for local urban navigation readability.
+## Fixtures are schematic visual markers; they do not yet provide dynamic nighttime illumination.
+func _build_regional_streetlight_row(world_root: Node3D, terrain: Node3D, prefix: String, points: Array, side_offset: float, fixture_count: int) -> void:
+    var pole_material := StandardMaterial3D.new()
+    pole_material.albedo_color = Color(0.19, 0.22, 0.23)
+    pole_material.metallic = 0.62
+    pole_material.roughness = 0.54
+    var lamp_material := StandardMaterial3D.new()
+    lamp_material.albedo_color = Color(0.88, 0.72, 0.43)
+    lamp_material.emission_enabled = true
+    lamp_material.emission = Color(0.95, 0.62, 0.26)
+    lamp_material.emission_energy_multiplier = 1.35
+    for fixture_index in range(fixture_count):
+        var path_t := float(fixture_index + 1) / float(fixture_count + 1)
+        var scaled := path_t * float(points.size() - 1)
+        var segment := mini(int(floor(scaled)), points.size() - 2)
+        var geo: Vector2 = points[segment].lerp(points[segment + 1], scaled - float(segment))
+        var center := _regional_world_position(geo.x, geo.y, terrain)
+        var pole_x := center.x + side_offset
+        var pole_z := center.z
+        var ground_y: float = float(terrain.call("get_height_at_local_position", pole_x, pole_z / 0.888))
+        var fixture := Node3D.new()
+        fixture.name = prefix + "_" + str(fixture_index)
+        fixture.position = Vector3(pole_x, ground_y + 120.0, pole_z)
+        var pole := MeshInstance3D.new()
+        pole.name = "Pole"
+        var pole_mesh := CylinderMesh.new()
+        pole_mesh.top_radius = 10.0
+        pole_mesh.bottom_radius = 17.0
+        pole_mesh.height = 420.0
+        pole.mesh = pole_mesh
+        pole.position.y = 210.0
+        pole.material_override = pole_material
+        pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        fixture.add_child(pole)
+        var arm := MeshInstance3D.new()
+        arm.name = "LampArm"
+        var arm_mesh := BoxMesh.new()
+        arm_mesh.size = Vector3(145.0, 12.0, 12.0)
+        arm.mesh = arm_mesh
+        arm.position = Vector3(68.0, 405.0, 0.0)
+        arm.material_override = pole_material
+        arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        fixture.add_child(arm)
+        var lamp := MeshInstance3D.new()
+        lamp.name = "LampHead"
+        var lamp_mesh := BoxMesh.new()
+        lamp_mesh.size = Vector3(78.0, 24.0, 48.0)
+        lamp.mesh = lamp_mesh
+        lamp.position = Vector3(128.0, 395.0, 0.0)
+        lamp.material_override = lamp_material
+        lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        fixture.add_child(lamp)
+        world_root.add_child(fixture)
 
 
 ## Low raised kerb ribbons on both road edges; schematic, not surveyed kerb lines.
