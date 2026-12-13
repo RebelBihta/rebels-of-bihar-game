@@ -597,3 +597,10 @@
 - Added one StaticBody3D + generated ConcavePolygonShape3D walkable surface for each of the 24 sidewalk ribbon meshes.
 - Added smoke coverage requiring all 24 sidewalk meshes to have static walkable collision.
 - Kerbs and crosswalk bars remain visual-only; sidewalks are static collision surfaces. This is a local blockout implementation, not final navigation mesh or device-validated movement. Device testing remains postponed.
+
+ 
+## 2026-12-13 — Ground-contact stability pass
+- Corrected kerb regression expectation to 24 meshes: four street polylines × three segments × two sides.
+- Increased player floor snap to 0.55 m, enabled constant-speed slope movement, increased slide iterations to eight, and slightly widened the safe margin.
+- Downward velocity is cleared on confirmed floor contact before/after movement to reduce residual sinking at terrain seams.
+- Added smoke assertions for floor snap, slope configuration, slide budget and player collision mask. These are code-level safeguards; actual device movement still requires later gameplay testing.
