@@ -643,3 +643,9 @@
 - Rooftop details are parented to their building visuals, so they inherit each block's position and remain visually grouped; the existing coarse building collision volumes are intentionally unchanged.
 - Added Phase 2 smoke assertions for all 18 access-room details and six water tanks.
 - These additions improve map-scale urban silhouette variety only. They are not finished architecture, interactable rooftop gameplay, climbable access, interiors or surveyed structures. Device visual/performance QA remains postponed.
+
+
+## 2026-12-13 — Patna and Bihta facade readability pass
+- Added front- and side-facing dark glazing panels to all 18 local city blockouts. Each building batches ten window panels into one MultiMesh instance (180 panels total) to avoid creating a separate scene node for every window.
+- Added Phase 2 smoke assertions for all 18 facade batches and their 180 total instances.
+- The facade panels are a distant-readable visual treatment only; they do not represent glass physics, enterable interiors, destructible windows or final architecture. Device visual/performance QA remains postponed.
