@@ -549,3 +549,8 @@
 - Added paired east/west shoreline accent ribbons alongside the schematic Ganga corridor. Each bank samples the regional DEM at inner and outer offsets for every river path point, so the accents follow broad terrain height changes instead of floating as flat strips.
 - Added Phase 2 regression checks for both bank meshes and sampled vertex geometry.
 - These are restrained map-visualization accents only; they do not claim surveyed riverbanks, floodplains, erosion edges, embankments or hydrological boundaries. Detailed Ganga river modeling and local playable riverfront assets remain future work.
+
+## 2026-12-13 — Patna and Bihta local street blockout
+- Added two intersecting local street spines around the Patna regional city anchor and two around Bihta. Each uses the shared sampled route-ribbon builder, with nine DEM-conforming samples per segment and separate edge-height sampling.
+- Added Phase 2 smoke assertions for the four local street corridors. Existing city anchors and regional highway route remain intact.
+- Street coordinates and widths are schematic map-scale placeholders, not verified road centerlines, lane counts, traffic rules or finished playable urban streets. Detailed street blocks, intersections, signage and building footprints remain future work.
