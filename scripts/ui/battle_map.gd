@@ -311,7 +311,28 @@ func _build_regional_full_layout(world_root: Node3D, terrain: Node3D) -> void:
     _build_regional_city_cluster(world_root, terrain, "NALANDA", 85.44, 25.135, 0.42)
     _build_regional_city_cluster(world_root, terrain, "SASARAM", 84.03, 24.95, 0.42)
     _build_regional_city_cluster(world_root, terrain, "VAISHALI", 85.13, 25.99, 0.35)
+    _build_regional_local_streets(world_root, terrain)
     _build_regional_hill_mass(world_root, terrain)
+
+
+## Schematic local street spines around Patna and Bihta, following regional DEM.
+func _build_regional_local_streets(world_root: Node3D, terrain: Node3D) -> void:
+    _build_regional_route(world_root, terrain, "PatnaInnerStreetEastWest", [
+        Vector2(85.095, 25.575), Vector2(85.125, 25.586), Vector2(85.155, 25.598),
+        Vector2(85.185, 25.610)
+    ], Color(0.47, 0.49, 0.46), 260.0)
+    _build_regional_route(world_root, terrain, "PatnaInnerStreetNorthSouth", [
+        Vector2(85.135, 25.555), Vector2(85.138, 25.585), Vector2(85.142, 25.615),
+        Vector2(85.148, 25.645)
+    ], Color(0.50, 0.51, 0.48), 240.0)
+    _build_regional_route(world_root, terrain, "BihtaLocalStreetWestEast", [
+        Vector2(84.835, 25.545), Vector2(84.865, 25.555), Vector2(84.895, 25.565),
+        Vector2(84.925, 25.575)
+    ], Color(0.47, 0.49, 0.46), 220.0)
+    _build_regional_route(world_root, terrain, "BihtaLocalStreetNorthSouth", [
+        Vector2(84.865, 25.525), Vector2(84.870, 25.550), Vector2(84.875, 25.575),
+        Vector2(84.880, 25.600)
+    ], Color(0.50, 0.51, 0.48), 210.0)
 
 
 func _build_regional_river(world_root: Node3D, terrain: Node3D) -> void:
