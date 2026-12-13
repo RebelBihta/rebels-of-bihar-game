@@ -396,24 +396,80 @@ func _build_regional_city_cluster(world_root: Node3D, terrain: Node3D, city_name
 func _build_regional_hill_mass(world_root: Node3D, terrain: Node3D) -> void:
     var root := Node3D.new()
     root.name = "RegionalRajgirHillMass"
-    root.position = _regional_world_position(85.42, 25.03, terrain)
     world_root.add_child(root)
-    for i in range(7):
-        var hill := MeshInstance3D.new()
-        hill.name = "RajgirRidge_" + str(i)
-        var mesh := SphereMesh.new()
-        mesh.radial_segments = 12
-        mesh.rings = 6
-        hill.mesh = mesh
-        var radius := 3200.0 + float(i % 3) * 1800.0
-        hill.position = Vector3(cos(float(i) * TAU / 7.0) * radius, 900.0 + float(i % 3) * 350.0, sin(float(i) * TAU / 7.0) * radius)
-        hill.scale = Vector3(2400.0, 1800.0 + float(i % 3) * 500.0, 2100.0)
-        var mat := StandardMaterial3D.new()
-        mat.albedo_color = Color(0.30, 0.37, 0.28)
-        mat.roughness = 1.0
-        hill.material_override = mat
-        hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        root.add_child(hill)
+
+    # Approximate ridgelines around the Rajgir hill basin. The paths are
+    # orientation geometry over the regional DEM, not surveyed ridge vectors.
+    _build_regional_ridge(root, terrain, "RajgirNorthRidge", [
+        Vector2(85.355, 25.075), Vector2(85.385, 25.065), Vector2(85.415, 25.052),
+        Vector2(85.445, 25.055), Vector2(85.475, 25.070)
+    ], 4200.0, 680.0, Color(0.34, 0.40, 0.31))
+    _build_regional_ridge(root, terrain, "RajgirCentralRidge", [
+        Vector2(85.345, 25.025), Vector2(85.375, 25.018), Vector2(85.405, 25.025),
+        Vector2(85.435, 25.038), Vector2(85.465, 25.035)
+    ], 5200.0, 980.0, Color(0.29, 0.36, 0.28))
+    _build_regional_ridge(root, terrain, "RajgirSouthRidge", [
+        Vector2(85.365, 24.985), Vector2(85.395, 24.995), Vector2(85.425, 25.005),
+        Vector2(85.455, 25.000), Vector2(85.485, 25.012)
+    ], 3600.0, 620.0, Color(0.37, 0.41, 0.32))
+
+
+func _build_regional_ridge(parent: Node3D, terrain: Node3D, ridge_name: String, geo_points: Array[Vector2], ridge_width: float, ridge_height: float, ridge_color: Color) -> void:
+    if geo_points.size() < 2:
+        return
+
+    # Interpolate each geographic segment so the ridge mesh follows a smooth
+    # polyline instead of a chain of isolated spherical hill props.
+    var samples: Array[Vector2] = []
+    for segment in range(geo_points.size() - 1):
+        for step in range(4):
+            samples.append(geo_points[segment].lerp(geo_points[segment + 1], float(step) / 4.0))
+    samples.append(geo_points[geo_points.size() - 1])
+
+    var cross_section := [-1.0, -0.55, 0.0, 0.55, 1.0]
+    var crest_profile := [0.0, 0.42, 1.0, 0.42, 0.0]
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+    for i in range(samples.size()):
+        var center := _regional_world_position(samples[i].x, samples[i].y, terrain)
+        var previous := _regional_world_position(samples[maxi(0, i - 1)].x, samples[maxi(0, i - 1)].y, terrain)
+        var next := _regional_world_position(samples[mini(samples.size() - 1, i + 1)].x, samples[mini(samples.size() - 1, i + 1)].y, terrain)
+        var tangent := Vector2(next.x - previous.x, next.z - previous.z).normalized()
+        var side := Vector2(-tangent.y, tangent.x)
+        var taper := minf(1.0, minf(float(i + 1) / 3.0, float(samples.size() - i) / 3.0))
+        for cross_index in range(cross_section.size()):
+            var offset := side * cross_section[cross_index] * ridge_width * 0.5
+            var local_x := center.x + offset.x
+            var local_z := (center.z + offset.y) / 0.888
+            var ground_y := float(terrain.call("get_height_at_local_position", local_x, local_z))
+            var raised_crest := ridge_height * crest_profile[cross_index] * taper
+            surface.add_vertex(Vector3(local_x, ground_y + raised_crest + 35.0, center.z + offset.y))
+
+    var columns := cross_section.size()
+    for row in range(samples.size() - 1):
+        for column in range(columns - 1):
+            var a := row * columns + column
+            var b := a + 1
+            var d := a + columns
+            var e := d + 1
+            surface.add_index(a)
+            surface.add_index(d)
+            surface.add_index(b)
+            surface.add_index(b)
+            surface.add_index(d)
+            surface.add_index(e)
+    surface.generate_normals()
+
+    var ridge := MeshInstance3D.new()
+    ridge.name = ridge_name
+    ridge.mesh = surface.commit()
+    var material := StandardMaterial3D.new()
+    material.albedo_color = ridge_color
+    material.roughness = 1.0
+    ridge.material_override = material
+    ridge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    parent.add_child(ridge)
 
 
 func _map_point(world_x: float, world_z: float) -> Vector2:
