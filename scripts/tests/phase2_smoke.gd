@@ -432,7 +432,7 @@ func _run_tests() -> void:
     var enterable_house := scene.find_child("EnterableVillageHouse", true, false)
     _check(enterable_house != null and enterable_house.is_in_group("enterable_building"), "village includes a tagged enterable building shell")
     var enterable_houses: Array[Node] = get_nodes_in_group("enterable_building")
-    _check(enterable_houses.size() == 7, "three village houses and four Bihta market shops have enterable interiors")
+    _check(enterable_houses.size() == 8, "four village houses and four Bihta market shops have enterable interiors")
     var enterable_shop_count := 0
     for shop_index in range(4):
         var shop := scene.find_child("EnterableMarketShop_%02d" % shop_index, true, false)
@@ -468,7 +468,7 @@ func _run_tests() -> void:
     _check(shared_market_alley is MeshInstance3D and shared_market_alley_collision is StaticBody3D, "all shop connectors meet a collidable shared market alley")
     _check(market_walkway_count == 4, "all four market shop entrances connect to the shared alley")
     var village_connector_count := 0
-    for connector_name in ["VillageHouseAlleyConnector_West", "VillageHouseAlleyConnector_Central", "VillageHouseAlleyConnector_East"]:
+    for connector_name in ["VillageHouseAlleyConnector_West", "VillageHouseAlleyConnector_NorthWest", "VillageHouseAlleyConnector_Central", "VillageHouseAlleyConnector_East"]:
         var village_connector := scene.find_child(connector_name, true, false)
         var village_collision := scene.find_child(connector_name + "Collision", true, false)
         _check(village_connector is MeshInstance3D and village_connector.is_in_group("village_walkway"), "%s has a DEM-conforming walkway mesh" % connector_name)
@@ -481,9 +481,10 @@ func _run_tests() -> void:
     var upper_village_collision := scene.find_child("VillageSharedPedestrianLane_UpperCollision", true, false)
     _check(lower_village_lane is MeshInstance3D and lower_village_collision is StaticBody3D, "lower village lane is visible and collidable")
     _check(upper_village_lane is MeshInstance3D and upper_village_collision is StaticBody3D, "upper village lane is visible and collidable")
-    _check(village_connector_count == 3, "all three enterable houses connect into the village pedestrian network")
+    _check(village_connector_count == 4, "all four enterable houses connect into the village pedestrian network")
     _check(scene.find_child("VillageHouseAmmoLoot", true, false) != null, "first enterable village house contains a collectible ammo pickup")
     _check(scene.find_child("VillageHouseAmmoLoot_-66_45", true, false) != null and scene.find_child("VillageHouseAmmoLoot_-52_25", true, false) != null, "other enterable houses contain separate interior loot")
+    _check(scene.find_child("VillageHouseAmmoLoot_-80_45", true, false) != null, "new north-west enterable house contains its own interior ammo pickup")
     _check(scene.find_child("VillageHouseRoofAmmoLoot", true, false) != null, "first village house has rooftop loot reachable by exterior stairs")
     _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "enterable house remains seated on the DEM foundation cap")
     _check(scene.find_child("VillageHouseFoundation_-80_25PerimeterSupport_1_0", true, false) != null, "enterable house foundation retains terrain-cut supports")
