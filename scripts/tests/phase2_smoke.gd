@@ -36,6 +36,19 @@ func _run_tests() -> void:
     var terrain_config = terrain_script.new()
     _check(int(terrain_config.get("chunks_per_axis")) == 4, "terrain defaults to four chunks per axis")
     _check(terrain_config.has_method("_create_chunk_mesh"), "terrain builder exposes low-resolution chunk mesh generation")
+    _check(terrain_config.has_method("_height_at_grid"), "terrain builder samples shared DEM heights for seam-safe normals")
+    terrain_config.set("grid_resolution", 3)
+    terrain_config.set("world_size_m", 2.0)
+    terrain_config.set("vertical_scale_m", 1.0)
+    var slope_image := Image.create(3, 3, false, Image.FORMAT_RF)
+    for sample_y in range(3):
+        for sample_x in range(3):
+            slope_image.set_pixel(sample_x, sample_y, Color(float(sample_x) / 2.0, 0.0, 0.0, 1.0))
+    terrain_config.set("_height_image", slope_image)
+    var slope_mesh: ArrayMesh = terrain_config.call("_create_chunk_mesh", 0, 2, 0, 2, 1.0, 0.0, 0.0, 1)
+    _check(slope_mesh != null, "synthetic DEM slope produces a terrain mesh")
+    var slope_normals: PackedVector3Array = slope_mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+    _check(slope_normals.size() > 0 and slope_normals[0].x < -0.1 and slope_normals[0].y > 0.1, "terrain normals follow DEM elevation gradients instead of chunk-local triangle lighting")
     terrain_config.free()
 
     var battle_map_script = load("res://scripts/ui/battle_map.gd")
