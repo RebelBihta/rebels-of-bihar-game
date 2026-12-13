@@ -49,7 +49,11 @@ func _run_tests() -> void:
     _check(landmark_root.find_child("RegionalLabel_RAJGIR_HILLS", true, false) != null, "Rajgir hills receives a named 3D terrain label")
     _check(landmark_root.find_child("RegionalLabel_GANGA_RIVERFRONT", true, false) != null, "Ganga riverfront receives a named 3D terrain label")
     map_probe.call("_build_regional_full_layout", landmark_root, landmark_terrain)
-    _check(landmark_root.find_child("RegionalGangaRiverCorridor", true, false) != null, "regional 3D map builds the Ganga river corridor")
+    var ganga_corridor = landmark_root.find_child("RegionalGangaRiverCorridor", true, false)
+    _check(ganga_corridor != null and ganga_corridor.mesh != null, "regional 3D map builds the Ganga river corridor")
+    if ganga_corridor != null and ganga_corridor.mesh != null:
+        var ganga_vertices: PackedVector3Array = ganga_corridor.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+        _check(ganga_vertices.size() >= 4 and absf(ganga_vertices[1].z - ganga_vertices[0].z) > 1000.0, "Ganga ribbon width runs across the river instead of along its flow")
     _check(landmark_root.find_child("RegionalCity_PATNA", true, false) != null and landmark_root.find_child("RegionalCity_GAYA", true, false) != null, "regional 3D map builds Patna and Gaya city masses")
     _check(landmark_root.find_child("RegionalRajgirHillMass", true, false) != null, "regional 3D map builds Rajgir hill relief")
     _check(landmark_root.find_child("RegionalNHRoute_0", true, false) != null, "regional 3D map builds connecting route segments")
