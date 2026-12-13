@@ -12,6 +12,7 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _run_tests() -> void:
+    print("SMOKE_STAGE: scene_load_begin")
     var packed: PackedScene = load("res://scenes/gameplay/test_ground.tscn")
     _check(packed != null, "practice scene resource loads")
     var scene = packed.instantiate()
@@ -51,6 +52,7 @@ func _run_tests() -> void:
     _check(slope_normals.size() > 0 and slope_normals[0].x < -0.1 and slope_normals[0].y > 0.1, "terrain normals follow DEM elevation gradients instead of chunk-local triangle lighting")
     terrain_config.free()
 
+    print("SMOKE_STAGE: terrain_checks_complete")
     var battle_map_script = load("res://scripts/ui/battle_map.gd")
     _check(battle_map_script != null, "battle map UI script loads")
     var map_probe = battle_map_script.new()
@@ -61,6 +63,7 @@ func _run_tests() -> void:
     _check(landmark_root.get_child_count() == 18, "regional 3D overview builds nine landmark markers and nine labels")
     _check(landmark_root.find_child("RegionalLabel_RAJGIR_HILLS", true, false) != null, "Rajgir hills receives a named 3D terrain label")
     _check(landmark_root.find_child("RegionalLabel_GANGA_RIVERFRONT", true, false) != null, "Ganga riverfront receives a named 3D terrain label")
+    print("SMOKE_STAGE: regional_landmarks_complete")
     map_probe.call("_build_regional_full_layout", landmark_root, landmark_terrain)
     var ganga_corridor = landmark_root.find_child("RegionalGangaRiverCorridor", true, false)
     _check(ganga_corridor != null and ganga_corridor.mesh != null, "regional 3D map builds the Ganga river corridor")
@@ -200,10 +203,12 @@ func _run_tests() -> void:
     if regional_route != null and regional_route.mesh != null:
         var route_vertices: PackedVector3Array = regional_route.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
         _check(route_vertices.size() >= 18, "regional route uses a sampled terrain-conforming ribbon mesh")
+    print("SMOKE_STAGE: regional_layout_checks_complete")
     landmark_root.free()
     landmark_terrain.free()
     map_probe.free()
 
+    print("SMOKE_STAGE: regional_map_probe_freed")
     var player = scene.get("player")
     var vehicle = scene.get("vehicle")
     var safe_zone = scene.get("safe_zone")
@@ -407,6 +412,7 @@ func _run_tests() -> void:
 
     _check(scene.has_method("_terrain_height_at"), "practice scene exposes DEM surface-height placement helper")
     _check(scene.has_method("_terrain_strip_x"), "practice scene exposes subdivided terrain-following strip builder")
+    print("SMOKE_STAGE: scene_world_checks_begin")
     var terrain_road = scene.find_child("NH83TerrainRoad", true, false)
     _check(terrain_road != null and terrain_road.mesh != null, "NH-83 road is generated as a terrain-following mesh")
     if terrain_road != null and terrain_road.mesh != null:
@@ -600,6 +606,7 @@ func _run_tests() -> void:
         _check(float(enemy_bots[0].get("damage_reaction_timer")) > 0.0, "enemy bot triggers a brief visual hit reaction")
     _check(market_foundation != null and market_foundation.mesh != null, "market building footprint has a DEM-sampled foundation")
     _check(station_foundation != null and station_foundation.mesh != null, "station platform has a DEM-sampled foundation")
+    print("SMOKE_STAGE: infrastructure_checks_begin")
     var bridge_deck = scene.find_child("BihtaCanalBridgeDeck", true, false)
     var bridge_collision = scene.find_child("BihtaCanalBridgeDeckCollision", true, false)
     _check(bridge_deck != null and bridge_deck.mesh != null, "canal bridge deck conforms to sampled terrain")
