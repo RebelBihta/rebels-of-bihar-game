@@ -859,6 +859,30 @@ func _build_combat_cover() -> void:
         tech_route_cover.add_to_group("combat_cover")
         tech_route_cover.add_to_group("tech_base_route")
         tech_route_cover.set_meta("route_order", tech_route_index + 1)
+
+    # Connected northbound combat lane from the raised tech base toward the industrial yard.
+    var industrial_link_points: Array[Vector3] = [
+        Vector3(52.0, 0.68, 16.0),
+        Vector3(68.0, 0.68, 2.0),
+        Vector3(52.0, 0.68, -12.0),
+        Vector3(68.0, 0.68, -27.0)
+    ]
+    for link_index in industrial_link_points.size():
+        var link_cover := _box(industrial_link_points[link_index], Vector3(3.8, 1.25, 0.8), steel, Vector3(0.0, 90.0, 0.0), true, true)
+        link_cover.name = "TechIndustrialLinkCover_%02d" % (link_index + 1)
+        link_cover.add_to_group("combat_cover")
+        link_cover.add_to_group("industrial_tech_link")
+        link_cover.set_meta("route_order", link_index)
+
+    var link_loot := LootPickupScript.new()
+    link_loot.name = "TechIndustrialLinkAmmoLoot"
+    link_loot.pickup_type = 2
+    link_loot.amount = 30
+    link_loot.ammo_weapon_id = "carbine"
+    link_loot.label_text = "INDUSTRIAL LINK CARBINE AMMO"
+    link_loot.position = Vector3(60.0, 0.3, -5.0)
+    add_child(link_loot)
+
     # Staggered cover-to-cover route around the three enterable village houses.
     var village_route_points: Array[Vector3] = [
         Vector3(-91.0, 0.55, 42.0),
