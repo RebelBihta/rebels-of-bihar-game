@@ -438,22 +438,27 @@ func _build_pois(pois: Array) -> void:
 func _build_landmark_models(pois: Array) -> void:
     var built := 0
     for feature in pois:
-        if built >= 20:
+        if built >= 24:
             break
         var landmark_name := str(feature.get("name", "")).strip_edges()
         if landmark_name.is_empty():
             continue
         var normalized := landmark_name.to_lower()
+        var kind := str(feature.get("kind", "")).to_lower()
         var archetype := ""
-        if normalized.contains("mahabodhi") or normalized.contains("bodh") or normalized.contains("temple"):
+        if normalized.contains("mahabodhi") or normalized.contains("temple"):
             archetype = "temple"
-        elif normalized.contains("nalanda") or normalized.contains("stupa") or normalized.contains("ruin"):
-            archetype = "stupa"
-        elif normalized.contains("gandhi") or normalized.contains("memorial") or normalized.contains("tower"):
+        elif normalized.contains("great buddha") or normalized.contains("buddha statue") or normalized.contains("buddha") or normalized.contains("statue"):
+            archetype = "buddha"
+        elif normalized.contains("cave") or normalized.contains("guha"):
+            archetype = "cave"
+        elif normalized.contains("nalanda") or normalized.contains("stupa") or normalized.contains("ruin") or kind == "archaeological_site":
+            archetype = "ruin"
+        elif normalized.contains("gandhi") or normalized.contains("memorial") or normalized.contains("tower") or kind in ["museum", "monument"]:
             archetype = "monument"
-        elif normalized.contains("rajgir") or normalized.contains("ropeway") or normalized.contains("hill"):
+        elif normalized.contains("rajgir") or normalized.contains("ropeway") or normalized.contains("hill") or kind == "viewpoint":
             archetype = "viewpoint"
-        elif str(feature.get("kind", "")).to_lower() in ["historic", "monument", "attraction", "tourism"]:
+        elif kind in ["historic", "attraction", "tourism"]:
             archetype = "monument"
         if archetype.is_empty():
             continue
@@ -465,27 +470,39 @@ func _build_landmark_models(pois: Array) -> void:
         root.position = Vector3(local.x, _ground_y(local.x, local.z), local.z)
         root.set_meta("landmark_name", landmark_name)
         root.set_meta("landmark_archetype", archetype)
-        var stone := _material(Color(0.62, 0.53, 0.39), 0.88)
-        var dark_stone := _material(Color(0.31, 0.29, 0.25), 0.94)
+        var sandstone := _material(Color(0.62, 0.53, 0.39), 0.9)
+        var weathered_stone := _material(Color(0.34, 0.31, 0.26), 0.96)
+        var dark_opening := _material(Color(0.075, 0.065, 0.052), 1.0)
         if archetype == "temple":
-            _add_landmark_part(root, BoxMesh.new(), stone, Vector3(0.0, 2.0, 0.0), Vector3(13.0, 4.0, 11.0))
-            _add_landmark_part(root, BoxMesh.new(), stone, Vector3(0.0, 5.4, 0.0), Vector3(9.0, 3.0, 8.0))
-            _add_landmark_part(root, CylinderMesh.new(), dark_stone, Vector3(0.0, 9.0, 0.0), Vector3(2.8, 6.0, 2.8))
-            _add_landmark_part(root, PrismMesh.new(), stone, Vector3(0.0, 12.4, 0.0), Vector3(4.5, 2.0, 4.5))
-        elif archetype == "stupa":
-            _add_landmark_part(root, CylinderMesh.new(), dark_stone, Vector3(0.0, 1.0, 0.0), Vector3(13.0, 2.0, 13.0))
-            _add_landmark_part(root, SphereMesh.new(), stone, Vector3(0.0, 6.2, 0.0), Vector3(9.0, 9.0, 9.0))
-            _add_landmark_part(root, CylinderMesh.new(), dark_stone, Vector3(0.0, 12.0, 0.0), Vector3(1.8, 4.0, 1.8))
-            _add_landmark_part(root, ConeMesh.new(), stone, Vector3(0.0, 15.0, 0.0), Vector3(2.8, 2.5, 2.8))
+            _add_landmark_part(root, BoxMesh.new(), sandstone, Vector3(0.0, 2.0, 0.0), Vector3(13.0, 4.0, 11.0))
+            _add_landmark_part(root, BoxMesh.new(), sandstone, Vector3(0.0, 5.4, 0.0), Vector3(9.0, 3.0, 8.0))
+            _add_landmark_part(root, CylinderMesh.new(), weathered_stone, Vector3(0.0, 9.0, 0.0), Vector3(2.8, 6.0, 2.8))
+            _add_landmark_part(root, PrismMesh.new(), sandstone, Vector3(0.0, 12.4, 0.0), Vector3(4.5, 2.0, 4.5))
+        elif archetype == "buddha":
+            _add_landmark_part(root, CylinderMesh.new(), weathered_stone, Vector3(0.0, 0.7, 0.0), Vector3(8.0, 1.4, 8.0))
+            _add_landmark_part(root, CapsuleMesh.new(), sandstone, Vector3(0.0, 5.0, 0.0), Vector3(3.8, 4.2, 2.8))
+            _add_landmark_part(root, SphereMesh.new(), sandstone, Vector3(0.0, 8.2, 0.0), Vector3(1.8, 1.8, 1.8))
+            _add_landmark_part(root, SphereMesh.new(), weathered_stone, Vector3(0.0, 9.8, 0.0), Vector3(0.55, 0.75, 0.55))
+        elif archetype == "cave":
+            _add_landmark_part(root, SphereMesh.new(), weathered_stone, Vector3(-4.0, 3.0, 0.0), Vector3(5.0, 5.0, 5.0))
+            _add_landmark_part(root, SphereMesh.new(), sandstone, Vector3(4.0, 3.0, 0.0), Vector3(5.0, 5.0, 5.0))
+            _add_landmark_part(root, BoxMesh.new(), dark_opening, Vector3(0.0, 1.8, -0.3), Vector3(4.2, 3.6, 0.45))
+            _add_landmark_part(root, BoxMesh.new(), weathered_stone, Vector3(0.0, 5.2, 0.0), Vector3(5.0, 1.1, 4.0))
+        elif archetype == "ruin":
+            _add_landmark_part(root, BoxMesh.new(), weathered_stone, Vector3(-3.0, 1.5, 0.0), Vector3(1.2, 3.0, 12.0))
+            _add_landmark_part(root, BoxMesh.new(), sandstone, Vector3(3.0, 1.2, -2.0), Vector3(1.0, 2.4, 8.0))
+            _add_landmark_part(root, BoxMesh.new(), weathered_stone, Vector3(0.0, 1.0, 5.0), Vector3(7.0, 2.0, 1.0))
+            _add_landmark_part(root, BoxMesh.new(), sandstone, Vector3(0.0, 0.7, -5.0), Vector3(7.0, 1.4, 1.0))
+            _add_landmark_part(root, CylinderMesh.new(), weathered_stone, Vector3(0.0, 3.0, 0.0), Vector3(1.0, 6.0, 1.0))
         elif archetype == "viewpoint":
-            _add_landmark_part(root, CylinderMesh.new(), dark_stone, Vector3(0.0, 5.0, 0.0), Vector3(1.0, 10.0, 1.0))
-            _add_landmark_part(root, BoxMesh.new(), stone, Vector3(0.0, 10.2, 0.0), Vector3(5.0, 0.6, 5.0))
-            _add_landmark_part(root, CylinderMesh.new(), stone, Vector3(-4.0, 5.0, 0.0), Vector3(0.35, 10.0, 0.35))
-            _add_landmark_part(root, CylinderMesh.new(), stone, Vector3(4.0, 5.0, 0.0), Vector3(0.35, 10.0, 0.35))
+            _add_landmark_part(root, CylinderMesh.new(), weathered_stone, Vector3(0.0, 5.0, 0.0), Vector3(1.0, 10.0, 1.0))
+            _add_landmark_part(root, BoxMesh.new(), sandstone, Vector3(0.0, 10.2, 0.0), Vector3(5.0, 0.6, 5.0))
+            _add_landmark_part(root, CylinderMesh.new(), sandstone, Vector3(-4.0, 5.0, 0.0), Vector3(0.35, 10.0, 0.35))
+            _add_landmark_part(root, CylinderMesh.new(), sandstone, Vector3(4.0, 5.0, 0.0), Vector3(0.35, 10.0, 0.35))
         else:
-            _add_landmark_part(root, BoxMesh.new(), dark_stone, Vector3(0.0, 1.0, 0.0), Vector3(8.0, 2.0, 8.0))
-            _add_landmark_part(root, CylinderMesh.new(), stone, Vector3(0.0, 7.0, 0.0), Vector3(2.2, 12.0, 2.2))
-            _add_landmark_part(root, SphereMesh.new(), stone, Vector3(0.0, 14.0, 0.0), Vector3(3.0, 3.0, 3.0))
+            _add_landmark_part(root, BoxMesh.new(), weathered_stone, Vector3(0.0, 1.0, 0.0), Vector3(8.0, 2.0, 8.0))
+            _add_landmark_part(root, CylinderMesh.new(), sandstone, Vector3(0.0, 7.0, 0.0), Vector3(2.2, 12.0, 2.2))
+            _add_landmark_part(root, SphereMesh.new(), sandstone, Vector3(0.0, 14.0, 0.0), Vector3(3.0, 3.0, 3.0))
         add_child(root)
         built += 1
     set_meta("regional_landmark_model_count", built)
