@@ -39,6 +39,7 @@ func _load_region_vectors() -> void:
     _feature_counts = parsed.get("counts", _feature_counts)
     _build_roads(roads)
     _build_waterways(waterways)
+    _build_waterway_banks(waterways)
     _build_intersection_bridges(roads, waterways)
     _build_buildings(buildings)
     _build_pois(pois)
@@ -179,6 +180,60 @@ func _build_waterways(waterways: Array) -> void:
     water_material.metallic = 0.12
     visual.material_override = water_material
     visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(visual)
+
+
+## Adds narrow terrain-conforming sediment shoulders beside mapped waterways.
+## These are visual bank treatments only; the water mesh remains independently rendered.
+func _build_waterway_banks(waterways: Array) -> void:
+    var widths := {"river": 24.0, "canal": 10.0, "stream": 3.5, "drain": 1.8}
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var segment_count := 0
+    for feature in waterways:
+        var water_class := str(feature.get("class", "stream"))
+        var half_width := float(widths.get(water_class, 3.0)) * 0.5
+        var bank_width := clampf(half_width * 0.35, 1.0, 5.0)
+        var coords: Array = feature.get("coords", [])
+        for index in range(coords.size() - 1):
+            var a_coord: Array = coords[index]
+            var b_coord: Array = coords[index + 1]
+            if a_coord.size() < 2 or b_coord.size() < 2:
+                continue
+            var a := _to_local(float(a_coord[0]), float(a_coord[1]))
+            var b := _to_local(float(b_coord[0]), float(b_coord[1]))
+            var direction := b - a
+            if direction.length_squared() < 0.25:
+                continue
+            var side := Vector3(-direction.z, 0.0, direction.x).normalized()
+            for bank_side in [-1.0, 1.0]:
+                var inner_a := a + side * half_width * bank_side
+                var inner_b := b + side * half_width * bank_side
+                var outer_a := a + side * (half_width + bank_width) * bank_side
+                var outer_b := b + side * (half_width + bank_width) * bank_side
+                inner_a.y = _ground_y(inner_a.x, inner_a.z) + 0.19
+                inner_b.y = _ground_y(inner_b.x, inner_b.z) + 0.19
+                outer_a.y = _ground_y(outer_a.x, outer_a.z) + 0.12
+                outer_b.y = _ground_y(outer_b.x, outer_b.z) + 0.12
+                surface.add_vertex(inner_a)
+                surface.add_vertex(outer_a)
+                surface.add_vertex(inner_b)
+                surface.add_vertex(outer_a)
+                surface.add_vertex(outer_b)
+                surface.add_vertex(inner_b)
+                segment_count += 1
+    if segment_count == 0:
+        return
+    surface.generate_normals()
+    var mesh := surface.commit()
+    if mesh == null:
+        return
+    var visual := MeshInstance3D.new()
+    visual.name = "OSMWaterwayBanks"
+    visual.mesh = mesh
+    visual.material_override = _material(Color(0.34, 0.29, 0.20), 1.0)
+    visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    visual.set_meta("terrain_conforming_bank_segments", segment_count)
     add_child(visual)
 
 
