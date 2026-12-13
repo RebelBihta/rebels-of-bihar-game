@@ -83,9 +83,9 @@ func _run_tests() -> void:
     var patna_block_count := 0
     var bihta_block_count := 0
     for child in landmark_root.get_children():
-        if str(child.name).begins_with("PatnaStreetBlock_"):
+        if str(child.name).begins_with("PatnaStreetBlock_") and not str(child.name).ends_with("Collision"):
             patna_block_count += 1
-        elif str(child.name).begins_with("BihtaStreetBlock_"):
+        elif str(child.name).begins_with("BihtaStreetBlock_") and not str(child.name).ends_with("Collision"):
             bihta_block_count += 1
     _check(patna_block_count == 9, "Patna local street district has nine DEM-grounded building blockouts")
     _check(bihta_block_count == 9, "Bihta local street district has nine DEM-grounded building blockouts")
