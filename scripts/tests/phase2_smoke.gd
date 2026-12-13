@@ -37,6 +37,7 @@ func _run_tests() -> void:
     await process_frame
     var missing_mesh_count := _scan_missing_meshes(scene, "OfflineMatch")
     print("SMOKE_MESH_AUDIT: missing_mesh_count=", missing_mesh_count)
+    _check(missing_mesh_count == 0, "offline scene contains no empty or missing mesh resources")
 
     # Resolve the autoload by node path: custom SceneTree scripts do not get
     # compile-time singleton identifiers in every headless invocation mode.
