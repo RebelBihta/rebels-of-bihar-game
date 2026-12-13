@@ -76,6 +76,16 @@ func _run_tests() -> void:
     _check(landmark_root.find_child("RegionalCity_PATNA", true, false) != null and landmark_root.find_child("RegionalCity_GAYA", true, false) != null, "regional 3D map builds Patna and Gaya city masses")
     _check(landmark_root.find_child("PatnaInnerStreetEastWest_0", true, false) != null and landmark_root.find_child("PatnaInnerStreetNorthSouth_0", true, false) != null, "regional 3D map adds local Patna street corridors")
     _check(landmark_root.find_child("BihtaLocalStreetWestEast_0", true, false) != null and landmark_root.find_child("BihtaLocalStreetNorthSouth_0", true, false) != null, "regional 3D map adds local Bihta street corridors")
+    var patna_junction = landmark_root.find_child("PatnaInnerStreetJunction", true, false)
+    var bihta_junction = landmark_root.find_child("BihtaLocalStreetJunction", true, false)
+    _check(patna_junction != null and patna_junction.mesh != null, "regional 3D map builds a terrain-conforming Patna street junction")
+    _check(bihta_junction != null and bihta_junction.mesh != null, "regional 3D map builds a terrain-conforming Bihta street junction")
+    if patna_junction != null and patna_junction.mesh != null:
+        var patna_junction_vertices: PackedVector3Array = patna_junction.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+        _check(patna_junction_vertices.size() >= 37, "Patna street junction has a triangulated paved surface")
+    if bihta_junction != null and bihta_junction.mesh != null:
+        var bihta_junction_vertices: PackedVector3Array = bihta_junction.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+        _check(bihta_junction_vertices.size() >= 37, "Bihta street junction has a triangulated paved surface")
     var rajgir_hills = landmark_root.find_child("RegionalRajgirHillMass", true, false)
     _check(rajgir_hills != null, "regional 3D map builds Rajgir hill relief")
     if rajgir_hills != null:
