@@ -469,6 +469,12 @@ func _build_regional_local_streets(world_root: Node3D, terrain: Node3D) -> void:
     _build_regional_crossing(world_root, terrain, "BihtaPedestrianCrossing", Vector2(84.87, 25.557), Vector2(1.0, 0.32), 8)
     _build_regional_streetlight_row(world_root, terrain, "PatnaStreetlight", [Vector2(85.095, 25.575), Vector2(85.125, 25.586), Vector2(85.155, 25.598), Vector2(85.185, 25.610)], 190.0, 4)
     _build_regional_streetlight_row(world_root, terrain, "BihtaStreetlight", [Vector2(84.835, 25.545), Vector2(84.865, 25.555), Vector2(84.895, 25.565), Vector2(84.925, 25.575)], 165.0, 4)
+    _build_regional_bus_shelter(world_root, terrain, "PatnaBusShelter", Vector2(85.145, 25.594), 145.0)
+    _build_regional_bus_shelter(world_root, terrain, "BihtaBusShelter", Vector2(84.875, 25.560), 125.0)
+    _build_regional_wayfinding_sign(world_root, terrain, "PatnaWayfindingSign", Vector2(85.156, 25.599), "PATNA  /  CITY")
+    _build_regional_wayfinding_sign(world_root, terrain, "BihtaWayfindingSign", Vector2(84.894, 25.566), "BIHTA  /  AMHARA")
+    _build_regional_wayfinding_sign(world_root, terrain, "NorthWayfindingSign", Vector2(85.138, 25.615), "NORTH  /  VAISHALI")
+    _build_regional_wayfinding_sign(world_root, terrain, "SouthWayfindingSign", Vector2(85.142, 25.555), "SOUTH  /  GAYA")
 
 
 
@@ -527,6 +533,95 @@ func _build_regional_streetlight_row(world_root: Node3D, terrain: Node3D, prefix
         lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         fixture.add_child(lamp)
         world_root.add_child(fixture)
+
+
+## Compact bus-stop shelters and directional signboards for local route readability.
+## These are schematic props, not real transit stops or verified road directions.
+func _build_regional_bus_shelter(world_root: Node3D, terrain: Node3D, shelter_name: String, geo: Vector2, side_offset: float) -> void:
+    var center := _regional_world_position(geo.x, geo.y, terrain)
+    var x := center.x + side_offset
+    var z := center.z
+    var y: float = float(terrain.call("get_height_at_local_position", x, z / 0.888))
+    var shelter := Node3D.new()
+    shelter.name = shelter_name
+    shelter.position = Vector3(x, y + 8.0, z)
+    var frame_material := StandardMaterial3D.new()
+    frame_material.albedo_color = Color(0.22, 0.27, 0.28)
+    frame_material.metallic = 0.48
+    frame_material.roughness = 0.72
+    var roof_material := StandardMaterial3D.new()
+    roof_material.albedo_color = Color(0.31, 0.38, 0.39)
+    roof_material.roughness = 0.82
+    for post_index in range(4):
+        var post := MeshInstance3D.new()
+        post.name = "SupportPost_" + str(post_index)
+        var post_mesh := BoxMesh.new()
+        post_mesh.size = Vector3(12.0, 190.0, 12.0)
+        post.mesh = post_mesh
+        post.position = Vector3(-95.0 if post_index < 2 else 95.0, 95.0, -55.0 if post_index % 2 == 0 else 55.0)
+        post.material_override = frame_material
+        shelter.add_child(post)
+    var roof := MeshInstance3D.new()
+    roof.name = "ShelterRoof"
+    var roof_mesh := BoxMesh.new()
+    roof_mesh.size = Vector3(220.0, 18.0, 145.0)
+    roof.mesh = roof_mesh
+    roof.position.y = 198.0
+    roof.material_override = roof_material
+    shelter.add_child(roof)
+    var bench := MeshInstance3D.new()
+    bench.name = "Bench"
+    var bench_mesh := BoxMesh.new()
+    bench_mesh.size = Vector3(130.0, 16.0, 34.0)
+    bench.mesh = bench_mesh
+    bench.position = Vector3(0.0, 52.0, -36.0)
+    bench.material_override = frame_material
+    shelter.add_child(bench)
+    world_root.add_child(shelter)
+
+
+func _build_regional_wayfinding_sign(world_root: Node3D, terrain: Node3D, sign_name: String, geo: Vector2, sign_text: String) -> void:
+    var center := _regional_world_position(geo.x, geo.y, terrain)
+    var y: float = float(terrain.call("get_height_at_local_position", center.x, center.z / 0.888))
+    var sign_root := Node3D.new()
+    sign_root.name = sign_name
+    sign_root.position = Vector3(center.x, y + 8.0, center.z)
+    var post := MeshInstance3D.new()
+    post.name = "SignPost"
+    var post_mesh := CylinderMesh.new()
+    post_mesh.top_radius = 7.0
+    post_mesh.bottom_radius = 10.0
+    post_mesh.height = 185.0
+    post.mesh = post_mesh
+    post.position.y = 92.5
+    var metal := StandardMaterial3D.new()
+    metal.albedo_color = Color(0.20, 0.25, 0.25)
+    metal.metallic = 0.5
+    post.material_override = metal
+    sign_root.add_child(post)
+    var board := MeshInstance3D.new()
+    board.name = "SignBoard"
+    var board_mesh := BoxMesh.new()
+    board_mesh.size = Vector3(210.0, 74.0, 12.0)
+    board.mesh = board_mesh
+    board.position = Vector3(0.0, 168.0, 0.0)
+    var board_material := StandardMaterial3D.new()
+    board_material.albedo_color = Color(0.12, 0.31, 0.25)
+    board_material.roughness = 0.78
+    board.material_override = board_material
+    sign_root.add_child(board)
+    var label := Label3D.new()
+    label.name = "SignText"
+    label.text = sign_text
+    label.position = Vector3(0.0, 168.0, -8.0)
+    label.font_size = 34
+    label.pixel_size = 0.9
+    label.modulate = Color(0.96, 0.91, 0.72)
+    label.outline_size = 4
+    label.outline_modulate = Color(0.02, 0.04, 0.035)
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    sign_root.add_child(label)
+    world_root.add_child(sign_root)
 
 
 ## Low raised kerb ribbons on both road edges; schematic, not surveyed kerb lines.
