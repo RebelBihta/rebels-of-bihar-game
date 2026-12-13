@@ -532,3 +532,10 @@
 - Adjacent terrain chunks therefore use consistent DEM gradients along shared boundaries, reducing visible lighting seams while preserving the existing chunk mesh, LOD and collision layout.
 - Added a synthetic sloped-heightmap smoke assertion that checks the generated normal tilts against the elevation gradient.
 - This improves shading continuity only; it does not add new elevation detail or replace visual QA on the target device.
+
+
+## 2026-12-13 — Rajgir DEM-following ridge geometry
+- Replaced the seven isolated spherical Rajgir hill placeholders with three elongated, low-poly ridge meshes following approximate north, central and south geographic paths around the Rajgir basin.
+- Ridge cross-sections sample the regional DEM at their shoulders and crest; tapered ends and restrained rock materials make the relief read as connected hill ranges in the regional 3D overview.
+- Added smoke assertions for all three ridge meshes and their generated vertex geometry.
+- Ridge paths remain approximate orientation geometry, not surveyed geology, exact ridge boundaries or new elevation data. The underlying DEM remains the source for terrain elevation; visual QA on target devices is still pending.
