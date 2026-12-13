@@ -322,9 +322,12 @@ func _build_regional_river(world_root: Node3D, terrain: Node3D) -> void:
     surface.begin(Mesh.PRIMITIVE_TRIANGLES)
     for i in range(points.size()):
         var p: Vector3 = _regional_world_position(points[i].x, points[i].y, terrain)
-        var half_width := Vector3(2300.0, 0.0, 0.0)
-        surface.add_vertex(p - half_width + Vector3.UP * 90.0)
-        surface.add_vertex(p + half_width + Vector3.UP * 90.0)
+        var previous: Vector3 = _regional_world_position(points[maxi(0, i - 1)].x, points[maxi(0, i - 1)].y, terrain)
+        var next: Vector3 = _regional_world_position(points[mini(points.size() - 1, i + 1)].x, points[mini(points.size() - 1, i + 1)].y, terrain)
+        var tangent := Vector2(next.x - previous.x, next.z - previous.z).normalized()
+        var side := Vector3(-tangent.y, 0.0, tangent.x) * 2300.0
+        surface.add_vertex(p - side + Vector3.UP * 90.0)
+        surface.add_vertex(p + side + Vector3.UP * 90.0)
     for i in range(points.size() - 1):
         var a := i * 2
         surface.add_index(a)
