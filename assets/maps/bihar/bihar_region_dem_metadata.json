@@ -1,0 +1,25 @@
+{
+  "area_name": "Bihar region strategic overview (includes surrounding margin)",
+  "crs": "EPSG:4326",
+  "bbox_wgs84_west_south_east_north": [
+    83.0,
+    24.0,
+    88.0,
+    28.0
+  ],
+  "output": "bihar_region_dem.png",
+  "width": 1025,
+  "height": 1025,
+  "dataset": "Copernicus DEM GLO-30 Public",
+  "source_pixel_spacing": "approximately 30 m before resampling",
+  "world_size_m": 500000.0,
+  "vertical_scale_m": 5084.414,
+  "elevation_p01_m": 27.234,
+  "elevation_p99_m": 5111.647,
+  "coverage_fraction": 1.0,
+  "normalization": "P01-P99 mapped to 8-bit grayscale; overview-only, not survey grade",
+  "source_tile_count": 20,
+  "generated_utc": "2026-12-13T12:34:55.809916+00:00",
+  "attribution": "\u00a9 DLR e.V. 2010\u20132014, Airbus Defence and Space GmbH 2014\u20132018, provided under COPERNICUS by the European Union and ESA.",
+  "source_terms": "https://copernicus-dem-30m.s3.amazonaws.com/readme.html"
+}
