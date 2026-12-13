@@ -497,3 +497,10 @@
 - Prone and crouch are mutually exclusive. Returning to a taller stance checks overhead clearance before changing the collider.
 - Imported animation clips are selected by runtime name discovery when prone/lying/crawling clips exist; otherwise the existing animation fallback remains.
 - This is a functional stance/controller foundation, not a final authored prone locomotion or weapon-crawl animation. Real Android/Windows input, collision and visual QA remain required.
+
+## 2026-12-13 — Bihar regional 3D landmark pass
+- Added terrain-following 3D marker meshes and billboard labels to the regional DEM overview for Patna, Gandhi Maidan, Ganga riverfront, Bihta/Amhara, Vaishali, Nalanda, Rajgir hills, Bodh Gaya and Sasaram.
+- Landmark coordinates are approximate geographic orientation references projected into the current 83–88°E / 24–28°N regional DEM extent; they are not surveyed building footprints or completed city environments.
+- Added Phase 2 smoke-test assertions for all nine marker/label pairs and explicit Rajgir Hills and Ganga Riverfront labels.
+- The regional DEM remains an overview raster. Detailed city blocks, roads, river geometry, structures and playable terrain streaming are still future map-production work.
+- Source changes are committed on the existing draft PR branch. The latest GitHub Actions push run was skipped, so engine parsing, scene startup and visual behavior have not been verified by CI or on device.
