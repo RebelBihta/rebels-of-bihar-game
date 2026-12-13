@@ -5,6 +5,12 @@ const UIStyle := preload("res://scripts/ui/ui_style.gd")
 const LOBBY_SCENE := "res://scenes/lobby/lobby.tscn"
 
 var _launching := false
+var _launch_title: Control
+var _launch_subtitle: Control
+var _launch_tagline: Control
+var _launch_progress: ProgressBar
+var _launch_hint: Control
+var _launch_line: ColorRect
 
 
 func _ready() -> void:
@@ -52,18 +58,21 @@ func _build_launch_screen() -> void:
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     title.modulate.a = 0.0
     title.name = "LaunchTitle"
+    _launch_title = title
     stack.add_child(title)
 
     var subtitle := UIStyle.make_label("BATTLE ROYAL", 21, Color(0.9, 0.16, 0.2))
     subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     subtitle.modulate.a = 0.0
     subtitle.name = "LaunchSubtitle"
+    _launch_subtitle = subtitle
     stack.add_child(subtitle)
 
     var tagline := UIStyle.make_label("THE ISLAND IS YOURS. WRITE YOUR LEGEND.", 12, Color(0.55, 0.62, 0.72))
     tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     tagline.modulate.a = 0.0
     tagline.name = "LaunchTagline"
+    _launch_tagline = tagline
     stack.add_child(tagline)
 
     var progress := ProgressBar.new()
@@ -71,37 +80,31 @@ func _build_launch_screen() -> void:
     progress.show_percentage = false
     progress.modulate.a = 0.0
     progress.name = "LaunchProgress"
+    _launch_progress = progress
     stack.add_child(progress)
 
     var hint := UIStyle.make_label("TAP / PRESS ANY KEY TO SKIP", 11, Color(0.42, 0.48, 0.58))
     hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     hint.modulate.a = 0.0
     hint.name = "LaunchHint"
+    _launch_hint = hint
     stack.add_child(hint)
 
 
 func _play_launch_sequence() -> void:
-    var title: Control = get_node("CenterContainer/VBoxContainer/LaunchTitle")
-    var subtitle: Control = get_node("CenterContainer/VBoxContainer/LaunchSubtitle")
-    var tagline: Control = get_node("CenterContainer/VBoxContainer/LaunchTagline")
-    var progress: ProgressBar = get_node("CenterContainer/VBoxContainer/LaunchProgress")
-    var hint: Control = get_node("CenterContainer/VBoxContainer/LaunchHint")
-    var line: ColorRect = get_node("LaunchLine")
-
     var tween := create_tween()
     tween.set_parallel(true)
-    tween.tween_property(line, "size:x", 1280.0, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-    tween.tween_property(title, "modulate:a", 1.0, 0.75).set_delay(0.2)
-    tween.tween_property(subtitle, "modulate:a", 1.0, 0.6).set_delay(0.65)
-    tween.tween_property(tagline, "modulate:a", 1.0, 0.6).set_delay(0.95)
-    tween.tween_property(progress, "modulate:a", 1.0, 0.25).set_delay(1.0)
-    tween.tween_property(hint, "modulate:a", 1.0, 0.4).set_delay(1.1)
+    tween.tween_property(_launch_line, "size:x", 1280.0, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    tween.tween_property(_launch_title, "modulate:a", 1.0, 0.75).set_delay(0.2)
+    tween.tween_property(_launch_subtitle, "modulate:a", 1.0, 0.6).set_delay(0.65)
+    tween.tween_property(_launch_tagline, "modulate:a", 1.0, 0.6).set_delay(0.95)
+    tween.tween_property(_launch_progress, "modulate:a", 1.0, 0.25).set_delay(1.0)
+    tween.tween_property(_launch_hint, "modulate:a", 1.0, 0.4).set_delay(1.1)
     tween.set_parallel(false)
-    tween.tween_property(progress, "value", 100.0, 0.8)
+    tween.tween_property(_launch_progress, "value", 100.0, 0.8)
     await tween.finished
     if not _launching:
         _open_lobby()
-
 
 func _input(event: InputEvent) -> void:
     if _launching:
