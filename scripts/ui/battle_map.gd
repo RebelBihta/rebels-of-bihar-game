@@ -1127,13 +1127,14 @@ func _draw_satellite_map() -> void:
         var player_geo := _bihta_local_to_geo(player.global_position) if is_instance_valid(player) else Vector2(84.87, 25.557)
         player_pos = _regional_geo_to_screen(player_geo.x, player_geo.y)
         _draw_regional_poi("BIHTA / AMHARA", 84.87, 25.557, Color(1.0, 0.34, 0.32))
-    draw_circle(player_pos, 8.0, Color(0.04, 0.04, 0.04, 0.9))
-    draw_circle(player_pos, 5.0, ACCENT)
-    draw_string(ThemeDB.fallback_font, player_pos + Vector2(10, -8), ("YOU" if is_instance_valid(player) else "BIHTA START AREA"), HORIZONTAL_ALIGNMENT_LEFT, 140, 10, Color.WHITE)
-    if is_instance_valid(player):
-        var heading := -player.global_rotation.y
-        var heading_tip := player_pos + Vector2(sin(heading), -cos(heading)) * 14.0
-        draw_line(player_pos, heading_tip, Color.WHITE, 2.5)
+    if not regional_3d_mode:
+        draw_circle(player_pos, 8.0, Color(0.04, 0.04, 0.04, 0.9))
+        draw_circle(player_pos, 5.0, ACCENT)
+        draw_string(ThemeDB.fallback_font, player_pos + Vector2(10, -8), ("YOU" if is_instance_valid(player) else "BIHTA START AREA"), HORIZONTAL_ALIGNMENT_LEFT, 140, 10, Color.WHITE)
+        if is_instance_valid(player):
+            var heading := -player.global_rotation.y
+            var heading_tip := player_pos + Vector2(sin(heading), -cos(heading)) * 14.0
+            draw_line(player_pos, heading_tip, Color.WHITE, 2.5)
     if regional_3d_mode:
         _draw_regional_poi("PATNA", 85.1376, 25.5941, Color(1.0, 0.72, 0.30))
         _draw_regional_poi("VAISHALI", 85.13, 25.99, Color(0.92, 0.76, 0.38))
