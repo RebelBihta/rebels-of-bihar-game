@@ -546,7 +546,24 @@ func _build_bihta_market() -> void:
         _box(Vector3(x - 2.4, 0.45, 63.8), Vector3(0.8, 0.9, 0.8), Color(0.45, 0.28, 0.14), Vector3.ZERO, true)
         _box(Vector3(x + 2.4, 0.45, 63.8), Vector3(0.8, 0.9, 0.8), Color(0.45, 0.28, 0.14), Vector3.ZERO, true)
         index += 1
-    _label("BIHTA MARKET  ·  PLACEHOLDER", Vector3(-60, 7.5, 78))
+    # DEM-conforming walkable connectors link every shop threshold to one shared market alley.
+    for shop_index in range(4):
+        var shop_x := [-78.0, -66.0, -54.0, -42.0][shop_index]
+        var connector := _terrain_patch_xz(
+            "MarketShopAlleyConnector_%02d" % shop_index,
+            shop_x, 74.5, 2.2, 7.0,
+            _mat(Color(0.43, 0.42, 0.38)), 0.065, 4, 10
+        )
+        if connector != null:
+            connector.add_to_group("market_walkway")
+    var shared_alley := _terrain_patch_xz(
+        "BihtaMarketSharedPedestrianAlley",
+        -60.0, 79.0, 50.0, 2.6,
+        _mat(Color(0.39, 0.39, 0.36)), 0.07, 32, 4
+    )
+    if shared_alley != null:
+        shared_alley.add_to_group("market_walkway")
+    _label("BIHTA MARKET  ·  PLACEHOLDER", Vector3(-60, 7.5, 83))
 
 
 ## Four market stalls use walk-in shells with a clear 1.8 m front doorway.
