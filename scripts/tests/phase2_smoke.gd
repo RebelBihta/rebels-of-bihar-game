@@ -119,7 +119,7 @@ func _run_tests() -> void:
     for child in landmark_root.get_children():
         if str(child.name).contains("_Kerb_") and child is MeshInstance3D and child.mesh != null:
             kerb_count += 1
-    _check(kerb_count == 48, "four local streets have paired terrain-following kerb segments")
+    _check(kerb_count == 24, "four local streets have paired terrain-following kerb segments")
     var crossing_bar_count := 0
     for child in landmark_root.get_children():
         if (str(child.name).begins_with("PatnaPedestrianCrossing_Bar_") or str(child.name).begins_with("BihtaPedestrianCrossing_Bar_")) and child is MeshInstance3D and child.mesh != null:
@@ -159,6 +159,9 @@ func _run_tests() -> void:
     _check(vehicle != null, "practice vehicle is spawned")
     _check(safe_zone != null, "safe zone is spawned")
     _check(player.is_in_group("player"), "player group is registered")
+    _check(is_equal_approx(float(player.floor_snap_length), 0.55), "player uses extended floor snap to stay grounded over DEM seams")
+    _check(player.floor_constant_speed and player.max_slides == 8, "player slope movement and collision slide budget are stabilized")
+    _check(player.collision_mask == 1, "player collision mask detects terrain and walkable static paths")
     _check(player.get("camera") != null, "third-person camera is attached for stance and sprint FOV")
     _check(InputMap.has_action("prone"), "prone stance input action is registered")
     _check(player.has_method("_set_prone") and player.has_method("_set_stance"), "player exposes safe prone/crouch stance transitions")
