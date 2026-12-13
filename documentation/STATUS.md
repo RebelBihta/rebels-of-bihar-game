@@ -571,3 +571,9 @@
 - Added one DEM-conforming green-space pad in each district, with five individually terrain-sampled low-poly tree markers per pad.
 - Added Phase 2 smoke assertions for both green-space meshes and all ten tree markers.
 - Park outlines and vegetation are visual placeholders only, not surveyed public parks, real tree inventories, collision-ready foliage or final environment assets. Device visual/performance QA remains postponed.
+
+ 
+## 2026-12-13 — Urban building collision blockout
+- Added one StaticBody3D and matching BoxShape3D collision volume for each of the nine Patna and nine Bihta building blockouts. Collision transforms and dimensions match their visual building masses.
+- Added Phase 2 smoke assertions for all 18 collision bodies and the representative box-shape configuration.
+- These are coarse solid blockout volumes only; doors, interiors, destructible walls, detailed per-floor collision and on-device player-navigation QA remain future work. Device gameplay testing remains postponed.
