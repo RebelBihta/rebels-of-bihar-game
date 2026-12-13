@@ -731,3 +731,10 @@
 - Godot smoke testing exposed that scene group enumeration order is not a stable route-order contract.
 - Updated the regression test to sort tagged route nodes by their explicit route_order metadata before checking collision bodies. No gameplay geometry was changed in this correction.
 - Android Debug APK build for the prior batch succeeded; the prior Godot validation failed only at the new route-order assertion and is being rerun after this correction.
+
+
+## 2026-12-13 — Tech-to-industrial combat lane
+- Added four ordered, collidable cover positions in a staggered northbound lane linking the raised Tech Base toward the Industrial Yard.
+- Added a collectible 30-round carbine ammunition cache along the route.
+- Expanded Phase 2 smoke checks for route ordering, StaticBody3D collision, cache presence, and the new total of 23 combat-cover props.
+- The prior route assertion was corrected to sort group members by route_order before checking; the corrected regression suite is pending CI validation. Device gameplay QA remains postponed.
