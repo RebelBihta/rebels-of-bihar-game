@@ -657,6 +657,45 @@ func _build_regional_street_blocks(world_root: Node3D, terrain: Node3D, district
             building_body.add_child(building_shape)
             world_root.add_child(building_body)
             _add_regional_roof_details(building, index, footprint_x, footprint_z, height, district_scale)
+            _add_regional_facade_windows(building, footprint_x, footprint_z, height, district_scale)
+
+
+## Batches front- and side-facing window panels into one MultiMesh per building.
+## The repeated glazing is a distant-readable facade treatment, not enterable interior geometry.
+func _add_regional_facade_windows(building: MeshInstance3D, footprint_x: float, footprint_z: float, height: float, district_scale: float) -> void:
+    var window_width: float = minf(52.0 * district_scale, footprint_x * 0.12)
+    var window_height: float = maxf(32.0, 54.0 * district_scale)
+    var window_depth := 12.0
+    var window_mesh := BoxMesh.new()
+    window_mesh.size = Vector3(window_width, window_height, window_depth)
+    var window_batch := MultiMesh.new()
+    window_batch.transform_format = MultiMesh.TRANSFORM_3D
+    window_batch.mesh = window_mesh
+    window_batch.instance_count = 10
+    var window_index := 0
+    for row in range(2):
+        var local_y: float = (float(row) - 0.5) * height * 0.28
+        for column in range(3):
+            var local_x: float = (float(column) - 1.0) * footprint_x * 0.27
+            var front_transform := Transform3D(Basis.IDENTITY, Vector3(local_x, local_y, footprint_z * 0.5 + window_depth * 0.5 + 2.0))
+            window_batch.set_instance_transform(window_index, front_transform)
+            window_index += 1
+        for column in range(2):
+            var local_z: float = (float(column) - 0.5) * footprint_z * 0.3
+            var side_basis := Basis.IDENTITY.rotated(Vector3.UP, PI * 0.5)
+            var side_transform := Transform3D(side_basis, Vector3(footprint_x * 0.5 + window_depth * 0.5 + 2.0, local_y, local_z))
+            window_batch.set_instance_transform(window_index, side_transform)
+            window_index += 1
+    var windows := MultiMeshInstance3D.new()
+    windows.name = "FacadeWindows"
+    windows.multimesh = window_batch
+    var glass_material := StandardMaterial3D.new()
+    glass_material.albedo_color = Color(0.10, 0.20, 0.25)
+    glass_material.metallic = 0.18
+    glass_material.roughness = 0.38
+    windows.material_override = glass_material
+    windows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    building.add_child(windows)
 
 
 ## Adds simple rooftop access rooms and periodic water tanks to break up uniform block silhouettes.
