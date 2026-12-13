@@ -341,6 +341,73 @@ func _build_regional_local_streets(world_root: Node3D, terrain: Node3D) -> void:
     _build_regional_green_space(world_root, terrain, "PatnaNeighbourhoodPark", Vector2(85.158, 25.603), 520.0)
     _build_regional_green_space(world_root, terrain, "BihtaNeighbourhoodPark", Vector2(84.889, 25.565), 430.0)
 
+    _build_regional_sidewalk_pair(world_root, terrain, "PatnaInnerStreetEastWest", [
+        Vector2(85.095, 25.575), Vector2(85.125, 25.586), Vector2(85.155, 25.598),
+        Vector2(85.185, 25.610)
+    ], 155.0, 58.0)
+    _build_regional_sidewalk_pair(world_root, terrain, "PatnaInnerStreetNorthSouth", [
+        Vector2(85.135, 25.555), Vector2(85.138, 25.585), Vector2(85.142, 25.615),
+        Vector2(85.148, 25.645)
+    ], 145.0, 54.0)
+    _build_regional_sidewalk_pair(world_root, terrain, "BihtaLocalStreetWestEast", [
+        Vector2(84.835, 25.545), Vector2(84.865, 25.555), Vector2(84.895, 25.565),
+        Vector2(84.925, 25.575)
+    ], 132.0, 48.0)
+    _build_regional_sidewalk_pair(world_root, terrain, "BihtaLocalStreetNorthSouth", [
+        Vector2(84.865, 25.525), Vector2(84.870, 25.550), Vector2(84.875, 25.575),
+        Vector2(84.880, 25.600)
+    ], 126.0, 46.0)
+
+
+
+## Paired raised sidewalk ribbons beside the local street spines.
+## Offsets are schematic blockout spacing, not surveyed footpath alignments.
+func _build_regional_sidewalk_pair(world_root: Node3D, terrain: Node3D, sidewalk_name: String, points: Array, offset: float, width: float) -> void:
+    for side_sign in [-1.0, 1.0]:
+        for segment in range(points.size() - 1):
+            var start_geo: Vector2 = points[segment]
+            var end_geo: Vector2 = points[segment + 1]
+            var surface := SurfaceTool.new()
+            surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+            for step in range(9):
+                var geo := start_geo.lerp(end_geo, float(step) / 8.0)
+                var center := _regional_world_position(geo.x, geo.y, terrain)
+                var previous_geo := start_geo.lerp(end_geo, float(maxi(0, step - 1)) / 8.0)
+                var next_geo := start_geo.lerp(end_geo, float(mini(8, step + 1)) / 8.0)
+                var previous := _regional_world_position(previous_geo.x, previous_geo.y, terrain)
+                var next := _regional_world_position(next_geo.x, next_geo.y, terrain)
+                var tangent := Vector2(next.x - previous.x, next.z - previous.z).normalized()
+                var side := Vector2(-tangent.y, tangent.x)
+                var sidewalk_center := Vector2(center.x, center.z) + side * offset * side_sign
+                var half_width := side * width * 0.5
+                var left_x := sidewalk_center.x - half_width.x
+                var right_x := sidewalk_center.x + half_width.x
+                var left_z := (sidewalk_center.y - half_width.y) / 0.888
+                var right_z := (sidewalk_center.y + half_width.y) / 0.888
+                var left_y: float = float(terrain.call("get_height_at_local_position", left_x, left_z))
+                var right_y: float = float(terrain.call("get_height_at_local_position", right_x, right_z))
+                surface.add_vertex(Vector3(left_x, left_y + 112.0, sidewalk_center.y - half_width.y))
+                surface.add_vertex(Vector3(right_x, right_y + 112.0, sidewalk_center.y + half_width.y))
+            for row in range(8):
+                var a := row * 2
+                surface.add_index(a)
+                surface.add_index(a + 2)
+                surface.add_index(a + 1)
+                surface.add_index(a + 1)
+                surface.add_index(a + 2)
+                surface.add_index(a + 3)
+            surface.generate_normals()
+            var sidewalk := MeshInstance3D.new()
+            sidewalk.name = sidewalk_name + "_Sidewalk_" + str(int(side_sign)) + "_" + str(segment)
+            sidewalk.mesh = surface.commit()
+            var material := StandardMaterial3D.new()
+            material.albedo_color = Color(0.54, 0.55, 0.51)
+            material.roughness = 0.98
+            material.cull_mode = BaseMaterial3D.CULL_DISABLED
+            sidewalk.material_override = material
+            sidewalk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            world_root.add_child(sidewalk)
+
 
 ## Small DEM-grounded building blockout around the Patna and Bihta street grids.
 ## Buildings are low-poly orientation masses, not surveyed footprints or final assets.
