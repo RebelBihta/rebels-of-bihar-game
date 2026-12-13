@@ -917,7 +917,7 @@ func _build_regional_ridge(parent: Node3D, terrain: Node3D, ridge_name: String, 
 
 
 func _map_point(world_x: float, world_z: float) -> Vector2:
-    var center := satellite_center if expanded and satellite_mode else Vector2.ZERO
+    var center := satellite_center if (not expanded or satellite_mode) else Vector2.ZERO
     return Vector2(
         map_rect.position.x + (world_x - center.x + world_extent) / (world_extent * 2.0) * map_rect.size.x,
         map_rect.position.y + (world_z - center.y + world_extent) / (world_extent * 2.0) * map_rect.size.y
