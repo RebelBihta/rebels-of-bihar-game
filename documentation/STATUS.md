@@ -668,3 +668,10 @@
 - Added a front-facing entry door visual, paired side trims and a shallow canopy to all 18 schematic Patna/Bihta street-block buildings.
 - Added Phase 2 smoke coverage requiring all 18 blockouts to contain the complete entry-detail set.
 - Entrances remain visual-only: the parent building collision is solid, no interior/navigation doorway has been cut, and these blockouts are not final architecture. Device visual/performance QA remains postponed.
+
+
+## 2026-12-13 — Bihta market walk-in interiors
+- Replaced four solid Bihta market shop blocks with enterable structural shells: collidable floor, roof, rear/side walls, split front walls and lintels that leave a measured 1.8 m doorway gap.
+- Added interior counter/shelf cover, shop sign labels and collectible carbine-ammo pickups inside each shop.
+- Added Phase 2 regression checks for all four shop shells, their doorway collision gap, interior cover and loot. The existing three enterable village houses remain intact (seven enterable buildings total in the practice ground).
+- This change applies to the playable Bihta practice ground. The Patna/Bihta regional overview blockouts remain visual map references and are not converted into full gameplay buildings by this pass. Device visual/gameplay QA remains postponed.
