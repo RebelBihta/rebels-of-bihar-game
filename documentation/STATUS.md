@@ -655,3 +655,10 @@
 - Added eight roadside streetlight fixtures along the schematic Patna and Bihta local street corridors, with metal poles, short lamp arms and emissive lamp-head meshes.
 - Added Phase 2 smoke checks for all eight complete pole/arm/head fixtures.
 - These are map-scale visual navigation markers only. They do not cast dynamic light or imply a completed night-lighting system; placement follows the prototype street paths and is not surveyed. Device performance/visual QA remains postponed.
+
+
+## 2026-12-13 — Patna and Bihta transit/navigation prop blockout
+- Added two compact roadside bus-shelter prototypes, each with four support posts, a roof and a bench.
+- Added four named wayfinding sign assemblies with post, board and 3D text labels for Patna, Bihta/Amhara and broad north/south orientation.
+- Added Phase 2 smoke checks for both shelter assemblies and all four sign assemblies.
+- Props are schematic gameplay readability markers only; they do not represent verified bus-stop locations, surveyed directions, functioning public transit or finished landmarks. No new device visual/performance QA has been performed.
