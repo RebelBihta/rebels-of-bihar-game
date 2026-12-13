@@ -15,6 +15,8 @@ const STAND_HEIGHT := 1.8
 const CROUCH_HEIGHT := 1.2
 const PRONE_HEIGHT := 0.72
 const PRONE_SPEED := 1.15
+const COYOTE_TIME := 0.12
+const JUMP_BUFFER_TIME := 0.14
 const RADIUS := 0.35
 const CAM_DISTANCE := 3.4
 const WeaponSystemScript := preload("res://scripts/combat/weapon_system.gd")
@@ -29,6 +31,8 @@ var crouching: bool = false
 var prone: bool = false
 var anim_time: float = 0.0
 var footstep_timer: float = 0.0
+var coyote_timer: float = 0.0
+var jump_buffer_timer: float = 0.0
 
 var model: Node3D
 var collider: CollisionShape3D
@@ -381,15 +385,27 @@ func _physics_process(delta: float) -> void:
     if not prone:
         _set_crouch(Input.is_action_pressed("crouch"))
 
-    if not is_on_floor():
-        velocity.y -= gravity * delta
+    if Input.is_action_just_pressed("jump"):
+        jump_buffer_timer = JUMP_BUFFER_TIME
     else:
+        jump_buffer_timer = maxf(0.0, jump_buffer_timer - delta)
+
+    if is_on_floor():
+        coyote_timer = COYOTE_TIME
         # Clear accumulated downward velocity on confirmed ground contact.
         # CharacterBody3D then keeps floor snap active across small DEM seams.
         if velocity.y < 0.0:
             velocity.y = 0.0
-        if Input.is_action_just_pressed("jump") and not crouching and not prone:
-            velocity.y = JUMP_VELOCITY
+    else:
+        coyote_timer = maxf(0.0, coyote_timer - delta)
+        velocity.y -= gravity * delta
+
+    # Short input grace windows make touch controls reliable on uneven ground:
+    # buffered jump survives a slightly early tap; coyote time survives tiny ledges.
+    if jump_buffer_timer > 0.0 and coyote_timer > 0.0 and not crouching and not prone:
+        velocity.y = JUMP_VELOCITY
+        jump_buffer_timer = 0.0
+        coyote_timer = 0.0
 
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     var move := Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0.0, input_dir.y)
