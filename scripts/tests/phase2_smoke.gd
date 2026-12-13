@@ -91,7 +91,7 @@ func _run_tests() -> void:
     _check(bihta_block_count == 9, "Bihta local street district has nine DEM-grounded building blockouts")
     var building_collision_count := 0
     for child in landmark_root.get_children():
-        if str(child.name).ends_with("StreetBlock_" + str(int(str(child.name).get_slice("_", -1))) + "Collision") and child is StaticBody3D:
+        if str(child.name).contains("StreetBlock_") and str(child.name).ends_with("Collision") and child is StaticBody3D:
             building_collision_count += 1
     _check(building_collision_count == 18, "all Patna and Bihta building blockouts have static collision bodies")
     var sample_building_collision = landmark_root.get_node_or_null("PatnaStreetBlock_0Collision")
