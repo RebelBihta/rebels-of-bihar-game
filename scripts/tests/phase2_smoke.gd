@@ -313,6 +313,17 @@ func _run_tests() -> void:
     _check(regional_dem_metadata is Dictionary and int(regional_dem_metadata.get("source_tile_count", 0)) == 20 and float(regional_dem_metadata.get("coverage_fraction", 0.0)) >= 0.98, "regional Bihar DEM metadata confirms complete 20-tile source coverage")
     _check(battle_map.has_method("_build_regional_terrain_preview") and battle_map.has_method("_draw_regional_poi"), "full-screen map exposes regional 3D terrain and geographic POI overlays")
     _check(battle_map.get("regional_terrain_viewport") is SubViewport and battle_map.get("regional_terrain_camera") is Camera3D, "regional Bihar DEM has its own lightweight 3D viewport and camera")
+    _check(battle_map.has_method("_build_regional_live_player_marker") and battle_map.has_method("_update_regional_player_marker"), "regional 3D map exposes a live terrain-anchored player beacon")
+    var regional_player_marker = battle_map.get("regional_player_marker")
+    var regional_player_terrain = battle_map.get("regional_player_terrain")
+    _check(regional_player_marker is Node3D and regional_player_terrain is Node3D, "regional 3D terrain owns a live player marker and its DEM sampler")
+    if regional_player_marker is Node3D and regional_player_terrain is Node3D:
+        battle_map.call("_update_regional_player_marker")
+        _check(regional_player_marker.get_node_or_null("PlayerBeaconPole") is MeshInstance3D and regional_player_marker.get_node_or_null("PlayerBeaconOrb") is MeshInstance3D, "regional player marker includes a visible 3D beacon")
+        _check(regional_player_marker.get_node_or_null("PlayerBeaconDirection") is MeshInstance3D, "regional 3D player beacon includes a heading direction bar")
+        var marker_position: Vector3 = regional_player_marker.position
+        var marker_ground_y := float(regional_player_terrain.call("get_height_at_local_position", marker_position.x, marker_position.z / 0.888))
+        _check(is_equal_approx(marker_position.y, marker_ground_y), "regional live player beacon is anchored to the DEM elevation")
 
     _check(scene.has_method("_terrain_height_at"), "practice scene exposes DEM surface-height placement helper")
     _check(scene.has_method("_terrain_strip_x"), "practice scene exposes subdivided terrain-following strip builder")
