@@ -108,6 +108,16 @@ func _run_tests() -> void:
                 roof_tank_count += 1
     _check(roof_access_count == 18, "all Patna and Bihta blockouts include rooftop access-room silhouettes")
     _check(roof_tank_count == 6, "district blockouts include six periodic rooftop water tanks")
+    var facade_window_building_count := 0
+    var facade_window_instance_count := 0
+    for building in landmark_root.get_children():
+        if building is MeshInstance3D and (str(building.name).begins_with("PatnaStreetBlock_") or str(building.name).begins_with("BihtaStreetBlock_")):
+            var windows := building.get_node_or_null("FacadeWindows") as MultiMeshInstance3D
+            if windows != null and windows.multimesh != null:
+                facade_window_building_count += 1
+                facade_window_instance_count += windows.multimesh.instance_count
+    _check(facade_window_building_count == 18, "all Patna and Bihta buildings have batched facade glazing")
+    _check(facade_window_instance_count == 180, "facade windows are instanced efficiently across both districts")
     _check(landmark_root.get_node_or_null("PatnaNeighbourhoodParkGround") != null, "Patna district includes a DEM-conforming green-space pad")
     _check(landmark_root.get_node_or_null("BihtaNeighbourhoodParkGround") != null, "Bihta district includes a DEM-conforming green-space pad")
     var park_tree_count := 0
