@@ -358,6 +358,110 @@ func _build_regional_local_streets(world_root: Node3D, terrain: Node3D) -> void:
         Vector2(84.880, 25.600)
     ], 126.0, 46.0)
 
+    _build_regional_road_kerb_pair(world_root, terrain, "PatnaInnerStreetEastWest", [
+        Vector2(85.095, 25.575), Vector2(85.125, 25.586), Vector2(85.155, 25.598), Vector2(85.185, 25.610)
+    ], 105.0, 34.0)
+    _build_regional_road_kerb_pair(world_root, terrain, "PatnaInnerStreetNorthSouth", [
+        Vector2(85.135, 25.555), Vector2(85.138, 25.585), Vector2(85.142, 25.615), Vector2(85.148, 25.645)
+    ], 98.0, 32.0)
+    _build_regional_road_kerb_pair(world_root, terrain, "BihtaLocalStreetWestEast", [
+        Vector2(84.835, 25.545), Vector2(84.865, 25.555), Vector2(84.895, 25.565), Vector2(84.925, 25.575)
+    ], 92.0, 28.0)
+    _build_regional_road_kerb_pair(world_root, terrain, "BihtaLocalStreetNorthSouth", [
+        Vector2(84.865, 25.525), Vector2(84.870, 25.550), Vector2(84.875, 25.575), Vector2(84.880, 25.600)
+    ], 88.0, 26.0)
+    _build_regional_crossing(world_root, terrain, "PatnaPedestrianCrossing", Vector2(85.14, 25.592), Vector2(1.0, 0.32), 8)
+    _build_regional_crossing(world_root, terrain, "BihtaPedestrianCrossing", Vector2(84.87, 25.557), Vector2(1.0, 0.32), 8)
+
+
+
+
+## Low raised kerb ribbons on both road edges; schematic, not surveyed kerb lines.
+func _build_regional_road_kerb_pair(world_root: Node3D, terrain: Node3D, kerb_name: String, points: Array, offset: float, width: float) -> void:
+    for side_sign in [-1.0, 1.0]:
+        for segment in range(points.size() - 1):
+            var start_geo: Vector2 = points[segment]
+            var end_geo: Vector2 = points[segment + 1]
+            var surface := SurfaceTool.new()
+            surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+            for step in range(9):
+                var geo: Vector2 = start_geo.lerp(end_geo, float(step) / 8.0)
+                var center: Vector3 = _regional_world_position(geo.x, geo.y, terrain)
+                var prev_geo: Vector2 = start_geo.lerp(end_geo, float(maxi(0, step - 1)) / 8.0)
+                var next_geo: Vector2 = start_geo.lerp(end_geo, float(mini(8, step + 1)) / 8.0)
+                var prev: Vector3 = _regional_world_position(prev_geo.x, prev_geo.y, terrain)
+                var next: Vector3 = _regional_world_position(next_geo.x, next_geo.y, terrain)
+                var tangent := Vector2(next.x - prev.x, next.z - prev.z).normalized()
+                var side := Vector2(-tangent.y, tangent.x)
+                var edge := Vector2(center.x, center.z) + side * offset * side_sign
+                var inner := edge - side * width * 0.5 * side_sign
+                var outer := edge + side * width * 0.5 * side_sign
+                var inner_z := inner.y / 0.888
+                var outer_z := outer.y / 0.888
+                var inner_y: float = float(terrain.call("get_height_at_local_position", inner.x, inner_z))
+                var outer_y: float = float(terrain.call("get_height_at_local_position", outer.x, outer_z))
+                surface.add_vertex(Vector3(inner.x, inner_y + 145.0, inner.y))
+                surface.add_vertex(Vector3(outer.x, outer_y + 145.0, outer.y))
+            for row in range(8):
+                var a := row * 2
+                surface.add_index(a)
+                surface.add_index(a + 2)
+                surface.add_index(a + 1)
+                surface.add_index(a + 1)
+                surface.add_index(a + 2)
+                surface.add_index(a + 3)
+            surface.generate_normals()
+            var kerb := MeshInstance3D.new()
+            kerb.name = kerb_name + "_Kerb_" + str(int(side_sign)) + "_" + str(segment)
+            kerb.mesh = surface.commit()
+            var material := StandardMaterial3D.new()
+            material.albedo_color = Color(0.66, 0.65, 0.58)
+            material.roughness = 0.96
+            material.cull_mode = BaseMaterial3D.CULL_DISABLED
+            kerb.material_override = material
+            kerb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            world_root.add_child(kerb)
+
+
+## High-contrast crosswalk bars sampled to local DEM height.
+## The bars are visual lane markings; collision remains on the road/terrain.
+func _build_regional_crossing(world_root: Node3D, terrain: Node3D, crossing_name: String, geo_center: Vector2, orientation: Vector2, bar_count: int) -> void:
+    var center: Vector3 = _regional_world_position(geo_center.x, geo_center.y, terrain)
+    var forward := orientation.normalized()
+    var lateral := Vector2(-forward.y, forward.x)
+    for bar_index in range(bar_count):
+        var lateral_offset := (float(bar_index) - float(bar_count - 1) * 0.5) * 72.0
+        var bar_center := Vector2(center.x, center.z) + lateral * lateral_offset
+        var half_length := forward * 115.0
+        var half_width := lateral * 22.0
+        var corners: Array[Vector2] = [
+            bar_center - half_length - half_width,
+            bar_center + half_length - half_width,
+            bar_center + half_length + half_width,
+            bar_center - half_length + half_width
+        ]
+        var surface := SurfaceTool.new()
+        surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+        for corner in corners:
+            var y: float = float(terrain.call("get_height_at_local_position", corner.x, corner.y / 0.888))
+            surface.add_vertex(Vector3(corner.x, y + 158.0, corner.y))
+        surface.add_index(0)
+        surface.add_index(1)
+        surface.add_index(2)
+        surface.add_index(0)
+        surface.add_index(2)
+        surface.add_index(3)
+        surface.generate_normals()
+        var bar := MeshInstance3D.new()
+        bar.name = crossing_name + "_Bar_" + str(bar_index)
+        bar.mesh = surface.commit()
+        var material := StandardMaterial3D.new()
+        material.albedo_color = Color(0.88, 0.87, 0.78)
+        material.roughness = 0.9
+        material.cull_mode = BaseMaterial3D.CULL_DISABLED
+        bar.material_override = material
+        bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        world_root.add_child(bar)
 
 
 ## Paired raised sidewalk ribbons beside the local street spines.
@@ -378,12 +482,12 @@ func _build_regional_sidewalk_pair(world_root: Node3D, terrain: Node3D, sidewalk
                 var next := _regional_world_position(next_geo.x, next_geo.y, terrain)
                 var tangent := Vector2(next.x - previous.x, next.z - previous.z).normalized()
                 var side := Vector2(-tangent.y, tangent.x)
-                var sidewalk_center := Vector2(center.x, center.z) + side * offset * side_sign
-                var half_width := side * width * 0.5
-                var left_x := sidewalk_center.x - half_width.x
-                var right_x := sidewalk_center.x + half_width.x
-                var left_z := (sidewalk_center.y - half_width.y) / 0.888
-                var right_z := (sidewalk_center.y + half_width.y) / 0.888
+                var sidewalk_center: Vector2 = Vector2(center.x, center.z) + side * offset * side_sign
+                var half_width: Vector2 = side * width * 0.5
+                var left_x: float = sidewalk_center.x - half_width.x
+                var right_x: float = sidewalk_center.x + half_width.x
+                var left_z: float = (sidewalk_center.y - half_width.y) / 0.888
+                var right_z: float = (sidewalk_center.y + half_width.y) / 0.888
                 var left_y: float = float(terrain.call("get_height_at_local_position", left_x, left_z))
                 var right_y: float = float(terrain.call("get_height_at_local_position", right_x, right_z))
                 surface.add_vertex(Vector3(left_x, left_y + 112.0, sidewalk_center.y - half_width.y))
