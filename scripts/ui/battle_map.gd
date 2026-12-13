@@ -14,6 +14,8 @@ var terrain_viewport: SubViewport
 var terrain_camera: Camera3D
 var regional_terrain_viewport: SubViewport
 var regional_terrain_camera: Camera3D
+var regional_player_marker: Node3D
+var regional_player_terrain: Node3D
 var regional_3d_mode := false
 var terrain_viewport_active := false
 var satellite_zoom := 1
@@ -41,6 +43,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
     if is_instance_valid(player):
+        _update_regional_player_marker()
         queue_redraw()
 
 
@@ -228,6 +231,8 @@ func _build_regional_terrain_preview() -> void:
     world_root.add_child(terrain)
     _build_regional_3d_landmarks(world_root, terrain)
     _build_regional_full_layout(world_root, terrain)
+    regional_player_terrain = terrain
+    _build_regional_live_player_marker(world_root)
     var environment_node := WorldEnvironment.new()
     var env := Environment.new()
     env.background_mode = Environment.BG_COLOR
@@ -251,6 +256,78 @@ func _build_regional_terrain_preview() -> void:
     world_root.add_child(regional_terrain_camera)
     regional_terrain_camera.look_at(Vector3.ZERO, Vector3.UP)
     regional_terrain_camera.current = true
+
+
+## A persistent beacon is placed directly on the regional DEM at the live player's
+## converted Bihta coordinate. The slim forward bar rotates with player heading.
+func _build_regional_live_player_marker(world_root: Node3D) -> void:
+    regional_player_marker = Node3D.new()
+    regional_player_marker.name = "RegionalLivePlayerMarker"
+    world_root.add_child(regional_player_marker)
+
+    var beacon_material := StandardMaterial3D.new()
+    beacon_material.albedo_color = Color(1.0, 0.12, 0.16)
+    beacon_material.emission_enabled = true
+    beacon_material.emission = Color(1.0, 0.035, 0.045)
+    beacon_material.emission_energy_multiplier = 1.8
+    beacon_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+    var pole_mesh := CylinderMesh.new()
+    pole_mesh.top_radius = 320.0
+    pole_mesh.bottom_radius = 520.0
+    pole_mesh.height = 10000.0
+    var pole := MeshInstance3D.new()
+    pole.name = "PlayerBeaconPole"
+    pole.mesh = pole_mesh
+    pole.material_override = beacon_material
+    pole.position.y = 5000.0
+    pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    regional_player_marker.add_child(pole)
+
+    var orb_mesh := SphereMesh.new()
+    orb_mesh.radius = 1900.0
+    orb_mesh.height = 3800.0
+    var orb := MeshInstance3D.new()
+    orb.name = "PlayerBeaconOrb"
+    orb.mesh = orb_mesh
+    orb.material_override = beacon_material
+    orb.position.y = 10800.0
+    orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    regional_player_marker.add_child(orb)
+
+    var direction_mesh := BoxMesh.new()
+    direction_mesh.size = Vector3(620.0, 420.0, 6500.0)
+    var direction := MeshInstance3D.new()
+    direction.name = "PlayerBeaconDirection"
+    direction.mesh = direction_mesh
+    direction.material_override = beacon_material
+    direction.position = Vector3(0.0, 900.0, -4200.0)
+    direction.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    regional_player_marker.add_child(direction)
+
+    var label := Label3D.new()
+    label.name = "PlayerBeaconLabel"
+    label.text = "YOU"
+    label.position.y = 15000.0
+    label.pixel_size = 12.0
+    label.font_size = 256
+    label.modulate = Color.WHITE
+    label.outline_size = 32
+    label.outline_modulate = Color(0.04, 0.01, 0.015, 0.98)
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    label.no_depth_test = true
+    regional_player_marker.add_child(label)
+
+
+func _update_regional_player_marker() -> void:
+    if not is_instance_valid(player) or not is_instance_valid(regional_player_marker) or not is_instance_valid(regional_player_terrain):
+        return
+    var player_geo := _bihta_local_to_geo(player.global_position)
+    var world_x := ((player_geo.x - 83.0) / 5.0) * 500000.0 - 250000.0
+    var local_z := ((28.0 - player_geo.y) / 4.0) * 500000.0 - 250000.0
+    var ground_y := float(regional_player_terrain.call("get_height_at_local_position", world_x, local_z))
+    regional_player_marker.position = Vector3(world_x, ground_y, local_z * 0.888)
+    regional_player_marker.rotation.y = player.global_rotation.y
 
 
 ## Adds approximate 3D orientation markers to the regional relief view.
