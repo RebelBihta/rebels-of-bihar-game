@@ -221,6 +221,13 @@ func _run_tests() -> void:
     _check(weapons.get("weapon_visual") != null, "detailed weapon visual is attached")
     _check(player.has_method("get_weapon_socket") and player.get_weapon_socket() != null, "third-person weapon grip socket is available")
     _check(weapons.weapon_visual.get_parent() == player.get_weapon_socket(), "weapon is attached to the character grip socket")
+    var pistol_grip = weapons.weapon_visual.get_node_or_null("PistolGrip")
+    _check(pistol_grip is MeshInstance3D, "weapon has a dedicated pistol-grip contact point")
+    if pistol_grip is MeshInstance3D:
+        var grip_world_position: Vector3 = pistol_grip.global_position
+        var hand_socket_world_position: Vector3 = player.get_weapon_socket().to_global(Vector3.ZERO)
+        _check(grip_world_position.distance_to(hand_socket_world_position) < 0.025, "weapon pistol-grip centre aligns with the right-hand socket origin")
+    _check(weapons.weapon_visual.position.is_equal_approx(weapons.WEAPON_GRIP_SOCKET_OFFSET), "weapon grip alignment uses the explicit socket offset invariant")
     _check(player.has_method("get_weapon_socket_mode") and player.get_weapon_socket_mode() in ["SKELETON_RIGHT_HAND", "MODEL_FALLBACK"], "weapon socket selects a safe rig-aware attachment mode")
     _check(player.has_method("get_weapon_hand_bone_name") and player.has_method("get_imported_animation_names"), "soldier exposes discovered hand-bone and imported animation metadata")
     _check(player.has_method("set_combat_pose") and player.has_method("notify_combat_shot"), "player exposes aim/reload/fire pose hooks")
