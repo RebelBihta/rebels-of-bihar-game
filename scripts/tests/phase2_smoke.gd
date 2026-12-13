@@ -204,9 +204,14 @@ func _run_tests() -> void:
         var route_vertices: PackedVector3Array = regional_route.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
         _check(route_vertices.size() >= 18, "regional route uses a sampled terrain-conforming ribbon mesh")
     print("SMOKE_STAGE: regional_layout_checks_complete")
-    landmark_root.free()
-    landmark_terrain.free()
-    map_probe.free()
+    print("SMOKE_STAGE: freeing_landmark_root")
+    landmark_root.queue_free()
+    print("SMOKE_STAGE: freeing_landmark_terrain")
+    landmark_terrain.queue_free()
+    print("SMOKE_STAGE: freeing_map_probe")
+    map_probe.queue_free()
+    await process_frame
+    print("SMOKE_STAGE: regional_probe_cleanup_complete")
 
     print("SMOKE_STAGE: regional_map_probe_freed")
     var player = scene.get("player")
