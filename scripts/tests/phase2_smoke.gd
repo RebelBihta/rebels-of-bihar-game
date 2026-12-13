@@ -155,6 +155,18 @@ func _run_tests() -> void:
             if pole != null and pole.mesh is CylinderMesh and lamp != null and lamp.mesh is BoxMesh:
                 streetlight_count += 1
     _check(streetlight_count == 8, "Patna and Bihta local corridors receive eight complete roadside streetlight fixtures")
+    for shelter_name in ["PatnaBusShelter", "BihtaBusShelter"]:
+        var shelter := landmark_root.get_node_or_null(shelter_name)
+        _check(shelter != null and shelter.get_node_or_null("ShelterRoof") is MeshInstance3D and shelter.get_node_or_null("Bench") is MeshInstance3D, shelter_name + " includes roof and bench")
+        var shelter_posts := 0
+        if shelter != null:
+            for shelter_child in shelter.get_children():
+                if str(shelter_child.name).begins_with("SupportPost_") and shelter_child is MeshInstance3D:
+                    shelter_posts += 1
+        _check(shelter_posts == 4, shelter_name + " has four support posts")
+    for sign_name in ["PatnaWayfindingSign", "BihtaWayfindingSign", "NorthWayfindingSign", "SouthWayfindingSign"]:
+        var sign_root := landmark_root.get_node_or_null(sign_name)
+        _check(sign_root != null and sign_root.get_node_or_null("SignPost") is MeshInstance3D and sign_root.get_node_or_null("SignBoard") is MeshInstance3D and sign_root.get_node_or_null("SignText") is Label3D, sign_name + " has post, board and readable text marker")
     if patna_junction != null and patna_junction.mesh != null:
         var patna_junction_vertices: PackedVector3Array = patna_junction.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
         _check(patna_junction_vertices.size() >= 13, "Patna street junction has a triangulated paved surface")
