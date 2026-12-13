@@ -62,7 +62,7 @@ func _draw_live_player_telemetry(anchor: Vector2) -> void:
         return
     var elevation := player.global_position.y
     var heading := fposmod(rad_to_deg(-player.global_rotation.y), 360.0)
-    draw_string(ThemeDB.fallback_font, anchor, "ALT %+.1f M   •   HDG %03d°" % [elevation, int(round(heading)) % 360], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.94, 0.97, 0.94))
+    draw_string(ThemeDB.fallback_font, anchor, "LOCAL Y %+.1f M   •   HDG %03d°" % [elevation, int(round(heading)) % 360], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.94, 0.97, 0.94))
 
 
 func _set_minimap_layout() -> void:
