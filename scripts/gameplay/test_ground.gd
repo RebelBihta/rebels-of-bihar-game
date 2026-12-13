@@ -707,11 +707,42 @@ func _build_industrial_yard() -> void:
             var container_base_y := _terrain_foundation_base_y(float(x), float(z), 6.8, 3.0)
             var rot := Vector3(0, 90 if n % 2 == 0 else 0, 0)
             var c: Color = colors[n % colors.size()]
-            _box_at_foundation_base(Vector3(x, 1.3, z), Vector3(6, 2.6, 2.4), c, container_base_y, rot, true, true)
+            if x == 58 and z == -48:
+                _build_enterable_industrial_container(float(x), float(z), container_base_y)
+            else:
+                _box_at_foundation_base(Vector3(x, 1.3, z), Vector3(6, 2.6, 2.4), c, container_base_y, rot, true, true)
             if n % 3 == 0:
                 _box_at_foundation_base(Vector3(x, 3.9, z), Vector3(6, 2.6, 2.4), colors[(n + 1) % colors.size()], container_base_y, rot, true)
             n += 1
     _label("INDUSTRIAL YARD (placeholder)", Vector3(48, 8, -56))
+
+
+## One cargo container is a walk-in loot room; its doorway stays open for traversal.
+func _build_enterable_industrial_container(cx: float, cz: float, base_y: float) -> void:
+    var shell := Node3D.new()
+    shell.name = "EnterableIndustrialContainer"
+    shell.position = Vector3(cx, base_y, cz)
+    shell.add_to_group("enterable_building")
+    shell.add_to_group("industrial_interior")
+    add_child(shell)
+
+    _add_market_shop_piece(shell, "ContainerFloor", Vector3.ZERO + Vector3(0.0, 0.12, 0.0), Vector3(5.8, 0.22, 2.2), Color(0.28, 0.30, 0.32))
+    _add_market_shop_piece(shell, "ContainerRoof", Vector3(0.0, 2.65, 0.0), Vector3(6.0, 0.22, 2.4), Color(0.18, 0.21, 0.24))
+    _add_market_shop_piece(shell, "ContainerLeftWall", Vector3(0.0, 1.35, -1.12), Vector3(6.0, 2.5, 0.16), Color(0.36, 0.39, 0.42))
+    _add_market_shop_piece(shell, "ContainerRightWall", Vector3(0.0, 1.35, 1.12), Vector3(6.0, 2.5, 0.16), Color(0.36, 0.39, 0.42))
+    _add_market_shop_piece(shell, "ContainerBackWall", Vector3(-2.92, 1.35, 0.0), Vector3(0.16, 2.5, 2.4), Color(0.32, 0.35, 0.38))
+    _add_market_shop_piece(shell, "ContainerDoorLeft", Vector3(2.92, 1.35, -0.82), Vector3(0.16, 2.5, 0.76), Color(0.32, 0.35, 0.38))
+    _add_market_shop_piece(shell, "ContainerDoorRight", Vector3(2.92, 1.35, 0.82), Vector3(0.16, 2.5, 0.76), Color(0.32, 0.35, 0.38))
+    _add_market_shop_piece(shell, "InteriorCrateCover", Vector3(-1.0, 0.48, 0.0), Vector3(1.25, 0.85, 0.9), Color(0.38, 0.28, 0.18))
+
+    var loot = LootPickupScript.new()
+    loot.name = "IndustrialContainerLoot"
+    loot.pickup_type = 2
+    loot.amount = 30
+    loot.ammo_weapon_id = "carbine"
+    loot.label_text = "INDUSTRIAL CARBINE AMMO"
+    loot.position = Vector3(0.95, 0.28, 0.0)
+    shell.add_child(loot)
 
 
 func _build_tech_base() -> void:
