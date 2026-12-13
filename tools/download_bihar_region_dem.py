@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import rasterio
 from rasterio.enums import Resampling
-from rasterio.merge import merge
+from rasterio.warp import from_bounds, reproject
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,11 +46,25 @@ def main() -> None:
                         missing.append({"tile": name, "error": str(exc)[:240]})
             if missing:
                 raise RuntimeError("Missing Copernicus tiles: " + json.dumps(missing))
-            mosaic, _transform = merge(
-                sources, bounds=BOUNDS, out_shape=(1, SIZE, SIZE),
-                resampling=Resampling.bilinear, nodata=-9999.0
-            )
-            arr = mosaic[0].astype(np.float32)
+            dst_transform = from_bounds(*BOUNDS, SIZE, SIZE)
+            arr = np.full((SIZE, SIZE), -9999.0, dtype=np.float32)
+            for ds in sources:
+                tile_arr = np.full((SIZE, SIZE), -9999.0, dtype=np.float32)
+                reproject(
+                    source=rasterio.band(ds, 1),
+                    destination=tile_arr,
+                    src_transform=ds.transform,
+                    src_crs=ds.crs,
+                    src_nodata=ds.nodata,
+                    dst_transform=dst_transform,
+                    dst_crs="EPSG:4326",
+                    dst_nodata=-9999.0,
+                    resampling=Resampling.bilinear,
+                    init_dest_nodata=True
+                )
+                fill = (arr == -9999.0) & (tile_arr != -9999.0)
+                arr[fill] = tile_arr[fill]
+            print("Reprojected all source tiles to the compact regional grid.", flush=True)
     finally:
         for ds in sources:
             ds.close()
