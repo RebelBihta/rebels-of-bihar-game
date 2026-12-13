@@ -590,3 +590,10 @@
 - Added two local pedestrian crossing visual markings, eight sampled bars each.
 - Corrected explicit GDScript types in the sidewalk helper after CI reported inference parse errors.
 - Kerbs and crossing bars are visual blockout geometry only; they are not surveyed alignments or a complete traffic/pedestrian safety system. Device navigation and visual QA remain postponed.
+
+ 
+## 2026-12-13 — Walkable sidewalk collision integration
+- Fixed explicit GDScript type inference in the kerb and sidewalk geometry helpers.
+- Added one StaticBody3D + generated ConcavePolygonShape3D walkable surface for each of the 24 sidewalk ribbon meshes.
+- Added smoke coverage requiring all 24 sidewalk meshes to have static walkable collision.
+- Kerbs and crosswalk bars remain visual-only; sidewalks are static collision surfaces. This is a local blockout implementation, not final navigation mesh or device-validated movement. Device testing remains postponed.
