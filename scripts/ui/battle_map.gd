@@ -372,6 +372,17 @@ func _build_regional_street_blocks(world_root: Node3D, terrain: Node3D, district
             building.material_override = material
             building.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             world_root.add_child(building)
+            var building_body := StaticBody3D.new()
+            building_body.name = building.name + "Collision"
+            building_body.position = building.position
+            building_body.collision_layer = 1
+            building_body.collision_mask = 1
+            var building_shape := CollisionShape3D.new()
+            var building_box := BoxShape3D.new()
+            building_box.size = box.size
+            building_shape.shape = building_box
+            building_body.add_child(building_shape)
+            world_root.add_child(building_body)
 
 
 
