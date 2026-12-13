@@ -454,6 +454,34 @@ func _build_village() -> void:
                 _box_at_foundation_base(Vector3(cx, 1.6, cz), Vector3(6, 3.2, 6), c, house_base_y, Vector3.ZERO, true, true)
                 _box_at_foundation_base(Vector3(cx, 3.35, cz), Vector3(7, 0.3, 7), Color(0.4, 0.2, 0.15), house_base_y)
             i += 1
+    # Walkable, DEM-conforming paths connect the three enterable houses to two shared village lanes.
+    var village_connectors := [
+        {"id": "VillageHouseAlleyConnector_West", "x": -80.0, "z": 31.5, "length": 7.0},
+        {"id": "VillageHouseAlleyConnector_Central", "x": -66.0, "z": 51.5, "length": 7.0},
+        {"id": "VillageHouseAlleyConnector_East", "x": -52.0, "z": 31.5, "length": 7.0}
+    ]
+    for connector_data in village_connectors:
+        var connector := _terrain_patch_xz(
+            connector_data.id,
+            connector_data.x, connector_data.z, 2.2, connector_data.length,
+            _mat(Color(0.43, 0.42, 0.38)), 0.065, 4, 12
+        )
+        if connector != null:
+            connector.add_to_group("village_walkway")
+    var lower_village_lane := _terrain_patch_xz(
+        "VillageSharedPedestrianLane_Lower",
+        -66.0, 35.5, 36.0, 2.6,
+        _mat(Color(0.39, 0.39, 0.36)), 0.07, 24, 4
+    )
+    if lower_village_lane != null:
+        lower_village_lane.add_to_group("village_walkway")
+    var upper_village_lane := _terrain_patch_xz(
+        "VillageSharedPedestrianLane_Upper",
+        -66.0, 55.5, 36.0, 2.6,
+        _mat(Color(0.39, 0.39, 0.36)), 0.07, 24, 4
+    )
+    if upper_village_lane != null:
+        upper_village_lane.add_to_group("village_walkway")
     _label("VILLAGE (placeholder)", Vector3(-66, 7, 35))
 
 
