@@ -758,9 +758,51 @@ func _build_tech_base() -> void:
     for px in [51, 69]:
         for pz in [27, 45]:
             _box(Vector3(px, 5.8, pz), Vector3(1.5, 6, 1.5), Color(0.25, 0.27, 0.33), Vector3.ZERO, true)
-    # Energy core
-    _box(Vector3(60, 4.8, 36), Vector3(3, 4, 3), neon, Vector3.ZERO, true, true, true)
+    # Energy core stays outside the control-room footprint as a visible landmark.
+    _box(Vector3(69, 4.8, 36), Vector3(2.2, 4, 2.2), neon, Vector3.ZERO, true, true, true)
+    _build_enterable_tech_control_room(60.0, 36.0, _terrain_height_at(60.0, 36.0) + 2.8)
     _label("TECH BASE (fictional, placeholder)", Vector3(60, 12, 36))
+
+
+## Compact control room on the raised pad; south-facing entry meets the ramp approach.
+func _build_enterable_tech_control_room(cx: float, cz: float, floor_y: float) -> void:
+    var room := Node3D.new()
+    room.name = "EnterableTechControlRoom"
+    room.position = Vector3(cx, floor_y, cz)
+    room.add_to_group("enterable_building")
+    room.add_to_group("tech_base_interior")
+    add_child(room)
+
+    _add_market_shop_piece(room, "TechRoomFloor", Vector3(0.0, 0.12, 0.0), Vector3(8.4, 0.22, 7.4), Color(0.16, 0.19, 0.23))
+    _add_market_shop_piece(room, "TechRoomRoof", Vector3(0.0, 3.55, 0.0), Vector3(8.6, 0.24, 7.6), Color(0.10, 0.13, 0.18))
+    _add_market_shop_piece(room, "TechRoomBackWall", Vector3(0.0, 1.8, -3.65), Vector3(8.4, 3.4, 0.2), Color(0.22, 0.26, 0.32))
+    _add_market_shop_piece(room, "TechRoomLeftWall", Vector3(-4.1, 1.8, 0.0), Vector3(0.2, 3.4, 7.4), Color(0.22, 0.26, 0.32))
+    _add_market_shop_piece(room, "TechRoomRightWall", Vector3(4.1, 1.8, 0.0), Vector3(0.2, 3.4, 7.4), Color(0.22, 0.26, 0.32))
+    # Front wall leaves a 2.2 m central opening facing the approach ramp.
+    _add_market_shop_piece(room, "TechRoomFrontLeft", Vector3(-2.55, 1.8, 3.65), Vector3(3.1, 3.4, 0.2), Color(0.22, 0.26, 0.32))
+    _add_market_shop_piece(room, "TechRoomFrontRight", Vector3(2.55, 1.8, 3.65), Vector3(3.1, 3.4, 0.2), Color(0.22, 0.26, 0.32))
+    _add_market_shop_piece(room, "TechRoomDoorLintel", Vector3(0.0, 3.12, 3.65), Vector3(2.0, 0.36, 0.2), Color(0.22, 0.26, 0.32))
+    _add_market_shop_piece(room, "TechRoomConsole", Vector3(-2.2, 0.85, -2.25), Vector3(2.2, 1.5, 0.8), Color(0.14, 0.2, 0.28))
+    _add_market_shop_piece(room, "TechRoomCoverCrate", Vector3(2.1, 0.48, -1.6), Vector3(1.25, 0.85, 1.1), Color(0.25, 0.29, 0.34))
+    _add_market_shop_piece(room, "TechRoomExitThreshold", Vector3(0.0, 0.08, 3.82), Vector3(1.9, 0.16, 0.5), Color(0.25, 0.28, 0.32))
+
+    var loot = LootPickupScript.new()
+    loot.name = "TechControlRoomLoot"
+    loot.pickup_type = 2
+    loot.amount = 30
+    loot.ammo_weapon_id = "carbine"
+    loot.label_text = "TECH BASE CARBINE AMMO"
+    loot.position = Vector3(0.9, 0.28, -2.2)
+    room.add_child(loot)
+
+    var status_panel := Label3D.new()
+    status_panel.name = "TechRoomStatusPanel"
+    status_panel.text = "REBEL // CONTROL NODE"
+    status_panel.position = Vector3(0.0, 2.65, -3.48)
+    status_panel.font_size = 32
+    status_panel.pixel_size = 0.008
+    status_panel.modulate = Color(0.95, 0.2, 0.22)
+    room.add_child(status_panel)
 
 
 
