@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a compact Bihar-region overview DEM from public Copernicus GLO-30 COG tiles.
 
-This is a strategic overview raster, separate from the 6 km playable Bihta terrain.
+This strategic overview is separate from the 6 km playable Bihta terrain.
 The rectangular bounds intentionally include a small surrounding margin.
 """
 from __future__ import annotations
@@ -16,8 +16,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets" / "maps" / "bihar"
-# Bihar-region overview bounds (west, south, east, north), WGS84.
-BOUNDS = (83.0, 24.0, 88.0, 28.0)
+BOUNDS = (83.0, 24.0, 88.0, 28.0)  # west, south, east, north; WGS84
 SIZE = 1025
 BASE = "Copernicus_DSM_COG_10_{lat}_{lon}_DEM"
 URL = "https://copernicus-dem-30m.s3.amazonaws.com/{tile}/{tile}.tif"
@@ -36,9 +35,8 @@ def main() -> None:
             for lat in range(24, 28):
                 for lon in range(83, 88):
                     name = tile_name(lat, lon)
-                    url = URL.format(tile=name)
                     try:
-                        ds = rasterio.open(url)
+                        ds = rasterio.open(URL.format(tile=name))
                         if ds.crs is None:
                             ds.close()
                             raise RuntimeError("tile has no CRS")
@@ -48,17 +46,16 @@ def main() -> None:
                         missing.append({"tile": name, "error": str(exc)[:240]})
             if missing:
                 raise RuntimeError("Missing Copernicus tiles: " + json.dumps(missing))
-            mosaic, transform = merge(
+            mosaic, _transform = merge(
                 sources, bounds=BOUNDS, out_shape=(1, SIZE, SIZE),
                 resampling=Resampling.bilinear, nodata=-9999.0
             )
-            nodata = -9999.0
             arr = mosaic[0].astype(np.float32)
     finally:
         for ds in sources:
             ds.close()
 
-    valid = np.isfinite(arr) & (arr != nodata)
+    valid = np.isfinite(arr) & (arr != -9999.0)
     coverage = float(valid.mean())
     if coverage < 0.98:
         raise RuntimeError(f"Regional DEM coverage only {coverage:.2%}; expected >=98%.")
@@ -74,8 +71,7 @@ def main() -> None:
         "crs": "EPSG:4326",
         "bbox_wgs84_west_south_east_north": list(BOUNDS),
         "output": "bihar_region_dem.png",
-        "width": SIZE,
-        "height": SIZE,
+        "width": SIZE, "height": SIZE,
         "dataset": "Copernicus DEM GLO-30 Public",
         "source_pixel_spacing": "approximately 30 m before resampling",
         "elevation_p01_m": round(low, 3),

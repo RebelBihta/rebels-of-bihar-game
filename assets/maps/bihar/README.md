@@ -1,25 +1,25 @@
 # Bihar map source rasters
 
-The processed Bihta-Amhara source assets are now installed:
+## Playable local terrain
 - `bihta_dem.png`: 257x257 grayscale elevation from Copernicus DEM GLO-30 Public.
 - `bihta_satellite.png`: 2048x2048 RGB Sentinel-2 Level-2A imagery.
 - `bihta_dem_metadata.json`: WGS84 crop, 6 km world span, measured elevation range, source scene/date and attribution.
-- `SOURCE_CREDITS.md`: concise provenance and attribution.
+- `SOURCE_CREDITS.md`: provenance and attribution.
 
-## Geographic coverage
-- Area: Bihta-Amhara, Patna district, Bihar, India.
-- WGS84 bounds (west,south,east,north): 84.84, 25.53, 84.90, 25.584.
-- Map span: 6,000 m square, centred close to Bihta/Amhara.
-- DEM 1st–99th percentile elevation: 55.151–64.076 m; relief range used by the terrain material: 8.925 m.
-- Sentinel-2 scene: S2A_T44RRP_20261209T045511_L2A, acquired 2026-12-09, reported cloud cover 0.012297%.
+The playable local DEM covers Bihta-Amhara only (84.84–84.90°E, 25.53–25.584°N), a 6 km square. It is not a statewide Bihar terrain dataset.
 
-## Rebuild
-Run GitHub Actions workflow "Prepare Bihta DEM and Sentinel-2 rasters". It downloads public COG assets, resamples and aligns them, then commits only the processed PNGs and provenance records. Raw source COGs are not committed.
+## Bihar regional overview DEM
+- `bihar_region_dem.png`: 1025x1025 compact regional elevation overview, generated from Copernicus DEM GLO-30 tiles.
+- `bihar_region_dem_metadata.json`: exact WGS84 bounds, coverage, elevation normalization, tile count and attribution.
+- Bounds: 83–88°E, 24–28°N. This rectangular strategic overview includes surrounding areas and is not an administrative Bihar boundary mask.
+- The overview raster is resampled for display; it is not intended for player collision or building-scale terrain.
+- Generate it with GitHub Actions → **Prepare Bihar regional DEM overview** (manual workflow dispatch).
 
-The Godot terrain node reads `bihta_dem_metadata.json` automatically for the world span and vertical relief. The satellite image is applied as the terrain albedo texture.
+## Existing Bihta raster rebuild
+Run GitHub Actions workflow **Prepare Bihta DEM and Sentinel-2 rasters**. It downloads public COG assets and commits processed PNGs and provenance records.
 
 ## Attribution
-- DEM: © DLR e.V. 2010–2014, Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.
-- Satellite: © Copernicus Sentinel data 2026, processed from Sentinel-2 Level-2A.
+Copernicus DEM: © DLR e.V. 2010–2014, Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.
+Terms: https://copernicus-dem-30m.s3.amazonaws.com/readme.html
 
-See `bihta_dem_metadata.json` for source URLs and terms. This is a 30 m DEM resampled to game texture resolution; it is not survey-grade building/road elevation.
+The source DEM is approximately 30 m spacing and all game textures are resampled. Neither raster is survey-grade elevation.
