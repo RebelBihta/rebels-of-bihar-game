@@ -720,7 +720,7 @@ func _run_tests() -> void:
     weapon_loot.weapon_slot_index = 1
     weapon_loot.rarity = 2
     weapon_loot.label_text = "TEST MARKSMAN"
-    root.add_child(weapon_loot)
+    scene.add_child(weapon_loot)
     await process_frame
     var displaced_weapon_id: String = weapons.main_slots[1]
     weapon_loot.call("_on_body_entered", player)
@@ -758,7 +758,7 @@ func _run_tests() -> void:
     attachment_pickup.attachment_id = "red_dot"
     attachment_pickup.amount = 1
     attachment_pickup.label_text = "TEST RED DOT"
-    root.add_child(attachment_pickup)
+    scene.add_child(attachment_pickup)
     await process_frame
     var attachment_count_before := int(weapons.attachment_inventory.get("red_dot", 0))
     attachment_pickup.call("_on_body_entered", player)
@@ -768,7 +768,7 @@ func _run_tests() -> void:
     armor_pickup.pickup_type = 1
     armor_pickup.amount = 20
     armor_pickup.label_text = "TEST ARMOR"
-    root.add_child(armor_pickup)
+    scene.add_child(armor_pickup)
     await process_frame
     var armor_before := float(stats.get("armor"))
     var armor_items_before := int(inventory.get_item_count("armor_plate"))
@@ -782,7 +782,7 @@ func _run_tests() -> void:
     med_pickup.pickup_type = 0
     med_pickup.amount = 35
     med_pickup.label_text = "TEST MED KIT"
-    root.add_child(med_pickup)
+    scene.add_child(med_pickup)
     await process_frame
     stats.apply_damage(30.0)
     var med_items_before := int(inventory.get_item_count("med_kit"))
@@ -797,7 +797,7 @@ func _run_tests() -> void:
     ammo_pickup.ammo_weapon_id = "pistol"
     ammo_pickup.amount = 10
     ammo_pickup.label_text = "TEST PISTOL AMMO"
-    root.add_child(ammo_pickup)
+    scene.add_child(ammo_pickup)
     await process_frame
     var pistol_reserve_before := int(weapons.reserve_ammo["pistol"])
     ammo_pickup.call("_on_body_entered", player)
