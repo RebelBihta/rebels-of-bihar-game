@@ -39,6 +39,7 @@ func _load_region_vectors() -> void:
     _feature_counts = parsed.get("counts", _feature_counts)
     _build_roads(roads)
     _build_waterways(waterways)
+    _build_intersection_bridges(roads, waterways)
     _build_buildings(buildings)
     _build_pois(pois)
     set_meta("osm_attribution", str(parsed.get("attribution", "© OpenStreetMap contributors")))
@@ -181,6 +182,84 @@ func _build_waterways(waterways: Array) -> void:
     add_child(visual)
 
 
+## Adds lightweight raised bridge decks where mapped road and waterway
+## centerlines intersect. OSM extracts do not always include bridge tags, so
+## these are conservative visual/gameplay crossings, not surveyed structures.
+func _build_intersection_bridges(roads: Array, waterways: Array) -> void:
+    if roads.is_empty() or waterways.is_empty():
+        return
+    var road_widths := {
+        "motorway": 15.0, "trunk": 13.0, "primary": 11.0,
+        "secondary": 8.0, "tertiary": 6.0, "residential": 4.5,
+        "unclassified": 4.0, "service": 3.0
+    }
+    var bridge_index := 0
+    for road in roads:
+        var road_coords: Array = road.get("coords", [])
+        if road_coords.size() < 2:
+            continue
+        var road_class := str(road.get("class", "residential"))
+        var deck_width := float(road_widths.get(road_class, 4.0))
+        for road_segment in range(road_coords.size() - 1):
+            var ra: Array = road_coords[road_segment]
+            var rb: Array = road_coords[road_segment + 1]
+            if ra.size() < 2 or rb.size() < 2:
+                continue
+            var a := _to_local(float(ra[0]), float(ra[1]))
+            var b := _to_local(float(rb[0]), float(rb[1]))
+            var road_line := Vector2(a.x, a.z)
+            var road_end := Vector2(b.x, b.z)
+            if road_line.distance_squared_to(road_end) < 1.0:
+                continue
+            for waterway in waterways:
+                var water_coords: Array = waterway.get("coords", [])
+                if water_coords.size() < 2:
+                    continue
+                for water_segment in range(water_coords.size() - 1):
+                    var wa: Array = water_coords[water_segment]
+                    var wb: Array = water_coords[water_segment + 1]
+                    if wa.size() < 2 or wb.size() < 2:
+                        continue
+                    var water_a := _to_local(float(wa[0]), float(wa[1]))
+                    var water_b := _to_local(float(wb[0]), float(wb[1]))
+                    var intersection := Geometry2D.segment_intersects_segment(
+                        road_line, road_end,
+                        Vector2(water_a.x, water_a.z), Vector2(water_b.x, water_b.z)
+                    )
+                    if intersection == null:
+                        continue
+                    var road_direction := (b - a).normalized()
+                    var bridge_length := maxf(12.0, float({"river": 28.0, "canal": 16.0, "stream": 10.0, "drain": 8.0}.get(str(waterway.get("class", "stream")), 10.0)))
+                    var bridge_center := Vector3(intersection.x, 0.0, intersection.y)
+                    bridge_center.y = _ground_y(bridge_center.x, bridge_center.z) + 2.2
+                    var deck := MeshInstance3D.new()
+                    deck.name = "OSMIntersectionBridge_%d" % bridge_index
+                    var deck_mesh := BoxMesh.new()
+                    deck_mesh.size = Vector3(deck_width + 2.0, 0.65, bridge_length)
+                    deck.mesh = deck_mesh
+                    deck.position = bridge_center
+                    deck.rotation.y = atan2(road_direction.x, road_direction.z)
+                    deck.material_override = _material(Color(0.34, 0.35, 0.34), 0.82)
+                    deck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+                    deck.set_meta("osm_bridge_crossing", true)
+                    add_child(deck)
+                    var body := StaticBody3D.new()
+                    body.name = "OSMBridgeCollision_%d" % bridge_index
+                    body.position = deck.position
+                    body.rotation = deck.rotation
+                    var collision := CollisionShape3D.new()
+                    var box := BoxShape3D.new()
+                    box.size = deck_mesh.size
+                    collision.shape = box
+                    body.add_child(collision)
+                    add_child(body)
+                    bridge_index += 1
+                    if bridge_index >= 48:
+                        set_meta("osm_bridge_count", bridge_index)
+                        return
+    set_meta("osm_bridge_count", bridge_index)
+
+
 func _build_buildings(buildings: Array) -> void:
     var surface := SurfaceTool.new()
     surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -260,7 +339,14 @@ func _build_buildings(buildings: Array) -> void:
 
 func _build_pois(pois: Array) -> void:
     var placed := 0
+    # Dense city extracts can contain hundreds of POIs. Keep the most useful
+    # first entries and bound billboard count for stable mobile rendering.
+    var max_labels := 96
+    if GameSettings.graphics_quality <= 0:
+        max_labels = 48
     for feature in pois:
+        if placed >= max_labels:
+            break
         var lon := float(feature.get("lon", _center_lon_lat.x))
         var lat := float(feature.get("lat", _center_lon_lat.y))
         var local := _to_local(lon, lat)
@@ -273,6 +359,8 @@ func _build_pois(pois: Array) -> void:
         label.pixel_size = 0.025
         label.outline_size = 8
         label.modulate = Color(0.96, 0.88, 0.62)
+        label.visibility_range_begin = 0.0
+        label.visibility_range_end = 1400.0
         label.add_to_group("regional_map_poi")
         label.set_meta("osm_kind", str(feature.get("kind", "place")))
         add_child(label)
