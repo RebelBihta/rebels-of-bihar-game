@@ -455,6 +455,18 @@ func _run_tests() -> void:
                 _check(is_equal_approx(doorway_gap, 1.8), "market shop %02d keeps a clear 1.8 m doorway" % shop_index)
                 enterable_shop_count += 1
     _check(enterable_shop_count == 4, "all four Bihta market shops have validated collision-free entrance gaps")
+    var market_walkway_count := 0
+    for walkway_index in range(4):
+        var walkway := scene.find_child("MarketShopAlleyConnector_%02d" % walkway_index, true, false)
+        var walkway_collision := scene.find_child("MarketShopAlleyConnector_%02dCollision" % walkway_index, true, false)
+        _check(walkway is MeshInstance3D and walkway.is_in_group("market_walkway"), "market shop %02d has a DEM-conforming pedestrian connector" % walkway_index)
+        _check(walkway_collision is StaticBody3D and walkway_collision.get_child_count() > 0, "market shop %02d connector has walkable collision" % walkway_index)
+        if walkway is MeshInstance3D and walkway_collision is StaticBody3D:
+            market_walkway_count += 1
+    var shared_market_alley := scene.find_child("BihtaMarketSharedPedestrianAlley", true, false)
+    var shared_market_alley_collision := scene.find_child("BihtaMarketSharedPedestrianAlleyCollision", true, false)
+    _check(shared_market_alley is MeshInstance3D and shared_market_alley_collision is StaticBody3D, "all shop connectors meet a collidable shared market alley")
+    _check(market_walkway_count == 4, "all four market shop entrances connect to the shared alley")
     _check(scene.find_child("VillageHouseAmmoLoot", true, false) != null, "first enterable village house contains a collectible ammo pickup")
     _check(scene.find_child("VillageHouseAmmoLoot_-66_45", true, false) != null and scene.find_child("VillageHouseAmmoLoot_-52_25", true, false) != null, "other enterable houses contain separate interior loot")
     _check(scene.find_child("VillageHouseRoofAmmoLoot", true, false) != null, "first village house has rooftop loot reachable by exterior stairs")
