@@ -690,3 +690,10 @@
 - Phase 2 smoke coverage now checks all three house connectors and both shared lanes.
 - Corrected the market alley connector parse issue by explicitly typing its sampled X coordinate as float. Android export passed for the earlier market alley commit; the corrected parser and village-network batch are awaiting fresh Godot and Android CI.
 - Practice-ground village paths are schematic gameplay connectors, not surveyed real-world streets. Device testing remains postponed.
+
+
+## 2026-12-13 — Bihta market alley combat route
+- Added two collidable waist-high sandbag cover positions flanking the shared market pedestrian alley. The centre of the DEM-conforming alley remains unobstructed.
+- Added deterministic route-order metadata and Phase 2 smoke checks for both cover nodes, collision, and visible geometry.
+- The village pedestrian network and explicit-float parser correction passed Godot Validation at commit e4496ba2. Android Debug APK for that commit was still running at last check.
+- Market alley cover batch is committed and awaits fresh Godot and Android CI. Device gameplay QA remains postponed.
