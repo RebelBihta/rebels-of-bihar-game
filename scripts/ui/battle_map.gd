@@ -349,6 +349,22 @@ func _draw_fullscreen_3d_map() -> void:
     var regional_subtitle := "OPENSTREETMAP  •  ROADS  •  BUILDINGS  •  WATERWAYS  •  LANDMARKS" if regional_osm_ready else "LIVE DEM TERRAIN  •  SENTINEL-2 SURFACE  •  CITY DETAIL LAYERS PENDING"
     var map_subtitle := "TERRAIN  •  HILLS  •  ROADS  •  BUILDINGS" if GameSettings.map_region_id == "bihta" else regional_subtitle
     draw_string(ThemeDB.fallback_font, Vector2(22, 62), map_subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
+    # Compact tactical legend keeps 3D terrain landmarks readable without hiding
+    # the live battlefield render on touch-sized Android displays.
+    var poi_count := get_tree().get_nodes_in_group("bihta_combat_poi").size() + get_tree().get_nodes_in_group("regional_map_poi").size()
+    var legend_y := 112.0
+    draw_rect(Rect2(18, legend_y, 224, 104), Color(0.015, 0.025, 0.03, 0.78), true)
+    draw_circle(Vector2(34, legend_y + 20), 5.0, Color(1.0, 0.25, 0.20, 0.98))
+    draw_string(ThemeDB.fallback_font, Vector2(48, legend_y + 24), "LANDMARK / COMBAT POI", HORIZONTAL_ALIGNMENT_LEFT, 185, 10, Color.WHITE)
+    draw_circle(Vector2(34, legend_y + 45), 5.0, Color(0.20, 0.82, 1.0, 1.0))
+    draw_string(ThemeDB.fallback_font, Vector2(48, legend_y + 49), "LIVE PLAYER POSITION", HORIZONTAL_ALIGNMENT_LEFT, 185, 10, Color.WHITE)
+    draw_arc(Vector2(34, legend_y + 70), 6.0, 0.0, TAU, 24, Color(0.2, 0.86, 0.48, 0.98), 2.0, true)
+    draw_string(ThemeDB.fallback_font, Vector2(48, legend_y + 74), "SAFE-ZONE BOUNDARY", HORIZONTAL_ALIGNMENT_LEFT, 185, 10, Color.WHITE)
+    draw_string(ThemeDB.fallback_font, Vector2(22, legend_y + 96), "VISIBLE POIs: %d" % poi_count, HORIZONTAL_ALIGNMENT_LEFT, 190, 9, Color(0.78, 0.88, 0.82))
+    draw_rect(Rect2(size.x - 72, 106, 54, 54), Color(0.015, 0.025, 0.03, 0.78), true)
+    draw_string(ThemeDB.fallback_font, Vector2(size.x - 53, 123), "N", HORIZONTAL_ALIGNMENT_LEFT, 20, 11, Color.WHITE)
+    draw_line(Vector2(size.x - 45, 151), Vector2(size.x - 45, 130), Color(0.92, 0.96, 0.92), 2.0)
+    draw_colored_polygon(PackedVector2Array([Vector2(size.x - 45, 126), Vector2(size.x - 50, 135), Vector2(size.x - 40, 135)]), ACCENT)
     draw_rect(Rect2(size.x - 260, 12, 178, 42), Color(0.12, 0.22, 0.18, 0.96), true)
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 244, 39), "SATELLITE LAYER", HORIZONTAL_ALIGNMENT_LEFT, 164, 13, Color.WHITE)
     draw_rect(Rect2(size.x - 66, 12, 50, 42), Color(0.55, 0.08, 0.12, 0.96), true)
