@@ -347,6 +347,51 @@ func _build_regional_river(world_root: Node3D, terrain: Node3D) -> void:
     river.material_override = mat
     river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     world_root.add_child(river)
+    _build_regional_riverbank(world_root, terrain, points, -1.0)
+    _build_regional_riverbank(world_root, terrain, points, 1.0)
+
+
+## Terrain-conforming shoreline accents along the schematic Ganga corridor.
+## These visual strips are not surveyed floodplain or bank boundaries.
+func _build_regional_riverbank(world_root: Node3D, terrain: Node3D, points: Array, bank_side: float) -> void:
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for sample_index in range(points.size()):
+        var geo: Vector2 = points[sample_index]
+        var center := _regional_world_position(geo.x, geo.y, terrain)
+        var previous_geo: Vector2 = points[maxi(0, sample_index - 1)]
+        var next_geo: Vector2 = points[mini(points.size() - 1, sample_index + 1)]
+        var previous := _regional_world_position(previous_geo.x, previous_geo.y, terrain)
+        var next := _regional_world_position(next_geo.x, next_geo.y, terrain)
+        var tangent := Vector2(next.x - previous.x, next.z - previous.z).normalized()
+        var side := Vector2(-tangent.y, tangent.x) * bank_side
+        var inner_x: float = center.x + side.x * 2500.0
+        var outer_x: float = center.x + side.x * 3500.0
+        var inner_z: float = (center.z + side.y * 2500.0) / 0.888
+        var outer_z: float = (center.z + side.y * 3500.0) / 0.888
+        var inner_y: float = float(terrain.call("get_height_at_local_position", inner_x, inner_z))
+        var outer_y: float = float(terrain.call("get_height_at_local_position", outer_x, outer_z))
+        surface.add_vertex(Vector3(inner_x, inner_y + 115.0, center.z + side.y * 2500.0))
+        surface.add_vertex(Vector3(outer_x, outer_y + 115.0, center.z + side.y * 3500.0))
+    for row in range(points.size() - 1):
+        var a := row * 2
+        surface.add_index(a)
+        surface.add_index(a + 2)
+        surface.add_index(a + 1)
+        surface.add_index(a + 1)
+        surface.add_index(a + 2)
+        surface.add_index(a + 3)
+    surface.generate_normals()
+    var bank := MeshInstance3D.new()
+    bank.name = "RegionalGangaBank_" + ("West" if bank_side < 0.0 else "East")
+    bank.mesh = surface.commit()
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.36, 0.34, 0.23) if bank_side < 0.0 else Color(0.28, 0.36, 0.25)
+    material.roughness = 0.98
+    material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    bank.material_override = material
+    bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    world_root.add_child(bank)
 
 
 func _build_regional_route(world_root: Node3D, terrain: Node3D, route_name: String, points: Array, route_color: Color, width: float) -> void:
