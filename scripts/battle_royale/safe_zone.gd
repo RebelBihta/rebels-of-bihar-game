@@ -153,10 +153,15 @@ func get_zone_snapshot() -> Dictionary:
     var waiting := stage_index < STAGE_SHRINK_SECONDS.size() and phase_elapsed <= STAGE_WAIT_SECONDS[stage_index]
     var closing := stage_index < STAGE_SHRINK_SECONDS.size() and not waiting
     var remaining := 0.0
+    var progress := 1.0 if stage_index >= STAGE_SHRINK_SECONDS.size() else 0.0
+    var phase_duration := 0.0
     if waiting:
-        remaining = STAGE_WAIT_SECONDS[stage_index] - phase_elapsed
+        phase_duration = STAGE_WAIT_SECONDS[stage_index]
+        remaining = phase_duration - phase_elapsed
     elif closing:
-        remaining = STAGE_WAIT_SECONDS[stage_index] + STAGE_SHRINK_SECONDS[stage_index] - phase_elapsed
+        phase_duration = STAGE_SHRINK_SECONDS[stage_index]
+        remaining = phase_duration - (phase_elapsed - STAGE_WAIT_SECONDS[stage_index])
+        progress = clampf((phase_elapsed - STAGE_WAIT_SECONDS[stage_index]) / phase_duration, 0.0, 1.0)
     return {
         "phase": mini(stage_index + 1, STAGE_RADII.size()),
         "radius": current_radius,
@@ -164,7 +169,10 @@ func get_zone_snapshot() -> Dictionary:
         "waiting": waiting,
         "closing": closing,
         "final": stage_index >= STAGE_SHRINK_SECONDS.size(),
-        "seconds_to_next": maxf(0.0, remaining)
+        "progress": progress,
+        "phase_duration": phase_duration,
+        "seconds_to_next": maxf(0.0, remaining),
+        "damage_per_second": DAMAGE_PER_SECOND
     }
 
 
