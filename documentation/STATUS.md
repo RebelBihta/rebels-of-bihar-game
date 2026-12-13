@@ -554,3 +554,8 @@
 - Added two intersecting local street spines around the Patna regional city anchor and two around Bihta. Each uses the shared sampled route-ribbon builder, with nine DEM-conforming samples per segment and separate edge-height sampling.
 - Added Phase 2 smoke assertions for the four local street corridors. Existing city anchors and regional highway route remain intact.
 - Street coordinates and widths are schematic map-scale placeholders, not verified road centerlines, lane counts, traffic rules or finished playable urban streets. Detailed street blocks, intersections, signage and building footprints remain future work.
+
+## 2026-12-13 — Patna and Bihta street junction patches
+- Added DEM-sampled, triangulated paved junction patches at the schematic intersections of the Patna and Bihta local street spines. Each patch samples terrain elevation at its center and twelve perimeter points to avoid a single flat disc across sloped ground.
+- Added Phase 2 regression assertions for both junction meshes and their triangulated surfaces.
+- Junction positions/radii remain approximate visual blockout geometry, not surveyed intersections, road engineering or traffic-ready gameplay assets.
