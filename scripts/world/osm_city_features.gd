@@ -194,6 +194,7 @@ func _build_intersection_bridges(roads: Array, waterways: Array) -> void:
         "unclassified": 4.0, "service": 3.0
     }
     var bridge_index := 0
+    var bridge_centers: Array[Vector2] = []
     for road in roads:
         var road_coords: Array = road.get("coords", [])
         if road_coords.size() < 2:
@@ -228,6 +229,14 @@ func _build_intersection_bridges(roads: Array, waterways: Array) -> void:
                     )
                     if intersection == null:
                         continue
+                    var duplicate_crossing := false
+                    for existing_center in bridge_centers:
+                        if existing_center.distance_squared_to(intersection) < 100.0:
+                            duplicate_crossing = true
+                            break
+                    if duplicate_crossing:
+                        continue
+                    bridge_centers.append(intersection)
                     var road_direction := (b - a).normalized()
                     var bridge_length := maxf(12.0, float({"river": 28.0, "canal": 16.0, "stream": 10.0, "drain": 8.0}.get(str(waterway.get("class", "stream")), 10.0)))
                     var bridge_center := Vector3(intersection.x, 0.0, intersection.y)
@@ -235,7 +244,8 @@ func _build_intersection_bridges(roads: Array, waterways: Array) -> void:
                     var deck := MeshInstance3D.new()
                     deck.name = "OSMIntersectionBridge_%d" % bridge_index
                     var deck_mesh := BoxMesh.new()
-                    deck_mesh.size = Vector3(deck_width + 2.0, 0.65, bridge_length)
+                    # The bridge span runs across the road, perpendicular to traffic.
+                    deck_mesh.size = Vector3(bridge_length, 0.65, deck_width + 2.0)
                     deck.mesh = deck_mesh
                     deck.position = bridge_center
                     deck.rotation.y = atan2(road_direction.x, road_direction.z)
