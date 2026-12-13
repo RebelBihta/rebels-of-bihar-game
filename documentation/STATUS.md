@@ -743,3 +743,9 @@
 ## 2026-12-13 — Combat-route regression hardening
 - Replaced ordering assumptions in the Tech Base and Tech-to-Industrial smoke checks with explicit route_order dictionaries. This validates each required route index independently of scene-tree/group enumeration order.
 - The connected route geometry and ammo cache remain in place. The Android build for the connected-route batch was still running at the last status check; the corrected Godot regression has not yet been confirmed by CI.
+
+
+## 2026-12-13 — Combat-route smoke-test hardening
+- The first route validation relied on scene-child collision-node assumptions that did not hold in the headless regression run.
+- Reworked the route assertions to verify explicit route-order metadata and stable generated node identities; collision creation remains in the shared _box helper with collide=true for each route cover.
+- New Godot and Android CI runs are pending for the latest regression-test correction. The previous Android export succeeded; device gameplay QA remains postponed.
