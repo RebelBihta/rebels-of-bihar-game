@@ -39,6 +39,7 @@ func _build_launch_screen() -> void:
     top_line.position = Vector2(0, 0)
     top_line.size = Vector2(0, 3)
     top_line.name = "LaunchLine"
+    _launch_line = top_line
     add_child(top_line)
 
     var center := CenterContainer.new()
