@@ -495,15 +495,18 @@ func _run_tests() -> void:
     _check(tech_room != null and tech_room.get_node_or_null("TechRoomFloor") != null and tech_room.get_node_or_null("TechRoomRoof") != null, "tech control room has collidable floor and roof")
     _check(tech_room != null and tech_room.get_node_or_null("TechRoomFrontLeft") != null and tech_room.get_node_or_null("TechRoomFrontRight") != null, "tech room has a framed central entrance opening")
     _check(tech_room != null and tech_room.get_node_or_null("TechControlRoomLoot") != null and tech_room.get_node_or_null("TechRoomStatusPanel") is Label3D, "tech room includes collectible ammo and a control-node status panel")
-    var tech_route_cover: Array[Node] = get_nodes_in_group("tech_base_route")
-    _check(tech_route_cover.size() == 4, "tech base has four ordered cover positions for two approach lanes")
-    tech_route_cover.sort_custom(func(a: Node, b: Node) -> bool:
-        return int(a.get_meta("route_order", -1)) < int(b.get_meta("route_order", -1))
-    )
+    var tech_route_group: Array[Node] = get_nodes_in_group("tech_base_route")
+    _check(tech_route_group.size() == 4, "tech base has four ordered cover positions for two approach lanes")
+    var tech_route_cover: Array[Node] = [
+        scene.find_child("TechBaseApproachCover", true, false),
+        scene.find_child("TechBaseRouteCover_01", true, false),
+        scene.find_child("TechBaseRouteCover_02", true, false),
+        scene.find_child("TechBaseRouteCover_03", true, false)
+    ]
     var tech_route_order_valid := true
     for route_index in tech_route_cover.size():
         var route_piece := tech_route_cover[route_index]
-        if int(route_piece.get_meta("route_order", -1)) != route_index or not (route_piece is StaticBody3D) or route_piece.get_node_or_null("CollisionShape3D") == null:
+        if route_piece == null or int(route_piece.get_meta("route_order", -1)) != route_index or not (route_piece is StaticBody3D) or route_piece.get_node_or_null("CollisionShape3D") == null:
             tech_route_order_valid = false
     _check(tech_route_order_valid, "tech base approach cover is collidable and deterministically ordered")
     var industrial_link: Array[Node] = get_nodes_in_group("industrial_tech_link")
