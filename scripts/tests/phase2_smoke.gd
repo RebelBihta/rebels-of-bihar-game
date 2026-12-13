@@ -96,6 +96,18 @@ func _run_tests() -> void:
     _check(building_collision_count == 18, "all Patna and Bihta building blockouts have static collision bodies")
     var sample_building_collision = landmark_root.get_node_or_null("PatnaStreetBlock_0Collision")
     _check(sample_building_collision is StaticBody3D and sample_building_collision.get_child(0) is CollisionShape3D and sample_building_collision.get_child(0).shape is BoxShape3D, "building collision uses a matching box shape for player blocking")
+    var roof_access_count := 0
+    var roof_tank_count := 0
+    for building in landmark_root.get_children():
+        if building is MeshInstance3D and (str(building.name).begins_with("PatnaStreetBlock_") or str(building.name).begins_with("BihtaStreetBlock_")):
+            var access_room := building.get_node_or_null("RoofAccessRoom")
+            var water_tank := building.get_node_or_null("RoofWaterTank")
+            if access_room is MeshInstance3D and access_room.mesh != null:
+                roof_access_count += 1
+            if water_tank is MeshInstance3D and water_tank.mesh != null:
+                roof_tank_count += 1
+    _check(roof_access_count == 18, "all Patna and Bihta blockouts include rooftop access-room silhouettes")
+    _check(roof_tank_count == 6, "district blockouts include six periodic rooftop water tanks")
     _check(landmark_root.get_node_or_null("PatnaNeighbourhoodParkGround") != null, "Patna district includes a DEM-conforming green-space pad")
     _check(landmark_root.get_node_or_null("BihtaNeighbourhoodParkGround") != null, "Bihta district includes a DEM-conforming green-space pad")
     var park_tree_count := 0
