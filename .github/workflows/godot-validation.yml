@@ -44,7 +44,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-editor.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-editor.log; then
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-editor.log; then
             exit 1
           fi
 
@@ -53,7 +53,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path . --quit-after 3 2>&1 | tee /tmp/godot-main.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|InputMap action" /tmp/godot-main.log; then
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|InputMap action|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-main.log; then
             exit 1
           fi
 
@@ -62,7 +62,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path . --quit-after 3 res://scenes/gameplay/test_ground.tscn 2>&1 | tee /tmp/godot-match.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|InputMap action" /tmp/godot-match.log; then
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|InputMap action|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-match.log; then
             exit 1
           fi
 
@@ -71,6 +71,6 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path . --script res://scripts/tests/phase2_smoke.gd 2>&1 | tee /tmp/godot-phase2.log
-          if grep -E "PHASE2_SMOKE_FAIL|SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-phase2.log; then
+          if grep -E "ERROR:|PHASE2_SMOKE_FAIL|SCRIPT ERROR|Parse Error|Failed to load script|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-phase2.log; then
             exit 1
           fi
