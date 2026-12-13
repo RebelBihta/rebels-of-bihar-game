@@ -324,6 +324,12 @@ func _run_tests() -> void:
         var marker_position: Vector3 = regional_player_marker.position
         var marker_ground_y := float(regional_player_terrain.call("get_height_at_local_position", marker_position.x, marker_position.z / 0.888))
         _check(is_equal_approx(marker_position.y, marker_ground_y), "regional live player beacon is anchored to the DEM elevation")
+        var saved_player_yaw := player.global_rotation.y
+        player.rotation.y = saved_player_yaw + 0.45
+        battle_map.call("_update_regional_player_marker")
+        _check(is_equal_approx(regional_player_marker.rotation.y, player.global_rotation.y), "regional 3D beacon direction follows live player heading")
+        player.rotation.y = saved_player_yaw
+        battle_map.call("_update_regional_player_marker")
 
     _check(scene.has_method("_terrain_height_at"), "practice scene exposes DEM surface-height placement helper")
     _check(scene.has_method("_terrain_strip_x"), "practice scene exposes subdivided terrain-following strip builder")
