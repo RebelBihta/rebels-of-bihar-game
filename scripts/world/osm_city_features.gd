@@ -486,7 +486,6 @@ func _build_landmark_models(pois: Array) -> void:
             _add_landmark_part(root, BoxMesh.new(), dark_stone, Vector3(0.0, 1.0, 0.0), Vector3(8.0, 2.0, 8.0))
             _add_landmark_part(root, CylinderMesh.new(), stone, Vector3(0.0, 7.0, 0.0), Vector3(2.2, 12.0, 2.2))
             _add_landmark_part(root, SphereMesh.new(), stone, Vector3(0.0, 14.0, 0.0), Vector3(3.0, 3.0, 3.0))
-        root.visibility_range_end = 2200.0
         add_child(root)
         built += 1
     set_meta("regional_landmark_model_count", built)
@@ -499,6 +498,7 @@ func _add_landmark_part(parent: Node3D, source_mesh: Mesh, material: Material, l
     part.position = local_position
     part.scale = part_scale
     part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    part.visibility_range_end = 2200.0
     parent.add_child(part)
 
 
