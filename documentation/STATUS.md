@@ -662,3 +662,9 @@
 - Added four named wayfinding sign assemblies with post, board and 3D text labels for Patna, Bihta/Amhara and broad north/south orientation.
 - Added Phase 2 smoke checks for both shelter assemblies and all four sign assemblies.
 - Props are schematic gameplay readability markers only; they do not represent verified bus-stop locations, surveyed directions, functioning public transit or finished landmarks. No new device visual/performance QA has been performed.
+
+
+## 2026-12-13 — Patna and Bihta building entrance detail pass
+- Added a front-facing entry door visual, paired side trims and a shallow canopy to all 18 schematic Patna/Bihta street-block buildings.
+- Added Phase 2 smoke coverage requiring all 18 blockouts to contain the complete entry-detail set.
+- Entrances remain visual-only: the parent building collision is solid, no interior/navigation doorway has been cut, and these blockouts are not final architecture. Device visual/performance QA remains postponed.
