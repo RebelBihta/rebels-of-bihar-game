@@ -1990,7 +1990,18 @@ func _on_zone_status_changed(text: String) -> void:
     if text.begins_with("OUTSIDE SAFE ZONE"):
         AudioManager.play_sfx("zone_warning")
     if zone_label != null:
-        zone_label.text = text
+        var snapshot: Dictionary = safe_zone.call("get_zone_snapshot") if is_instance_valid(safe_zone) else {}
+        if not snapshot.is_empty():
+            var phase_text := "FINAL" if bool(snapshot["final"]) else "PHASE %d" % int(snapshot["phase"])
+            var timer_text := "FINAL CIRCLE" if bool(snapshot["final"]) else "%02dS TO NEXT" % int(ceil(float(snapshot["seconds_to_next"])))
+            zone_label.text = "%s  ·  %dM  ·  %s%s" % [
+                phase_text,
+                int(round(float(snapshot["radius"]))),
+                timer_text,
+                "  ·  OUTSIDE!" if text.begins_with("OUTSIDE SAFE ZONE") else ""
+            ]
+        else:
+            zone_label.text = text
 
 
 func _on_map_expanded(expanded: bool) -> void:
