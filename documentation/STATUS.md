@@ -565,3 +565,9 @@
 - Added nine low-poly building masses around each local street grid, with individual terrain-height sampling at every footprint and restrained material variation.
 - Added Phase 2 smoke assertions for all nine Patna and nine Bihta blockout buildings.
 - These are district-scale orientation placeholders, not verified building footprints, architectural assets, interiors, collision-ready gameplay structures or surveyed city data. Device visual/performance QA remains postponed.
+
+ 
+## 2026-12-13 — Patna and Bihta green-space blockout
+- Added one DEM-conforming green-space pad in each district, with five individually terrain-sampled low-poly tree markers per pad.
+- Added Phase 2 smoke assertions for both green-space meshes and all ten tree markers.
+- Park outlines and vegetation are visual placeholders only, not surveyed public parks, real tree inventories, collision-ready foliage or final environment assets. Device visual/performance QA remains postponed.
