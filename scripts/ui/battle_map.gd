@@ -205,6 +205,7 @@ func _build_regional_terrain_preview() -> void:
     terrain.set("grid_resolution", 257)
     terrain.set("chunks_per_axis", 2)
     terrain.set("generate_collision", false)
+    terrain.scale = Vector3(1.0, 1.0, 0.888)
     world_root.add_child(terrain)
     var environment_node := WorldEnvironment.new()
     var env := Environment.new()
@@ -296,7 +297,7 @@ func _overview_point(nx: float, ny: float) -> Vector2:
 
 
 func _draw_satellite_map() -> void:
-    draw_string(ThemeDB.fallback_font, Vector2(22, 32), "BIHTA / AMHARA  •  SATELLITE MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
+    draw_string(ThemeDB.fallback_font, Vector2(22, 32), ("BIHAR / REGIONAL 3D TERRAIN" if regional_3d_mode else "BIHTA / AMHARA  •  SATELLITE MAP"), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
     draw_string(ThemeDB.fallback_font, Vector2(22, 55), ("COPERNICUS DEM  •  BIHAR REGIONAL RELIEF" if regional_3d_mode else ("COPERNICUS DEM  •  6 KM BIHTA AREA  •  RELIEF ENHANCED FOR DISPLAY" if terrain_3d_mode else "COPERNICUS SENTINEL-2  •  6 KM AREA  •  NORTH UP")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
     var map_side := minf(size.x - 36.0, size.y - 210.0)
     map_rect = Rect2(Vector2((size.x - map_side) * 0.5, 70), Vector2(map_side, map_side))
@@ -304,7 +305,7 @@ func _draw_satellite_map() -> void:
     satellite_center = Vector2.ZERO
     if is_instance_valid(player):
         satellite_center = Vector2(player.global_position.x, player.global_position.z)
-    world_extent = 3000.0 / float(satellite_zoom)
+    world_extent = (250000.0 if regional_3d_mode else 3000.0) / float(satellite_zoom)
     if regional_3d_mode and regional_terrain_camera != null:
         regional_terrain_camera.size = 540000.0 / float(satellite_zoom)
     elif terrain_camera != null:
@@ -332,12 +333,13 @@ func _draw_satellite_map() -> void:
     draw_string(ThemeDB.fallback_font, map_rect.position + Vector2(12, 24), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
     draw_line(map_rect.position + Vector2(19, 32), map_rect.position + Vector2(19, 53), Color.WHITE, 2.0)
     draw_colored_polygon(PackedVector2Array([map_rect.position + Vector2(19, 27), map_rect.position + Vector2(13, 38), map_rect.position + Vector2(25, 38)]), Color.WHITE)
-    var scale_width := map_rect.size.x * 1000.0 / (world_extent * 2.0)
+    var scale_distance := 50000.0 if regional_3d_mode else 1000.0
+    var scale_width := map_rect.size.x * scale_distance / (world_extent * 2.0)
     var scale_start := map_rect.position + Vector2(12, map_rect.size.y - 14)
     draw_line(scale_start, scale_start + Vector2(scale_width, 0), Color.WHITE, 3.0)
     draw_line(scale_start + Vector2(0, -5), scale_start + Vector2(0, 5), Color.WHITE, 2.0)
     draw_line(scale_start + Vector2(scale_width, -5), scale_start + Vector2(scale_width, 5), Color.WHITE, 2.0)
-    draw_string(ThemeDB.fallback_font, scale_start + Vector2(0, -8), "1 KM", HORIZONTAL_ALIGNMENT_LEFT, 50, 10, Color.WHITE)
+    draw_string(ThemeDB.fallback_font, scale_start + Vector2(0, -8), ("50 KM" if regional_3d_mode else "1 KM"), HORIZONTAL_ALIGNMENT_LEFT, 60, 10, Color.WHITE)
 
     # The imagery is the real Bihta-Amhara satellite crop. The gameplay pin is
     # deliberately marked as an approximate local start area, not a surveyed POI.
@@ -345,6 +347,13 @@ func _draw_satellite_map() -> void:
     draw_circle(player_pos, 8.0, Color(0.04, 0.04, 0.04, 0.9))
     draw_circle(player_pos, 5.0, ACCENT)
     draw_string(ThemeDB.fallback_font, player_pos + Vector2(10, -8), ("BIHTA / AMHARA" if regional_3d_mode else "BIHTA START AREA"), HORIZONTAL_ALIGNMENT_LEFT, 140, 10, Color.WHITE)
+    if regional_3d_mode:
+        _draw_regional_poi("PATNA", 85.1376, 25.5941, Color(1.0, 0.72, 0.30))
+        _draw_regional_poi("VAISHALI", 85.13, 25.99, Color(0.92, 0.76, 0.38))
+        _draw_regional_poi("NALANDA", 85.44, 25.135, Color(0.82, 0.72, 0.48))
+        _draw_regional_poi("RAJGIR", 85.42, 25.03, Color(0.76, 0.72, 0.58))
+        _draw_regional_poi("BODH GAYA", 84.99, 24.696, Color(0.70, 0.78, 0.60))
+        _draw_regional_poi("SASARAM", 84.03, 24.95, Color(0.86, 0.68, 0.42))
     if is_instance_valid(player) and not regional_3d_mode:
         var live_pos := _map_point(player.global_position.x, player.global_position.z)
         draw_circle(live_pos, 4.0, Color.WHITE)
@@ -367,6 +376,13 @@ func _draw_satellite_map() -> void:
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 222, 39), "BIHAR OVERVIEW", HORIZONTAL_ALIGNMENT_LEFT, 145, 14, Color.WHITE)
     draw_rect(Rect2(size.x - 62, 12, 46, 42), Color(0.55, 0.08, 0.12, 0.95), true)
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 49, 41), "X", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
+
+
+func _draw_regional_poi(label: String, longitude: float, latitude: float, color: Color) -> void:
+    # Regional DEM bounds: 83–88 E, 24–28 N. These are orientation markers.
+    var p := map_rect.position + Vector2((longitude - 83.0) / 5.0, (28.0 - latitude) / 4.0) * map_rect.size
+    draw_circle(p, 4.0, color)
+    draw_string(ThemeDB.fallback_font, p + Vector2(7, -5), label, HORIZONTAL_ALIGNMENT_LEFT, 100, 10, Color.WHITE)
 
 
 func _draw_bihar_overview() -> void:
