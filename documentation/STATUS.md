@@ -780,3 +780,11 @@
 - Added smoke coverage for the map-to-zone controller link and shared overlay renderer.
 - Regional Bihar overview intentionally does not draw a misleading local Bihta-scale circle across the entire state map.
 - Awaiting CI; Android visual QA and final HUD layout checks remain pending.
+
+
+## 2026-12-13 — Safe-zone warning effects and validation fix
+- Added phase-aware pulsing emissive boundary: green while waiting, amber while closing and red when the player is outside.
+- The 3D phase marker now displays the live countdown and final-circle state; pulse intensity animates smoothly without creating per-frame nodes.
+- Kept offline outside-zone damage at 5 HP/s for now; competitive damage scaling requires match-length and player-count playtesting before tuning.
+- Fixed a smoke-test variable redeclaration discovered by Godot CI in the prior map/HUD integration batch.
+- Latest validation is being rerun; no device visual or gameplay testing is claimed.
