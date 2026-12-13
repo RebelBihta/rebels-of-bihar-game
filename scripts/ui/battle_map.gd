@@ -12,6 +12,9 @@ var satellite_texture: Texture2D
 var terrain_3d_mode := false
 var terrain_viewport: SubViewport
 var terrain_camera: Camera3D
+var regional_terrain_viewport: SubViewport
+var regional_terrain_camera: Camera3D
+var regional_3d_mode := false
 var terrain_viewport_active := false
 var satellite_zoom := 1
 var satellite_center := Vector2.ZERO
@@ -70,6 +73,11 @@ func _toggle_expanded() -> void:
 func _handle_map_tap(point: Vector2) -> void:
     if expanded and point.x > size.x - 90.0 and point.y < 90.0:
         _toggle_expanded()
+    elif expanded and satellite_mode and point.x < 150.0 and point.y < 64.0:
+        regional_3d_mode = not regional_3d_mode
+        terrain_3d_mode = false
+        _sync_terrain_viewport()
+        queue_redraw()
     elif expanded and satellite_mode and point.x > size.x - 390.0 and point.x < size.x - 245.0 and point.y < 90.0:
         terrain_3d_mode = not terrain_3d_mode
         _sync_terrain_viewport()
@@ -105,12 +113,13 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _sync_terrain_viewport() -> void:
-    var should_render := expanded and satellite_mode and terrain_3d_mode and terrain_viewport != null
-    if should_render == terrain_viewport_active:
-        return
-    terrain_viewport_active = should_render
+    var local_should_render := expanded and satellite_mode and terrain_3d_mode and not regional_3d_mode and terrain_viewport != null
+    var region_should_render := expanded and satellite_mode and regional_3d_mode and regional_terrain_viewport != null
+    terrain_viewport_active = local_should_render or region_should_render
     if terrain_viewport != null:
-        terrain_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if should_render else SubViewport.UPDATE_DISABLED
+        terrain_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if local_should_render else SubViewport.UPDATE_DISABLED
+    if regional_terrain_viewport != null:
+        regional_terrain_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if region_should_render else SubViewport.UPDATE_DISABLED
 
 
 func _build_3d_terrain_preview() -> void:
@@ -166,6 +175,60 @@ func _build_3d_terrain_preview() -> void:
     terrain_camera.look_at(Vector3.ZERO, Vector3.UP)
     world_root.add_child(terrain_camera)
     terrain_camera.current = true
+    _build_regional_terrain_preview()
+
+
+func _build_regional_terrain_preview() -> void:
+    var dem_path := "res://assets/maps/bihar/bihar_region_dem.png"
+    var metadata_path := "res://assets/maps/bihar/bihar_region_dem_metadata.json"
+    var terrain_script := load("res://scripts/world/bihar_heightmap_terrain.gd")
+    if terrain_script == null or not ResourceLoader.exists(dem_path):
+        push_warning("Regional Bihar 3D overview awaits the regional DEM raster.")
+        return
+    regional_terrain_viewport = SubViewport.new()
+    regional_terrain_viewport.name = "BiharRegional3DTerrainViewport"
+    regional_terrain_viewport.size = Vector2i(1024, 1024)
+    regional_terrain_viewport.own_world_3d = true
+    regional_terrain_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+    add_child(regional_terrain_viewport)
+    var world_root := Node3D.new()
+    world_root.name = "BiharRegional3DMapWorld"
+    regional_terrain_viewport.add_child(world_root)
+    var terrain := Node3D.new()
+    terrain.name = "BiharRegionalElevationTerrain"
+    terrain.set_script(terrain_script)
+    terrain.set("heightmap_path", dem_path)
+    terrain.set("satellite_texture_path", "")
+    terrain.set("metadata_path", metadata_path)
+    terrain.set("world_size_m", 500000.0)
+    terrain.set("vertical_scale_m", 2500.0)
+    terrain.set("grid_resolution", 257)
+    terrain.set("chunks_per_axis", 2)
+    terrain.set("generate_collision", false)
+    world_root.add_child(terrain)
+    var environment_node := WorldEnvironment.new()
+    var env := Environment.new()
+    env.background_mode = Environment.BG_COLOR
+    env.background_color = Color(0.025, 0.045, 0.055)
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color(0.72, 0.78, 0.82)
+    env.ambient_light_energy = 0.85
+    environment_node.environment = env
+    world_root.add_child(environment_node)
+    var sun := DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-52.0, -28.0, 0.0)
+    sun.light_energy = 1.3
+    sun.shadow_enabled = true
+    world_root.add_child(sun)
+    regional_terrain_camera = Camera3D.new()
+    regional_terrain_camera.name = "BiharRegionalOverviewCamera"
+    regional_terrain_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    regional_terrain_camera.size = 540000.0
+    regional_terrain_camera.far = 700000.0
+    regional_terrain_camera.position = Vector3(0.0, 300000.0, 220000.0)
+    regional_terrain_camera.look_at(Vector3.ZERO, Vector3.UP)
+    world_root.add_child(regional_terrain_camera)
+    regional_terrain_camera.current = true
 
 
 func _map_point(world_x: float, world_z: float) -> Vector2:
@@ -234,7 +297,7 @@ func _overview_point(nx: float, ny: float) -> Vector2:
 
 func _draw_satellite_map() -> void:
     draw_string(ThemeDB.fallback_font, Vector2(22, 32), "BIHTA / AMHARA  •  SATELLITE MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
-    draw_string(ThemeDB.fallback_font, Vector2(22, 55), ("COPERNICUS DEM  •  6 KM BIHTA AREA  •  RELIEF ENHANCED FOR DISPLAY" if terrain_3d_mode else "COPERNICUS SENTINEL-2  •  6 KM AREA  •  NORTH UP"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
+    draw_string(ThemeDB.fallback_font, Vector2(22, 55), ("COPERNICUS DEM  •  BIHAR REGIONAL RELIEF" if regional_3d_mode else ("COPERNICUS DEM  •  6 KM BIHTA AREA  •  RELIEF ENHANCED FOR DISPLAY" if terrain_3d_mode else "COPERNICUS SENTINEL-2  •  6 KM AREA  •  NORTH UP")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
     var map_side := minf(size.x - 36.0, size.y - 210.0)
     map_rect = Rect2(Vector2((size.x - map_side) * 0.5, 70), Vector2(map_side, map_side))
     # Centre the image crop on the live player and expose 1x / 2x / 4x zoom.
@@ -242,11 +305,15 @@ func _draw_satellite_map() -> void:
     if is_instance_valid(player):
         satellite_center = Vector2(player.global_position.x, player.global_position.z)
     world_extent = 3000.0 / float(satellite_zoom)
-    if terrain_camera != null:
+    if regional_3d_mode and regional_terrain_camera != null:
+        regional_terrain_camera.size = 540000.0 / float(satellite_zoom)
+    elif terrain_camera != null:
         terrain_camera.size = 6000.0 / float(satellite_zoom)
         terrain_camera.position = Vector3(satellite_center.x, 3200.0, satellite_center.y + 2600.0)
         terrain_camera.look_at(Vector3(satellite_center.x, 0.0, satellite_center.y), Vector3.UP)
-    if terrain_3d_mode and terrain_viewport != null:
+    if regional_3d_mode and regional_terrain_viewport != null:
+        draw_texture_rect(regional_terrain_viewport.get_texture(), map_rect, false, Color.WHITE)
+    elif terrain_3d_mode and terrain_viewport != null:
         draw_texture_rect(terrain_viewport.get_texture(), map_rect, false, Color.WHITE)
     elif satellite_texture != null:
         var source_size := Vector2(float(satellite_texture.get_width()), float(satellite_texture.get_height())) / float(satellite_zoom)
@@ -274,11 +341,11 @@ func _draw_satellite_map() -> void:
 
     # The imagery is the real Bihta-Amhara satellite crop. The gameplay pin is
     # deliberately marked as an approximate local start area, not a surveyed POI.
-    var player_pos := _map_point(satellite_center.x, satellite_center.y)
+    var player_pos := map_rect.position + Vector2(0.374, 0.611) * map_rect.size if regional_3d_mode else _map_point(satellite_center.x, satellite_center.y)
     draw_circle(player_pos, 8.0, Color(0.04, 0.04, 0.04, 0.9))
     draw_circle(player_pos, 5.0, ACCENT)
-    draw_string(ThemeDB.fallback_font, player_pos + Vector2(10, -8), "BIHTA START AREA", HORIZONTAL_ALIGNMENT_LEFT, 140, 10, Color.WHITE)
-    if is_instance_valid(player):
+    draw_string(ThemeDB.fallback_font, player_pos + Vector2(10, -8), ("BIHTA / AMHARA" if regional_3d_mode else "BIHTA START AREA"), HORIZONTAL_ALIGNMENT_LEFT, 140, 10, Color.WHITE)
+    if is_instance_valid(player) and not regional_3d_mode:
         var live_pos := _map_point(player.global_position.x, player.global_position.z)
         draw_circle(live_pos, 4.0, Color.WHITE)
         draw_circle(live_pos, 2.5, ACCENT)
@@ -286,12 +353,14 @@ func _draw_satellite_map() -> void:
         var tip := live_pos + Vector2(sin(heading), -cos(heading)) * 9.0
         draw_line(live_pos, tip, Color.WHITE, 2.0)
 
-    draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 48), ("LOCAL BIHTA 3D RELIEF  •  NOT FULL BIHAR DEM" if terrain_3d_mode else "SENTINEL-2 SATELLITE IMAGERY") + "  •  1x / 2x / 4x", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.92, 0.95, 0.92))
+    draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 48), ("BIHAR REGIONAL 3D RELIEF  •  OVERVIEW ONLY" if regional_3d_mode else ("LOCAL BIHTA 3D RELIEF  •  NOT FULL BIHAR DEM" if terrain_3d_mode else "SENTINEL-2 SATELLITE IMAGERY")) + "  •  1x / 2x / 4x", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.92, 0.95, 0.92))
     draw_rect(Rect2(size.x - 190, map_rect.end.y + 14, 58, 42), Color(0.12, 0.22, 0.18, 0.96), true)
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 175, map_rect.end.y + 41), "−", HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color.WHITE)
     draw_rect(Rect2(size.x - 120, map_rect.end.y + 14, 58, 42), Color(0.12, 0.22, 0.18, 0.96), true)
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 103, map_rect.end.y + 41), "+", HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color.WHITE)
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 250, map_rect.end.y + 41), "%dx" % satellite_zoom, HORIZONTAL_ALIGNMENT_LEFT, 60, 12, Color.WHITE)
+    draw_rect(Rect2(12, 12, 130, 42), Color(0.12, 0.22, 0.18, 0.96), true)
+    draw_string(ThemeDB.fallback_font, Vector2(22, 39), ("REGION 3D" if regional_3d_mode else "BIHAR 3D"), HORIZONTAL_ALIGNMENT_LEFT, 115, 13, Color.WHITE)
     draw_rect(Rect2(size.x - 390, 12, 138, 42), Color(0.12, 0.22, 0.18, 0.96), true)
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 380, 39), ("SATELLITE" if terrain_3d_mode else "3D TERRAIN"), HORIZONTAL_ALIGNMENT_LEFT, 125, 13, Color.WHITE)
     draw_rect(Rect2(size.x - 236, 12, 158, 42), Color(0.12, 0.22, 0.18, 0.96), true)
