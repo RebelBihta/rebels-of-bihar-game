@@ -528,7 +528,8 @@ func _build_weapon_visual() -> void:
     # Place the trigger/grip area at the discovered right-hand socket rather
     # than leaving the weapon origin (the receiver centre) inside the palm.
     # The weapon points along local -Z; its pistol grip is centred near +Z/-Y.
-    weapon_visual.position = WEAPON_GRIP_SOCKET_OFFSET
+    weapon_home_position = WEAPON_GRIP_SOCKET_OFFSET
+    weapon_visual.position = weapon_home_position
 
     var receiver := MeshInstance3D.new()
     var receiver_mesh := BoxMesh.new()
