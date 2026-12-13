@@ -675,3 +675,10 @@
 - Added interior counter/shelf cover, shop sign labels and collectible carbine-ammo pickups inside each shop.
 - Added Phase 2 regression checks for all four shop shells, their doorway collision gap, interior cover and loot. The existing three enterable village houses remain intact (seven enterable buildings total in the practice ground).
 - This change applies to the playable Bihta practice ground. The Patna/Bihta regional overview blockouts remain visual map references and are not converted into full gameplay buildings by this pass. Device visual/gameplay QA remains postponed.
+
+
+## 2026-12-13 — Market alley access and validation correction
+- Added four DEM-conforming pedestrian connectors from the market shop entrances to a shared pedestrian alley. Each connector and the shared alley use matching generated static collision.
+- Added regression coverage for all four connector meshes/collision bodies and the shared alley.
+- The first doorway regression run exposed a test-inspection issue (collision dimensions were not exposed to the test); the shop geometry itself parsed and the match scene started. Added explicit collision-size metadata and changed the test to validate the actual split-wall gap using that metadata.
+- Latest head after this batch is awaiting Godot and Android CI. No device gameplay QA has been performed.
