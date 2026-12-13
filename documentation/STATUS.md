@@ -620,3 +620,10 @@
 - Added a heading indicator and local terrain-Y/elevation plus heading telemetry to the expanded map.
 - Added smoke assertions for the Bihta geographic origin, regional coordinate projection, live minimap centring and telemetry hooks. These are automated code checks; no device gameplay test has been performed.
 - The Bihta-to-regional geographic conversion is a linear approximation over the supplied DEM bounding box, suitable for this prototype map overlay; it is not a surveyed navigation/GPS system.
+
+
+## 2026-12-13 — Regional 3D player beacon
+- Added a terrain-anchored 3D beacon, forward-direction bar and floating YOU label to the Bihar regional DEM viewport.
+- The beacon follows the live player coordinate converted from the Bihta DEM footprint, samples the regional DEM for its ground height, and rotates with the player's heading.
+- Removed the duplicate flat player pin from regional 3D mode; the local satellite/3D map retains its screen-space player pin and direction line.
+- Added smoke assertions for the 3D beacon components, heading bar and DEM-ground anchoring. This is automated scene validation, not device gameplay QA.
