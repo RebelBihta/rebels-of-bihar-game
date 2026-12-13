@@ -174,6 +174,14 @@ func _run_tests() -> void:
     _check(int(battle_map.get("satellite_zoom")) == 1, "satellite map starts at a full 6 km view")
     _check(battle_map.has_method("_map_point"), "satellite map exposes world-to-screen coordinate projection")
     _check(battle_map.get("satellite_center") is Vector2, "satellite map tracks its player-centred view origin")
+    var regional_dem_texture := load("res://assets/maps/bihar/bihar_region_dem.png") as Texture2D
+    var regional_dem_image: Image = regional_dem_texture.get_image() if regional_dem_texture != null else null
+    var regional_dem_metadata = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/bihar/bihar_region_dem_metadata.json"))
+    _check(regional_dem_image != null and regional_dem_image.get_width() == 1025 and regional_dem_image.get_height() == 1025, "Copernicus regional Bihar DEM raster is installed at 1025x1025")
+    _check(regional_dem_metadata is Dictionary and int(regional_dem_metadata.get("source_tile_count", 0)) == 20 and float(regional_dem_metadata.get("coverage_fraction", 0.0)) >= 0.98, "regional Bihar DEM metadata confirms complete 20-tile source coverage")
+    _check(battle_map.has_method("_build_regional_terrain_preview") and battle_map.has_method("_draw_regional_poi"), "full-screen map exposes regional 3D terrain and geographic POI overlays")
+    _check(battle_map.get("regional_terrain_viewport") is SubViewport and battle_map.get("regional_terrain_camera") is Camera3D, "regional Bihar DEM has its own lightweight 3D viewport and camera")
+
     _check(scene.has_method("_terrain_height_at"), "practice scene exposes DEM surface-height placement helper")
     _check(scene.has_method("_terrain_strip_x"), "practice scene exposes subdivided terrain-following strip builder")
     var terrain_road = scene.find_child("NH83TerrainRoad", true, false)
