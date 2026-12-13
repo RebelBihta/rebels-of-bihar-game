@@ -539,3 +539,8 @@
 - Ridge cross-sections sample the regional DEM at their shoulders and crest; tapered ends and restrained rock materials make the relief read as connected hill ranges in the regional 3D overview.
 - Added smoke assertions for all three ridge meshes and their generated vertex geometry.
 - Ridge paths remain approximate orientation geometry, not surveyed geology, exact ridge boundaries or new elevation data. The underlying DEM remains the source for terrain elevation; visual QA on target devices is still pending.
+
+## 2026-12-13 — DEM-conforming regional road ribbons
+- Replaced straight box-segment route placeholders with sampled ribbon meshes for the regional road spines. Each segment interpolates nine geographic samples, derives a local cross-road direction, and samples the DEM independently at both road edges so the surface follows broad terrain elevation changes.
+- Retained the existing route node names for compatibility with map consumers and smoke tests; added a regression assertion for the sampled mesh vertex count.
+- These remain schematic route corridors between regional landmarks, not verified highway alignments, road engineering profiles, lane markings or playable road assets. Detailed local road networks and device visual QA remain future work.
