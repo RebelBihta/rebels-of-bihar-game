@@ -591,6 +591,18 @@ func _build_bihta_market() -> void:
     )
     if shared_alley != null:
         shared_alley.add_to_group("market_walkway")
+    # Low-profile cover positions flank the shared alley without narrowing its walkable centre.
+    var alley_cover_points: Array[Vector3] = [
+        Vector3(-72.0, 0.52, 82.0),
+        Vector3(-48.0, 0.52, 82.0)
+    ]
+    for cover_index in alley_cover_points.size():
+        var cover_position := alley_cover_points[cover_index]
+        var alley_cover := _box(cover_position, Vector3(4.4, 1.0, 0.75), Color(0.53, 0.48, 0.36), Vector3.ZERO, true, true)
+        alley_cover.name = "MarketAlleyCombatCover_%02d" % cover_index
+        alley_cover.add_to_group("combat_cover")
+        alley_cover.add_to_group("market_alley_combat_route")
+        alley_cover.set_meta("route_order", cover_index)
     _label("BIHTA MARKET  ·  PLACEHOLDER", Vector3(-60, 7.5, 83))
 
 
