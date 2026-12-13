@@ -5,6 +5,8 @@ extends Node
 signal state_changed(text: String)
 signal hit_confirmed(target_name: String)
 signal shot_fired
+# The weapon origin is offset so the modelled pistol-grip centre lands on the hand socket.
+const WEAPON_GRIP_SOCKET_OFFSET := Vector3(0.0, 0.24, -0.23)
 
 const WEAPONS: Dictionary = {
     "carbine": {
@@ -526,7 +528,7 @@ func _build_weapon_visual() -> void:
     # Place the trigger/grip area at the discovered right-hand socket rather
     # than leaving the weapon origin (the receiver centre) inside the palm.
     # The weapon points along local -Z; its pistol grip is centred near +Z/-Y.
-    weapon_visual.position = Vector3(0.0, 0.24, -0.23)
+    weapon_visual.position = WEAPON_GRIP_SOCKET_OFFSET
 
     var receiver := MeshInstance3D.new()
     var receiver_mesh := BoxMesh.new()
