@@ -697,3 +697,11 @@
 - Added deterministic route-order metadata and Phase 2 smoke checks for both cover nodes, collision, and visible geometry.
 - The village pedestrian network and explicit-float parser correction passed Godot Validation at commit e4496ba2. Android Debug APK for that commit was still running at last check.
 - Market alley cover batch is committed and awaits fresh Godot and Android CI. Device gameplay QA remains postponed.
+
+
+## 2026-12-13 — Fourth enterable Bihta village house
+- Converted the north-west village plot at (-80, 45) from a solid blockout into a fourth enterable house shell, retaining the DEM-levelled foundation.
+- Added a DEM-conforming approach connector from its front threshold to the upper shared pedestrian lane.
+- Added a separate interior carbine-ammo pickup.
+- Phase 2 smoke coverage now expects eight enterable structures total (four village houses + four market shops), validates all four village connectors, and checks the new interior loot.
+- The previous market-alley cover batch passed Godot Validation; Android Debug APK was still running at the last completed check. This new village-house batch awaits fresh Godot and Android CI. No device gameplay testing performed.
