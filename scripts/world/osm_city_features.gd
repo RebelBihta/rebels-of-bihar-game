@@ -42,6 +42,7 @@ func _load_region_vectors() -> void:
     _build_waterway_banks(waterways)
     _build_intersection_bridges(roads, waterways)
     _build_buildings(buildings)
+    _build_landmark_models(pois)
     _build_pois(pois)
     set_meta("osm_attribution", str(parsed.get("attribution", "© OpenStreetMap contributors")))
     set_meta("osm_feature_counts", _feature_counts)
@@ -430,6 +431,75 @@ func _build_pois(pois: Array) -> void:
         label.set_meta("osm_kind", str(feature.get("kind", "place")))
         add_child(label)
         placed += 1
+
+
+## Builds a small set of readable, low-poly landmark silhouettes from named OSM POIs.
+## These are gameplay-scale visual representations, not photogrammetric replicas.
+func _build_landmark_models(pois: Array) -> void:
+    var built := 0
+    for feature in pois:
+        if built >= 20:
+            break
+        var landmark_name := str(feature.get("name", "")).strip_edges()
+        if landmark_name.is_empty():
+            continue
+        var normalized := landmark_name.to_lower()
+        var archetype := ""
+        if normalized.contains("mahabodhi") or normalized.contains("bodh") or normalized.contains("temple"):
+            archetype = "temple"
+        elif normalized.contains("nalanda") or normalized.contains("stupa") or normalized.contains("ruin"):
+            archetype = "stupa"
+        elif normalized.contains("gandhi") or normalized.contains("memorial") or normalized.contains("tower"):
+            archetype = "monument"
+        elif normalized.contains("rajgir") or normalized.contains("ropeway") or normalized.contains("hill"):
+            archetype = "viewpoint"
+        elif str(feature.get("kind", "")).to_lower() in ["historic", "monument", "attraction", "tourism"]:
+            archetype = "monument"
+        if archetype.is_empty():
+            continue
+        var lon := float(feature.get("lon", _center_lon_lat.x))
+        var lat := float(feature.get("lat", _center_lon_lat.y))
+        var local := _to_local(lon, lat)
+        var root := Node3D.new()
+        root.name = "RegionalLandmark_" + str(built)
+        root.position = Vector3(local.x, _ground_y(local.x, local.z), local.z)
+        root.set_meta("landmark_name", landmark_name)
+        root.set_meta("landmark_archetype", archetype)
+        var stone := _material(Color(0.62, 0.53, 0.39), 0.88)
+        var dark_stone := _material(Color(0.31, 0.29, 0.25), 0.94)
+        if archetype == "temple":
+            _add_landmark_part(root, BoxMesh.new(), stone, Vector3(0.0, 2.0, 0.0), Vector3(13.0, 4.0, 11.0))
+            _add_landmark_part(root, BoxMesh.new(), stone, Vector3(0.0, 5.4, 0.0), Vector3(9.0, 3.0, 8.0))
+            _add_landmark_part(root, CylinderMesh.new(), dark_stone, Vector3(0.0, 9.0, 0.0), Vector3(2.8, 6.0, 2.8))
+            _add_landmark_part(root, PrismMesh.new(), stone, Vector3(0.0, 12.4, 0.0), Vector3(4.5, 2.0, 4.5))
+        elif archetype == "stupa":
+            _add_landmark_part(root, CylinderMesh.new(), dark_stone, Vector3(0.0, 1.0, 0.0), Vector3(13.0, 2.0, 13.0))
+            _add_landmark_part(root, SphereMesh.new(), stone, Vector3(0.0, 6.2, 0.0), Vector3(9.0, 9.0, 9.0))
+            _add_landmark_part(root, CylinderMesh.new(), dark_stone, Vector3(0.0, 12.0, 0.0), Vector3(1.8, 4.0, 1.8))
+            _add_landmark_part(root, ConeMesh.new(), stone, Vector3(0.0, 15.0, 0.0), Vector3(2.8, 2.5, 2.8))
+        elif archetype == "viewpoint":
+            _add_landmark_part(root, CylinderMesh.new(), dark_stone, Vector3(0.0, 5.0, 0.0), Vector3(1.0, 10.0, 1.0))
+            _add_landmark_part(root, BoxMesh.new(), stone, Vector3(0.0, 10.2, 0.0), Vector3(5.0, 0.6, 5.0))
+            _add_landmark_part(root, CylinderMesh.new(), stone, Vector3(-4.0, 5.0, 0.0), Vector3(0.35, 10.0, 0.35))
+            _add_landmark_part(root, CylinderMesh.new(), stone, Vector3(4.0, 5.0, 0.0), Vector3(0.35, 10.0, 0.35))
+        else:
+            _add_landmark_part(root, BoxMesh.new(), dark_stone, Vector3(0.0, 1.0, 0.0), Vector3(8.0, 2.0, 8.0))
+            _add_landmark_part(root, CylinderMesh.new(), stone, Vector3(0.0, 7.0, 0.0), Vector3(2.2, 12.0, 2.2))
+            _add_landmark_part(root, SphereMesh.new(), stone, Vector3(0.0, 14.0, 0.0), Vector3(3.0, 3.0, 3.0))
+        root.visibility_range_end = 2200.0
+        add_child(root)
+        built += 1
+    set_meta("regional_landmark_model_count", built)
+
+
+func _add_landmark_part(parent: Node3D, source_mesh: Mesh, material: Material, local_position: Vector3, part_scale: Vector3) -> void:
+    var part := MeshInstance3D.new()
+    part.mesh = source_mesh
+    part.material_override = material
+    part.position = local_position
+    part.scale = part_scale
+    part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    parent.add_child(part)
 
 
 func get_feature_counts() -> Dictionary:
