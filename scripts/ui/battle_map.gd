@@ -400,6 +400,31 @@ func _draw_world_map_markers() -> void:
         draw_arc(screen_point, 9.0, 0.0, TAU, 24, Color(1.0, 0.82, 0.68, 0.95), 1.5, true)
         var poi_label := str(poi.get_meta("poi_name", str(poi.name).replace("_", " "))).to_upper()
         draw_string(ThemeDB.fallback_font, screen_point + Vector2(12, 4), poi_label, HORIZONTAL_ALIGNMENT_LEFT, 180, 11, Color.WHITE)
+    # Project the live safe-zone ring onto the 3D map so the tactical
+    # boundary remains visible in the same perspective as terrain and POIs.
+    if is_instance_valid(safe_zone):
+        var zone_radius := maxf(0.0, float(safe_zone.get("current_radius")))
+        if zone_radius > 0.5:
+            var zone_center: Vector3 = safe_zone.global_position
+            var projected_ring := PackedVector2Array()
+            var ring_visible := false
+            for ring_index in range(65):
+                var angle := TAU * float(ring_index) / 64.0
+                var ring_world := zone_center + Vector3(cos(angle) * zone_radius, 1.5, sin(angle) * zone_radius)
+                if not fullscreen_3d_camera.is_position_behind(ring_world):
+                    var ring_view := fullscreen_3d_camera.unproject_position(ring_world)
+                    var ring_screen := Vector2(
+                        ring_view.x * size.x / float(maxi(1, fullscreen_3d_viewport.size.x)),
+                        ring_view.y * size.y / float(maxi(1, fullscreen_3d_viewport.size.y))
+                    )
+                    projected_ring.append(ring_screen)
+                    ring_visible = true
+                else:
+                    if projected_ring.size() > 1:
+                        draw_polyline(projected_ring, Color(0.20, 0.92, 0.52, 0.96), 2.5, true)
+                    projected_ring.clear()
+            if ring_visible and projected_ring.size() > 1:
+                draw_polyline(projected_ring, Color(0.20, 0.92, 0.52, 0.96), 2.5, true)
     if is_instance_valid(player):
         var player_point: Vector3 = player.global_position + Vector3.UP * 2.0
         if not fullscreen_3d_camera.is_position_behind(player_point):
