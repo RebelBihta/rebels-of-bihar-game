@@ -74,6 +74,8 @@ def main() -> None:
         "width": SIZE, "height": SIZE,
         "dataset": "Copernicus DEM GLO-30 Public",
         "source_pixel_spacing": "approximately 30 m before resampling",
+        "world_size_m": 500000.0,
+        "vertical_scale_m": round(high - low, 3),
         "elevation_p01_m": round(low, 3),
         "elevation_p99_m": round(high, 3),
         "coverage_fraction": round(coverage, 6),
