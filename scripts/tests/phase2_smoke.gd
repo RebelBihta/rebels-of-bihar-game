@@ -223,9 +223,9 @@ func _run_tests() -> void:
         _check(route_vertices.size() >= 18, "regional route uses a sampled terrain-conforming ribbon mesh")
     print("SMOKE_STAGE: regional_layout_checks_complete")
     print("SMOKE_STAGE: freeing_landmark_root")
-    landmark_root.queue_free()
+    landmark_root.free()
     print("SMOKE_STAGE: freeing_landmark_terrain")
-    landmark_terrain.queue_free()
+    landmark_terrain.free()
     print("SMOKE_STAGE: regional_probe_cleanup_complete")
 
     print("SMOKE_STAGE: gameplay_nodes_resolved")
