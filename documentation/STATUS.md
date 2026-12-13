@@ -629,3 +629,8 @@
 - Added smoke assertions for the 3D beacon components, heading bar and DEM-ground anchoring. This is automated scene validation, not device gameplay QA.
 
 - Clarified that the displayed elevation is the game's local terrain Y value, not a surveyed altitude above sea level; added a heading-follow regression assertion for the 3D beacon.
+
+## 2026-12-13 — Weapon grip alignment invariant
+- Promoted the rifle visual's hand-socket offset to a named constant and named the pistol-grip contact mesh.
+- Added a Phase 2 regression assertion that the pistol-grip centre lands at the right-hand socket origin, plus a check that the explicit offset is applied.
+- This verifies procedural mesh/socket geometry mathematically; it does not replace visual validation of the imported soldier's hand pose or finger wrap on a device.
