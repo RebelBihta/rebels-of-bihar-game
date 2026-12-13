@@ -636,6 +636,7 @@ func _build_weapon_visual() -> void:
     weapon_visual.add_child(trigger)
 
     var pistol_grip := MeshInstance3D.new()
+    pistol_grip.name = "PistolGrip"
     var grip_detail_mesh := BoxMesh.new()
     grip_detail_mesh.size = Vector3(0.105, 0.23, 0.13)
     pistol_grip.mesh = grip_detail_mesh
