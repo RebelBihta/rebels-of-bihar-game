@@ -577,3 +577,9 @@
 - Added one StaticBody3D and matching BoxShape3D collision volume for each of the nine Patna and nine Bihta building blockouts. Collision transforms and dimensions match their visual building masses.
 - Added Phase 2 smoke assertions for all 18 collision bodies and the representative box-shape configuration.
 - These are coarse solid blockout volumes only; doors, interiors, destructible walls, detailed per-floor collision and on-device player-navigation QA remain future work. Device gameplay testing remains postponed.
+
+ 
+## 2026-12-13 — Patna and Bihta sidewalk blockout
+- Added paired terrain-sampled sidewalk ribbons along the four schematic local street spines. Each street segment has left/right pedestrian strips with nine elevation samples per segment and independent edge-height sampling.
+- Added a Phase 2 assertion for all 24 sidewalk segment meshes.
+- Sidewalk spacing and alignment are blockout geometry only, not surveyed footpaths, accessible-path specifications, kerbs or final collision-ready pedestrian routes. Device visual QA remains postponed.
