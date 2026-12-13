@@ -649,3 +649,9 @@
 - Added front- and side-facing dark glazing panels to all 18 local city blockouts. Each building batches ten window panels into one MultiMesh instance (180 panels total) to avoid creating a separate scene node for every window.
 - Added Phase 2 smoke assertions for all 18 facade batches and their 180 total instances.
 - The facade panels are a distant-readable visual treatment only; they do not represent glass physics, enterable interiors, destructible windows or final architecture. Device visual/performance QA remains postponed.
+
+
+## 2026-12-13 — Patna and Bihta roadside lighting blockout
+- Added eight roadside streetlight fixtures along the schematic Patna and Bihta local street corridors, with metal poles, short lamp arms and emissive lamp-head meshes.
+- Added Phase 2 smoke checks for all eight complete pole/arm/head fixtures.
+- These are map-scale visual navigation markers only. They do not cast dynamic light or imply a completed night-lighting system; placement follows the prototype street paths and is not surveyed. Device performance/visual QA remains postponed.
