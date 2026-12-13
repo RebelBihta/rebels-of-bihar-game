@@ -559,3 +559,9 @@
 - Added DEM-sampled, triangulated paved junction patches at the schematic intersections of the Patna and Bihta local street spines. Each patch samples terrain elevation at its center and twelve perimeter points to avoid a single flat disc across sloped ground.
 - Added Phase 2 regression assertions for both junction meshes and their triangulated surfaces.
 - Junction positions/radii remain approximate visual blockout geometry, not surveyed intersections, road engineering or traffic-ready gameplay assets.
+
+ 
+## 2026-12-13 — Patna and Bihta local building blockout
+- Added nine low-poly building masses around each local street grid, with individual terrain-height sampling at every footprint and restrained material variation.
+- Added Phase 2 smoke assertions for all nine Patna and nine Bihta blockout buildings.
+- These are district-scale orientation placeholders, not verified building footprints, architectural assets, interiors, collision-ready gameplay structures or surveyed city data. Device visual/performance QA remains postponed.
