@@ -67,6 +67,12 @@ func _run_tests() -> void:
     if ganga_corridor != null and ganga_corridor.mesh != null:
         var ganga_vertices: PackedVector3Array = ganga_corridor.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
         _check(ganga_vertices.size() >= 4 and absf(ganga_vertices[1].z - ganga_vertices[0].z) > 1000.0, "Ganga ribbon width runs across the river instead of along its flow")
+    var west_bank = landmark_root.find_child("RegionalGangaBank_West", true, false)
+    var east_bank = landmark_root.find_child("RegionalGangaBank_East", true, false)
+    _check(west_bank != null and west_bank.mesh != null and east_bank != null and east_bank.mesh != null, "Ganga corridor builds terrain-conforming east and west bank accents")
+    if west_bank != null and west_bank.mesh != null:
+        var bank_vertices: PackedVector3Array = west_bank.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+        _check(bank_vertices.size() >= 16, "Ganga bank accents use sampled DEM-following geometry")
     _check(landmark_root.find_child("RegionalCity_PATNA", true, false) != null and landmark_root.find_child("RegionalCity_GAYA", true, false) != null, "regional 3D map builds Patna and Gaya city masses")
     var rajgir_hills = landmark_root.find_child("RegionalRajgirHillMass", true, false)
     _check(rajgir_hills != null, "regional 3D map builds Rajgir hill relief")
