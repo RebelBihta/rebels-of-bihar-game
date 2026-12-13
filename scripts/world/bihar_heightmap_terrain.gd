@@ -6,6 +6,7 @@ extends Node3D
 
 @export_file("*.png") var heightmap_path := "res://assets/maps/bihar/bihta_dem.png"
 @export_file("*.png", "*.jpg", "*.jpeg", "*.webp") var satellite_texture_path := "res://assets/maps/bihar/bihta_satellite.png"
+@export_file("*.json") var metadata_path := "res://assets/maps/bihar/bihta_dem_metadata.json"
 @export_range(256.0, 12000.0, 64.0) var world_size_m := 4096.0
 @export_range(10.0, 1200.0, 5.0) var vertical_scale_m := 260.0
 @export_range(33, 513, 2) var grid_resolution := 257
@@ -18,7 +19,6 @@ var _terrain_ready := false
 
 
 func _ready() -> void:
-    var metadata_path := "res://assets/maps/bihar/bihta_dem_metadata.json"
     if FileAccess.file_exists(metadata_path):
         var parsed = JSON.parse_string(FileAccess.get_file_as_string(metadata_path))
         if parsed is Dictionary:
