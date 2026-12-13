@@ -55,11 +55,20 @@ func _process(delta: float) -> void:
             if minimap_3d_viewport != null:
                 minimap_3d_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
             if fullscreen_3d_viewport != null and expanded and not satellite_mode:
-                var target_size := Vector2i(clampi(int(size.x), 512, 1440), clampi(int(size.y), 512, 1440))
+                # Keep the fullscreen map's render target proportional to the
+                # device aspect ratio, but cap its longest edge for mobile GPUs.
+                var longest_edge := maxf(1.0, maxf(size.x, size.y))
+                var render_scale := minf(1.0, 1024.0 / longest_edge)
+                var target_size := Vector2i(
+                    maxi(384, int(round(size.x * render_scale))),
+                    maxi(384, int(round(size.y * render_scale)))
+                )
                 if fullscreen_3d_viewport.size != target_size:
                     fullscreen_3d_viewport.size = target_size
                 fullscreen_3d_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-        queue_redraw()
+            # The live map overlay only needs to redraw at the same cadence as
+            # its 3D texture; avoid a full Control redraw on every rendered frame.
+            queue_redraw()
 
 func _setup_3d_viewports() -> void:
     var main_viewport := get_viewport()
@@ -174,6 +183,9 @@ func _pan_map(delta: Vector2, pointer: Vector2) -> void:
     else:
         var scale := 4.0 / map_zoom
         map_camera_center += Vector3(-delta.x * scale, 0.0, -delta.y * scale)
+        var pan_limit := satellite_world_size_m * 0.48
+        map_camera_center.x = clampf(map_camera_center.x, -pan_limit, pan_limit)
+        map_camera_center.z = clampf(map_camera_center.z, -pan_limit, pan_limit)
         if fullscreen_3d_viewport != null:
             fullscreen_3d_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
     queue_redraw()
