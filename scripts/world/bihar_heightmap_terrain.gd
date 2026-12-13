@@ -137,6 +137,26 @@ func _create_chunk_mesh(x_start: int, x_end: int, z_start: int, z_end: int, half
             var u := float(grid_x) / float(grid_resolution - 1)
             var image_x := int(round(u * float(_height_image.get_width() - 1)))
             var elevation := _height_image.get_pixel(image_x, image_y).r * vertical_scale_m
+            # Derive normals from the shared height raster, not only this chunk's
+            # triangles. Adjacent chunks therefore calculate identical edge
+            # normals and avoid visible lighting seams at chunk boundaries.
+            var left_x := maxi(grid_x - 1, 0)
+            var right_x := mini(grid_x + 1, grid_resolution - 1)
+            var up_z := maxi(grid_z - 1, 0)
+            var down_z := mini(grid_z + 1, grid_resolution - 1)
+            var left_height := _height_at_grid(left_x, grid_z)
+            var right_height := _height_at_grid(right_x, grid_z)
+            var up_height := _height_at_grid(grid_x, up_z)
+            var down_height := _height_at_grid(grid_x, down_z)
+            var grid_spacing := world_size_m / float(grid_resolution - 1)
+            var dx_world := grid_spacing * float(right_x - left_x)
+            var dz_world := grid_spacing * float(down_z - up_z)
+            var terrain_normal := Vector3(
+                -(right_height - left_height) / maxf(dx_world, 0.001),
+                1.0,
+                -(down_height - up_height) / maxf(dz_world, 0.001)
+            ).normalized()
+            surface.set_normal(terrain_normal)
             surface.set_uv(Vector2(u, v))
             surface.add_vertex(Vector3(u * world_size_m - half - center_x, elevation, v * world_size_m - half - center_z))
 
@@ -153,8 +173,17 @@ func _create_chunk_mesh(x_start: int, x_end: int, z_start: int, z_end: int, half
             surface.add_index(d)
             surface.add_index(e)
 
-    surface.generate_normals()
     return surface.commit()
+
+
+func _height_at_grid(grid_x: int, grid_z: int) -> float:
+    if _height_image == null or _height_image.is_empty():
+        return 0.0
+    var u := float(clampi(grid_x, 0, grid_resolution - 1)) / float(grid_resolution - 1)
+    var v := float(clampi(grid_z, 0, grid_resolution - 1)) / float(grid_resolution - 1)
+    var image_x := int(round(u * float(_height_image.get_width() - 1)))
+    var image_y := int(round(v * float(_height_image.get_height() - 1)))
+    return _height_image.get_pixel(image_x, image_y).r * vertical_scale_m
 
 
 ## Returns the sampled terrain surface height for a point in this node's local X/Z space.
