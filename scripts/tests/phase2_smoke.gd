@@ -11,6 +11,22 @@ func _check(condition: bool, message: String) -> void:
         quit(1)
 
 
+func _scan_missing_meshes(node: Node, parent_path: String = "") -> int:
+    var missing := 0
+    for child in node.get_children():
+        var child_path := parent_path + "/" + str(child.name)
+        if child is MeshInstance3D and child.mesh == null:
+            push_warning("MISSING_MESH_NODE: " + child_path)
+            missing += 1
+        elif child is MultiMeshInstance3D:
+            var batch: MultiMesh = child.multimesh
+            if batch == null or batch.mesh == null:
+                push_warning("MISSING_MULTIMESH_RESOURCE: " + child_path)
+                missing += 1
+        missing += _scan_missing_meshes(child, child_path)
+    return missing
+
+
 func _run_tests() -> void:
     print("SMOKE_STAGE: scene_load_begin")
     var packed: PackedScene = load("res://scenes/gameplay/test_ground.tscn")
@@ -18,6 +34,8 @@ func _run_tests() -> void:
     var scene = packed.instantiate()
     root.add_child(scene)
     await process_frame
+    var missing_mesh_count := _scan_missing_meshes(scene, "OfflineMatch")
+    print("SMOKE_MESH_AUDIT: missing_mesh_count=", missing_mesh_count)
 
     # Resolve the autoload by node path: custom SceneTree scripts do not get
     # compile-time singleton identifiers in every headless invocation mode.
