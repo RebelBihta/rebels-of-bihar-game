@@ -844,6 +844,21 @@ func _build_combat_cover() -> void:
     var tech_cover := _box(Vector3(48.0, 0.65, 52.0), Vector3(7.0, 1.2, 0.7), concrete, Vector3.ZERO, true, true)
     tech_cover.name = "TechBaseApproachCover"
     tech_cover.add_to_group("combat_cover")
+    tech_cover.add_to_group("tech_base_route")
+    tech_cover.set_meta("route_order", 0)
+    # Flanking cover creates two readable approaches without blocking the ramp center.
+    var tech_route_points: Array[Vector3] = [
+        Vector3(72.0, 0.68, 52.0),
+        Vector3(48.0, 0.68, 43.0),
+        Vector3(72.0, 0.68, 43.0)
+    ]
+    for tech_route_index in tech_route_points.size():
+        var tech_route_position := tech_route_points[tech_route_index]
+        var tech_route_cover := _box(tech_route_position, Vector3(3.8, 1.25, 0.75), steel, Vector3.ZERO, true, true)
+        tech_route_cover.name = "TechBaseRouteCover_%02d" % (tech_route_index + 1)
+        tech_route_cover.add_to_group("combat_cover")
+        tech_route_cover.add_to_group("tech_base_route")
+        tech_route_cover.set_meta("route_order", tech_route_index + 1)
     # Staggered cover-to-cover route around the three enterable village houses.
     var village_route_points: Array[Vector3] = [
         Vector3(-91.0, 0.55, 42.0),
