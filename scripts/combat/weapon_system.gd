@@ -878,5 +878,13 @@ func _eject_casing() -> void:
     )
 
 
+
+## World-space support-hand grip point on the foregrip; null for a one-handed sidearm.
+func get_support_hand_target_global():
+    if weapon_visual == null or not is_instance_valid(weapon_visual) or current_weapon_id() == "pistol":
+        return null
+    return weapon_visual.to_global(Vector3(0.0, -0.13, -0.27))
+
+
 func get_weapon_visual_variant(weapon_id: String) -> Node3D:
     return weapon_detail_nodes.get(weapon_id) as Node3D

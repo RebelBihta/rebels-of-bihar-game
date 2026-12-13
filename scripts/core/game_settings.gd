@@ -12,6 +12,7 @@ var ambient_volume: float = 0.28
 var mouse_sensitivity: float = 0.15  # degrees per pixel
 var touch_sensitivity: float = 0.20  # degrees per pixel
 var force_touch_controls: bool = false
+var map_region_id: String = "bihta"
 
 
 func _ready() -> void:
@@ -86,6 +87,7 @@ func save_settings() -> void:
     cfg.set_value("controls", "mouse_sens", mouse_sensitivity)
     cfg.set_value("controls", "touch_sens", touch_sensitivity)
     cfg.set_value("controls", "force_touch", force_touch_controls)
+    cfg.set_value("world", "map_region_id", map_region_id)
     cfg.save(SAVE_PATH)
 
 
@@ -100,6 +102,7 @@ func load_settings() -> void:
     mouse_sensitivity = float(cfg.get_value("controls", "mouse_sens", mouse_sensitivity))
     touch_sensitivity = float(cfg.get_value("controls", "touch_sens", touch_sensitivity))
     force_touch_controls = bool(cfg.get_value("controls", "force_touch", force_touch_controls))
+    map_region_id = str(cfg.get_value("world", "map_region_id", map_region_id))
 
 
 func _register_inputs() -> void:

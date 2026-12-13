@@ -1,0 +1,91 @@
+{
+  "schema_version": 3,
+  "province": "Bihar",
+  "country": "India",
+  "map_mode": "regional_streamed_3d",
+  "source_policy": "Use measured Copernicus DEM and Sentinel-2 rasters. Do not synthesize elevation or label fictional gameplay structures as surveyed real buildings.",
+  "regions": [
+    {
+      "id": "bihta",
+      "name": "Bihta-Amhara",
+      "status": "source_assets_installed",
+      "dem": "bihta_dem.png",
+      "satellite": "bihta_satellite.png",
+      "metadata": "bihta_dem_metadata.json",
+      "world_size_m": 6000
+    },
+    {
+      "id": "patna",
+      "name": "Patna",
+      "status": "source_assets_installed",
+      "dem": "patna/dem.png",
+      "satellite": "patna/satellite.png",
+      "metadata": "patna/metadata.json",
+      "world_size_m": 6000,
+      "osm": "patna/osm_features.json"
+    },
+    {
+      "id": "gaya",
+      "name": "Gaya",
+      "status": "source_assets_installed",
+      "dem": "gaya/dem.png",
+      "satellite": "gaya/satellite.png",
+      "metadata": "gaya/metadata.json",
+      "world_size_m": 6000,
+      "osm": "gaya/osm_features.json"
+    },
+    {
+      "id": "bodh_gaya",
+      "name": "Bodh Gaya",
+      "status": "source_assets_installed",
+      "dem": "bodh_gaya/dem.png",
+      "satellite": "bodh_gaya/satellite.png",
+      "metadata": "bodh_gaya/metadata.json",
+      "world_size_m": 5000,
+      "osm": "bodh_gaya/osm_features.json"
+    },
+    {
+      "id": "nalanda",
+      "name": "Nalanda",
+      "status": "source_assets_installed",
+      "dem": "nalanda/dem.png",
+      "satellite": "nalanda/satellite.png",
+      "metadata": "nalanda/metadata.json",
+      "world_size_m": 5000,
+      "osm": "nalanda/osm_features.json"
+    },
+    {
+      "id": "rajgir",
+      "name": "Rajgir",
+      "status": "source_assets_installed",
+      "dem": "rajgir/dem.png",
+      "satellite": "rajgir/satellite.png",
+      "metadata": "rajgir/metadata.json",
+      "world_size_m": 6000,
+      "osm": "rajgir/osm_features.json"
+    },
+    {
+      "id": "vaishali",
+      "name": "Vaishali",
+      "status": "source_assets_installed",
+      "dem": "vaishali/dem.png",
+      "satellite": "vaishali/satellite.png",
+      "metadata": "vaishali/metadata.json",
+      "world_size_m": 5000,
+      "osm": "vaishali/osm_features.json"
+    },
+    {
+      "id": "sasaram_rohtas",
+      "name": "Sasaram / Rohtas",
+      "status": "source_assets_installed",
+      "dem": "sasaram_rohtas/dem.png",
+      "satellite": "sasaram_rohtas/satellite.png",
+      "metadata": "sasaram_rohtas/metadata.json",
+      "world_size_m": 7000,
+      "osm": "sasaram_rohtas/osm_features.json"
+    }
+  ],
+  "integration": "runtime_region_selector_dem_satellite_and_osm_3d_vectors",
+  "generated_regions_utc": "2026-12-12",
+  "vector_source": "OpenStreetMap (© OpenStreetMap contributors)"
+}

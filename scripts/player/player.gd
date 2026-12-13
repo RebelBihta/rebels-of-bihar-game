@@ -54,6 +54,11 @@ var imported_animation_name: String = ""
 var weapon_socket: Node3D
 var weapon_socket_mode: String = "MODEL_FALLBACK"
 var weapon_hand_bone_name: String = ""
+var left_hand_bone_name: String = ""
+var left_arm_bone_name: String = ""
+var support_hand_target: Node3D
+var support_hand_ik: SkeletonIK3D
+var imported_skeleton: Skeleton3D
 var combat_aim_pose: bool = false
 var combat_reload_pose: bool = false
 var combat_fire_pose_time: float = 0.0
@@ -62,6 +67,12 @@ var combat_pose_blend: float = 0.0
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_PAUSABLE
+    # Keep the capsule reliably attached to DEM terrain and small terrain seams.
+    floor_snap_length = 0.60
+    floor_max_angle = deg_to_rad(52.0)
+    safe_margin = 0.06
+    floor_stop_on_slope = true
+    floor_constant_speed = true
     add_to_group("player")
     gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
     _ensure_prone_input_action()
@@ -74,6 +85,7 @@ func _ready() -> void:
     weapon_system.name = "WeaponSystem"
     add_child(weapon_system)
     weapon_system.setup(self, camera)
+    _start_support_hand_ik()
     combat_stats = CombatStatsScript.new()
     combat_stats.name = "CombatStats"
     add_child(combat_stats)
@@ -213,6 +225,7 @@ func _build_model() -> void:
     # Prefer a real right-hand bone when the imported GLB exposes one. Bone
     # names are discovered at runtime instead of assuming a particular rig.
     var soldier_skeleton := _find_skeleton(imported_soldier) if imported_soldier != null else null
+    imported_skeleton = soldier_skeleton
     var right_hand_index := _find_right_hand_bone(soldier_skeleton) if soldier_skeleton != null else -1
     if right_hand_index >= 0:
         var hand_attachment := BoneAttachment3D.new()
@@ -230,6 +243,22 @@ func _build_model() -> void:
         weapon_socket.position = Vector3(0.34, 1.22, -0.32)
         model.add_child(weapon_socket)
         weapon_socket_mode = "MODEL_FALLBACK"
+
+    # Discover the support arm too. The left hand IK target is driven from the
+    # weapon foregrip so the off-hand follows the equipped rifle during aim/sway.
+    var left_hand_index := _find_left_hand_bone(soldier_skeleton) if soldier_skeleton != null else -1
+    left_arm_bone_name = _find_left_arm_bone(soldier_skeleton) if soldier_skeleton != null else ""
+    if left_hand_index >= 0 and not left_arm_bone_name.is_empty():
+        left_hand_bone_name = soldier_skeleton.get_bone_name(left_hand_index)
+        support_hand_target = Node3D.new()
+        support_hand_target.name = "LeftHandWeaponTarget"
+        model.add_child(support_hand_target)
+        support_hand_ik = SkeletonIK3D.new()
+        support_hand_ik.name = "LeftHandWeaponIK"
+        support_hand_ik.root_bone = left_arm_bone_name
+        support_hand_ik.tip_bone = left_hand_bone_name
+        soldier_skeleton.add_child(support_hand_ik)
+        support_hand_ik.target_node = support_hand_ik.get_path_to(support_hand_target)
 
 
 func _find_skeleton(node: Node) -> Skeleton3D:
@@ -253,6 +282,49 @@ func _find_right_hand_bone(skeleton: Skeleton3D) -> int:
         if normalized.ends_with("righthand") or normalized == "handr" or normalized.ends_with("hand_r"):
             return bone_index
     return -1
+
+
+
+func _find_left_hand_bone(skeleton: Skeleton3D) -> int:
+    if skeleton == null:
+        return -1
+    for bone_index in range(skeleton.get_bone_count()):
+        var bone_name := skeleton.get_bone_name(bone_index).to_lower()
+        var normalized := bone_name.replace("_", "").replace(".", "").replace(":", "").replace("-", "")
+        if normalized.ends_with("lefthand") or normalized == "handl":
+            return bone_index
+    return -1
+
+
+func _find_left_arm_bone(skeleton: Skeleton3D) -> String:
+    if skeleton == null:
+        return ""
+    for bone_index in range(skeleton.get_bone_count()):
+        var bone_name := skeleton.get_bone_name(bone_index)
+        var normalized := bone_name.to_lower().replace("_", "").replace(".", "").replace(":", "").replace("-", "")
+        if normalized.ends_with("leftarm") or normalized == "arml":
+            return bone_name
+    return ""
+
+
+func _start_support_hand_ik() -> void:
+    if support_hand_ik == null or support_hand_target == null or imported_skeleton == null:
+        return
+    if weapon_system == null or not weapon_system.has_method("get_support_hand_target_global"):
+        return
+    support_hand_ik.start()
+
+
+func _update_support_hand_ik() -> void:
+    if support_hand_ik == null or support_hand_target == null or imported_skeleton == null:
+        return
+    if weapon_system == null or not weapon_system.has_method("get_support_hand_target_global"):
+        return
+    var target_position = weapon_system.get_support_hand_target_global()
+    if target_position == null:
+        support_hand_ik.stop()
+        return
+    support_hand_target.global_position = target_position
 
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
@@ -401,6 +473,7 @@ func _physics_process(delta: float) -> void:
         model.rotation.y = lerp_angle(model.rotation.y, face, minf(1.0, 12.0 * delta))
 
     move_and_slide()
+    _stabilize_ground_contact()
 
     # Fell off the map: respawn.
     if global_position.y < -30.0:
@@ -423,9 +496,35 @@ func _process_downed_crawl(delta: float) -> void:
     if model != null:
         model.rotation.z = move_toward(model.rotation.z, deg_to_rad(62.0), 4.0 * delta)
     move_and_slide()
+    _stabilize_ground_contact()
+
+
+## Small downward recovery cast protects the player from tiny DEM collision seams.
+## It only corrects near-ground downward motion; it never cancels a real jump or drop.
+func _stabilize_ground_contact() -> void:
+    if is_on_floor() or velocity.y > 0.05:
+        return
+    var space_state := get_world_3d().direct_space_state
+    var query := PhysicsRayQueryParameters3D.create(
+        global_position + Vector3.UP * 0.38,
+        global_position + Vector3.DOWN * 0.62
+    )
+    query.collision_mask = 1
+    query.exclude = [get_rid()]
+    query.collide_with_areas = false
+    var hit := space_state.intersect_ray(query)
+    if hit.is_empty():
+        return
+    var floor_y := float(hit.position.y)
+    var feet_gap := global_position.y - floor_y
+    if feet_gap >= -0.18 and feet_gap <= 0.55:
+        global_position.y = floor_y + 0.045
+        velocity.y = 0.0
+        apply_floor_snap()
 
 
 func _process(delta: float) -> void:
+    _update_support_hand_ik()
     var speed := Vector2(velocity.x, velocity.z).length()
     if is_on_floor() and speed > 1.0 and not drop_active:
         footstep_timer -= delta
@@ -520,6 +619,14 @@ func get_weapon_socket_mode() -> String:
 
 func get_weapon_hand_bone_name() -> String:
     return weapon_hand_bone_name
+
+
+func has_two_hand_weapon_rig() -> bool:
+    return support_hand_ik != null and support_hand_target != null and not left_hand_bone_name.is_empty()
+
+
+func get_left_hand_bone_name() -> String:
+    return left_hand_bone_name
 
 
 func get_imported_animation_names() -> PackedStringArray:
