@@ -511,3 +511,10 @@
 - All city anchors and route/riverside samples use the regional map's shared longitude/latitude-to-local-coordinate transform and DEM height sampler. The forms are deliberately map-scale orientation geometry, not surveyed roads, exact river banks, detailed city assets or a fully playable statewide map.
 - Added smoke assertions for the river corridor, city masses, Rajgir hill mass and route segments.
 - Android/device QA remains postponed. The new source has not yet passed a fresh Godot workflow; check the next GitHub Actions run before treating it as validated.
+
+
+## 2026-12-13 — Regional river geometry correction and CI checkpoint
+- Corrected the schematic Ganga corridor ribbon so its width is generated perpendicular to the river path at each sample, rather than using a fixed east-west offset.
+- Added a smoke assertion that checks the first river section has a cross-flow width, guarding against a degenerate/flow-aligned ribbon.
+- The preceding regional-layout commit passed Godot 4.3 headless validation, including resource import, main-menu startup, offline-match startup and the Phase 2 regression suite. Its Android debug APK export and artifact upload also passed.
+- A 60 MB Android debug APK archive was uploaded by that successful workflow. The current river correction and added assertion are newer commits and require their own fresh CI run; no device/gameplay QA has been performed.
