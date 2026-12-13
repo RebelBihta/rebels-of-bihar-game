@@ -68,7 +68,15 @@ func _run_tests() -> void:
         var ganga_vertices: PackedVector3Array = ganga_corridor.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
         _check(ganga_vertices.size() >= 4 and absf(ganga_vertices[1].z - ganga_vertices[0].z) > 1000.0, "Ganga ribbon width runs across the river instead of along its flow")
     _check(landmark_root.find_child("RegionalCity_PATNA", true, false) != null and landmark_root.find_child("RegionalCity_GAYA", true, false) != null, "regional 3D map builds Patna and Gaya city masses")
-    _check(landmark_root.find_child("RegionalRajgirHillMass", true, false) != null, "regional 3D map builds Rajgir hill relief")
+    var rajgir_hills = landmark_root.find_child("RegionalRajgirHillMass", true, false)
+    _check(rajgir_hills != null, "regional 3D map builds Rajgir hill relief")
+    if rajgir_hills != null:
+        for ridge_name in ["RajgirNorthRidge", "RajgirCentralRidge", "RajgirSouthRidge"]:
+            var ridge = rajgir_hills.find_child(ridge_name, true, false)
+            _check(ridge != null and ridge.mesh != null, "Rajgir relief includes " + ridge_name)
+            if ridge != null and ridge.mesh != null:
+                var ridge_vertices: PackedVector3Array = ridge.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+                _check(ridge_vertices.size() >= 30, ridge_name + " uses a continuous DEM-following ridge mesh")
     _check(landmark_root.find_child("RegionalNHRoute_0", true, false) != null, "regional 3D map builds connecting route segments")
     landmark_root.free()
     landmark_terrain.free()
