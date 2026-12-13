@@ -89,6 +89,13 @@ func _run_tests() -> void:
             bihta_block_count += 1
     _check(patna_block_count == 9, "Patna local street district has nine DEM-grounded building blockouts")
     _check(bihta_block_count == 9, "Bihta local street district has nine DEM-grounded building blockouts")
+    var building_collision_count := 0
+    for child in landmark_root.get_children():
+        if str(child.name).ends_with("StreetBlock_" + str(int(str(child.name).get_slice("_", -1))) + "Collision") and child is StaticBody3D:
+            building_collision_count += 1
+    _check(building_collision_count == 18, "all Patna and Bihta building blockouts have static collision bodies")
+    var sample_building_collision = landmark_root.get_node_or_null("PatnaStreetBlock_0Collision")
+    _check(sample_building_collision is StaticBody3D and sample_building_collision.get_child(0) is CollisionShape3D and sample_building_collision.get_child(0).shape is BoxShape3D, "building collision uses a matching box shape for player blocking")
     _check(landmark_root.get_node_or_null("PatnaNeighbourhoodParkGround") != null, "Patna district includes a DEM-conforming green-space pad")
     _check(landmark_root.get_node_or_null("BihtaNeighbourhoodParkGround") != null, "Bihta district includes a DEM-conforming green-space pad")
     var park_tree_count := 0
