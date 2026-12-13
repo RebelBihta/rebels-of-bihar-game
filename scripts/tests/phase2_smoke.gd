@@ -147,6 +147,14 @@ func _run_tests() -> void:
         if (str(child.name).begins_with("PatnaPedestrianCrossing_Bar_") or str(child.name).begins_with("BihtaPedestrianCrossing_Bar_")) and child is MeshInstance3D and child.mesh != null:
             crossing_bar_count += 1
     _check(crossing_bar_count == 16, "Patna and Bihta crossings each have eight DEM-sampled marking bars")
+    var streetlight_count := 0
+    for child in landmark_root.get_children():
+        if (str(child.name).begins_with("PatnaStreetlight_") or str(child.name).begins_with("BihtaStreetlight_")) and child is Node3D:
+            var pole := child.get_node_or_null("Pole") as MeshInstance3D
+            var lamp := child.get_node_or_null("LampHead") as MeshInstance3D
+            if pole != null and pole.mesh is CylinderMesh and lamp != null and lamp.mesh is BoxMesh:
+                streetlight_count += 1
+    _check(streetlight_count == 8, "Patna and Bihta local corridors receive eight complete roadside streetlight fixtures")
     if patna_junction != null and patna_junction.mesh != null:
         var patna_junction_vertices: PackedVector3Array = patna_junction.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
         _check(patna_junction_vertices.size() >= 13, "Patna street junction has a triangulated paved surface")
