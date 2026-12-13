@@ -11,7 +11,8 @@ from pathlib import Path
 import numpy as np
 import rasterio
 from rasterio.enums import Resampling
-from rasterio.warp import from_bounds, reproject
+from rasterio.transform import from_bounds
+from rasterio.warp import reproject
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
