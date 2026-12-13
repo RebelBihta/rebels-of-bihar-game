@@ -178,7 +178,17 @@ func get_height_at_local_position(local_x: float, local_z: float) -> float:
     return lerpf(top, bottom, fy) * vertical_scale_m
 
 
-func _make_material(albedo: Texture2D) -> StandardMaterial3D:
+func _make_material(albedo: Texture2D) -> Material:
+    # Satellite imagery remains authoritative where it exists. DEM-only views
+    # use a procedural biome shader so lowlands, grassland and steep rocky
+    # slopes read as distinct terrain instead of one flat fallback tint.
+    if albedo == null:
+        var terrain_shader := load("res://shaders/bihta_ground.gdshader") as Shader
+        if terrain_shader != null:
+            var shader_material := ShaderMaterial.new()
+            shader_material.shader = terrain_shader
+            shader_material.set_shader_parameter("fallback_tint", fallback_ground_color)
+            return shader_material
     var material := StandardMaterial3D.new()
     material.roughness = 1.0
     material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
