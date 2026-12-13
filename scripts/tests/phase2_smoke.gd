@@ -80,6 +80,15 @@ func _run_tests() -> void:
     var bihta_junction = landmark_root.find_child("BihtaLocalStreetJunction", true, false)
     _check(patna_junction != null and patna_junction.mesh != null, "regional 3D map builds a terrain-conforming Patna street junction")
     _check(bihta_junction != null and bihta_junction.mesh != null, "regional 3D map builds a terrain-conforming Bihta street junction")
+    var patna_block_count := 0
+    var bihta_block_count := 0
+    for child in landmark_root.get_children():
+        if str(child.name).begins_with("PatnaStreetBlock_"):
+            patna_block_count += 1
+        elif str(child.name).begins_with("BihtaStreetBlock_"):
+            bihta_block_count += 1
+    _check(patna_block_count == 9, "Patna local street district has nine DEM-grounded building blockouts")
+    _check(bihta_block_count == 9, "Bihta local street district has nine DEM-grounded building blockouts")
     if patna_junction != null and patna_junction.mesh != null:
         var patna_junction_vertices: PackedVector3Array = patna_junction.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
         _check(patna_junction_vertices.size() >= 13, "Patna street junction has a triangulated paved surface")
