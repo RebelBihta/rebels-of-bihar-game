@@ -659,9 +659,13 @@ func _build_regional_road_kerb_pair(world_root: Node3D, terrain: Node3D, kerb_na
                 surface.add_index(a + 2)
                 surface.add_index(a + 3)
             surface.generate_normals()
+            var kerb_mesh := surface.commit()
+            if kerb_mesh == null:
+                push_warning("Skipping empty regional kerb mesh: " + kerb_name)
+                continue
             var kerb := MeshInstance3D.new()
             kerb.name = kerb_name + "_Kerb_" + str(int(side_sign)) + "_" + str(segment)
-            kerb.mesh = surface.commit()
+            kerb.mesh = kerb_mesh
             var material := StandardMaterial3D.new()
             material.albedo_color = Color(0.66, 0.65, 0.58)
             material.roughness = 0.96
@@ -700,9 +704,13 @@ func _build_regional_crossing(world_root: Node3D, terrain: Node3D, crossing_name
         surface.add_index(2)
         surface.add_index(3)
         surface.generate_normals()
+        var bar_mesh := surface.commit()
+        if bar_mesh == null:
+            push_warning("Skipping empty regional crossing bar: " + crossing_name)
+            continue
         var bar := MeshInstance3D.new()
         bar.name = crossing_name + "_Bar_" + str(bar_index)
-        bar.mesh = surface.commit()
+        bar.mesh = bar_mesh
         var material := StandardMaterial3D.new()
         material.albedo_color = Color(0.88, 0.87, 0.78)
         material.roughness = 0.9
@@ -749,9 +757,13 @@ func _build_regional_sidewalk_pair(world_root: Node3D, terrain: Node3D, sidewalk
                 surface.add_index(a + 2)
                 surface.add_index(a + 3)
             surface.generate_normals()
+            var sidewalk_mesh := surface.commit()
+            if sidewalk_mesh == null:
+                push_warning("Skipping empty regional sidewalk mesh: " + sidewalk_name)
+                continue
             var sidewalk := MeshInstance3D.new()
             sidewalk.name = sidewalk_name + "_Sidewalk_" + str(int(side_sign)) + "_" + str(segment)
-            sidewalk.mesh = surface.commit()
+            sidewalk.mesh = sidewalk_mesh
             var material := StandardMaterial3D.new()
             material.albedo_color = Color(0.54, 0.55, 0.51)
             material.roughness = 0.98
@@ -951,9 +963,13 @@ func _build_regional_green_space(world_root: Node3D, terrain: Node3D, park_name:
         surface.add_index(segment + 2)
         surface.add_index(segment + 1)
     surface.generate_normals()
+    var lawn_mesh := surface.commit()
+    if lawn_mesh == null:
+        push_warning("Skipping empty regional park ground mesh: " + park_name)
+        return
     var lawn := MeshInstance3D.new()
     lawn.name = park_name + "Ground"
-    lawn.mesh = surface.commit()
+    lawn.mesh = lawn_mesh
     var lawn_material := StandardMaterial3D.new()
     lawn_material.albedo_color = Color(0.16, 0.28, 0.17)
     lawn_material.roughness = 1.0
@@ -1016,9 +1032,13 @@ func _build_regional_junction(world_root: Node3D, terrain: Node3D, junction_name
         surface.add_index(a + 1)
         surface.add_index(a)
     surface.generate_normals()
+    var junction_mesh := surface.commit()
+    if junction_mesh == null:
+        push_warning("Skipping empty regional junction mesh: " + junction_name)
+        return
     var junction := MeshInstance3D.new()
     junction.name = junction_name
-    junction.mesh = surface.commit()
+    junction.mesh = junction_mesh
     var material := StandardMaterial3D.new()
     material.albedo_color = junction_color
     material.roughness = 0.96
@@ -1051,9 +1071,13 @@ func _build_regional_river(world_root: Node3D, terrain: Node3D) -> void:
         surface.add_index(a + 2)
         surface.add_index(a + 3)
     surface.generate_normals()
+    var river_mesh := surface.commit()
+    if river_mesh == null:
+        push_warning("Skipping empty regional Ganga river mesh")
+        return
     var river := MeshInstance3D.new()
     river.name = "RegionalGangaRiverCorridor"
-    river.mesh = surface.commit()
+    river.mesh = river_mesh
     var mat := StandardMaterial3D.new()
     mat.albedo_color = Color(0.08, 0.34, 0.52)
     mat.roughness = 0.24
@@ -1096,9 +1120,13 @@ func _build_regional_riverbank(world_root: Node3D, terrain: Node3D, points: Arra
         surface.add_index(a + 2)
         surface.add_index(a + 3)
     surface.generate_normals()
+    var bank_mesh := surface.commit()
+    if bank_mesh == null:
+        push_warning("Skipping empty regional Ganga bank mesh")
+        return
     var bank := MeshInstance3D.new()
     bank.name = "RegionalGangaBank_" + ("West" if bank_side < 0.0 else "East")
-    bank.mesh = surface.commit()
+    bank.mesh = bank_mesh
     var material := StandardMaterial3D.new()
     material.albedo_color = Color(0.36, 0.34, 0.23) if bank_side < 0.0 else Color(0.28, 0.36, 0.25)
     material.roughness = 0.98
@@ -1145,10 +1173,14 @@ func _build_regional_route(world_root: Node3D, terrain: Node3D, route_name: Stri
             surface.add_index(a + 2)
             surface.add_index(a + 3)
         surface.generate_normals()
+        var road_mesh := surface.commit()
+        if road_mesh == null:
+            push_warning("Skipping empty regional route mesh: " + route_name)
+            continue
 
         var road := MeshInstance3D.new()
         road.name = route_name + "_" + str(segment)
-        road.mesh = surface.commit()
+        road.mesh = road_mesh
         var mat := StandardMaterial3D.new()
         mat.albedo_color = route_color
         mat.roughness = 0.95
@@ -1253,9 +1285,13 @@ func _build_regional_ridge(parent: Node3D, terrain: Node3D, ridge_name: String, 
             surface.add_index(e)
     surface.generate_normals()
 
+    var ridge_mesh := surface.commit()
+    if ridge_mesh == null:
+        push_warning("Skipping empty regional ridge mesh: " + ridge_name)
+        return
     var ridge := MeshInstance3D.new()
     ridge.name = ridge_name
-    ridge.mesh = surface.commit()
+    ridge.mesh = ridge_mesh
     var material := StandardMaterial3D.new()
     material.albedo_color = ridge_color
     material.roughness = 1.0
