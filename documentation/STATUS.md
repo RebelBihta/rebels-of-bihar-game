@@ -756,3 +756,10 @@
 - Added a dedicated collectible med kit at the industrial entry to support a meaningful push/recovery decision.
 - Added smoke coverage for both ordered entry-cover positions and the med-kit pickup; expected combat-cover total is now 25.
 - Latest branch head 47d64332 passed both Godot Validation and Android Debug APK CI. This new gameplay batch is committed and awaits its own CI run. No device gameplay QA performed.
+
+
+## 2026-12-13 — Industrial loading-bay flank
+- Added three staggered, collidable low-cover positions around the industrial loading-bay approach to create a secondary flank instead of a single straight push.
+- Added a collectible 30-round carbine-ammo pickup at the loading bay.
+- Added deterministic route-order smoke checks for all three cover positions and the ammo pickup; combat-cover target is now 28.
+- The industrial-yard entry batch passed Godot Validation; Android Debug APK was still running at the last check. This follow-on batch awaits fresh CI. No device gameplay QA performed.
