@@ -432,7 +432,7 @@ func _run_tests() -> void:
     var enterable_house := scene.find_child("EnterableVillageHouse", true, false)
     _check(enterable_house != null and enterable_house.is_in_group("enterable_building"), "village includes a tagged enterable building shell")
     var enterable_houses: Array[Node] = get_nodes_in_group("enterable_building")
-    _check(enterable_houses.size() == 9, "four village houses, four market shops and one industrial container have enterable interiors")
+    _check(enterable_houses.size() == 10, "four village houses, four market shops, industrial container and tech control room have enterable interiors")
     var enterable_shop_count := 0
     for shop_index in range(4):
         var shop := scene.find_child("EnterableMarketShop_%02d" % shop_index, true, false)
@@ -490,6 +490,11 @@ func _run_tests() -> void:
     _check(industrial_container != null and industrial_container.get_node_or_null("ContainerFloor") != null and industrial_container.get_node_or_null("ContainerRoof") != null, "industrial container has a collidable floor and roof")
     _check(industrial_container != null and industrial_container.get_node_or_null("ContainerDoorLeft") != null and industrial_container.get_node_or_null("ContainerDoorRight") != null, "industrial container doorway is framed by side panels with a clear central opening")
     _check(industrial_container != null and industrial_container.get_node_or_null("IndustrialContainerLoot") != null, "industrial container contains its own collectible carbine ammo pickup")
+    var tech_room := scene.find_child("EnterableTechControlRoom", true, false)
+    _check(tech_room != null and tech_room.is_in_group("tech_base_interior"), "raised tech base has a tagged enterable control room")
+    _check(tech_room != null and tech_room.get_node_or_null("TechRoomFloor") != null and tech_room.get_node_or_null("TechRoomRoof") != null, "tech control room has collidable floor and roof")
+    _check(tech_room != null and tech_room.get_node_or_null("TechRoomFrontLeft") != null and tech_room.get_node_or_null("TechRoomFrontRight") != null, "tech room has a framed central entrance opening")
+    _check(tech_room != null and tech_room.get_node_or_null("TechControlRoomLoot") != null and tech_room.get_node_or_null("TechRoomStatusPanel") is Label3D, "tech room includes collectible ammo and a control-node status panel")
     _check(scene.find_child("VillageHouseRoofAmmoLoot", true, false) != null, "first village house has rooftop loot reachable by exterior stairs")
     _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "enterable house remains seated on the DEM foundation cap")
     _check(scene.find_child("VillageHouseFoundation_-80_25PerimeterSupport_1_0", true, false) != null, "enterable house foundation retains terrain-cut supports")
