@@ -208,6 +208,7 @@ func _build_regional_terrain_preview() -> void:
     terrain.set("generate_collision", false)
     terrain.scale = Vector3(1.0, 1.0, 0.888)
     world_root.add_child(terrain)
+    _build_regional_3d_landmarks(world_root, terrain)
     var environment_node := WorldEnvironment.new()
     var env := Environment.new()
     env.background_mode = Environment.BG_COLOR
@@ -231,6 +232,59 @@ func _build_regional_terrain_preview() -> void:
     regional_terrain_camera.look_at(Vector3.ZERO, Vector3.UP)
     world_root.add_child(regional_terrain_camera)
     regional_terrain_camera.current = true
+
+
+## Adds approximate 3D orientation markers to the regional relief view.
+## These are city/landmark reference points, not building footprints.
+func _build_regional_3d_landmarks(world_root: Node3D, terrain: Node3D) -> void:
+    var landmarks: Array[Dictionary] = [
+        {"name": "PATNA", "longitude": 85.1376, "latitude": 25.5941, "color": Color(1.0, 0.72, 0.30)},
+        {"name": "GANDHI MAIDAN", "longitude": 85.1417, "latitude": 25.6205, "color": Color(0.95, 0.86, 0.60)},
+        {"name": "GANGA RIVERFRONT", "longitude": 85.1450, "latitude": 25.6250, "color": Color(0.36, 0.72, 0.94)},
+        {"name": "BIHTA / AMHARA", "longitude": 84.87, "latitude": 25.56, "color": Color(1.0, 0.34, 0.32)},
+        {"name": "VAISHALI", "longitude": 85.13, "latitude": 25.99, "color": Color(0.92, 0.76, 0.38)},
+        {"name": "NALANDA", "longitude": 85.44, "latitude": 25.135, "color": Color(0.82, 0.72, 0.48)},
+        {"name": "RAJGIR HILLS", "longitude": 85.42, "latitude": 25.03, "color": Color(0.76, 0.72, 0.58)},
+        {"name": "BODH GAYA", "longitude": 84.99, "latitude": 24.696, "color": Color(0.70, 0.78, 0.60)},
+        {"name": "SASARAM", "longitude": 84.03, "latitude": 24.95, "color": Color(0.86, 0.68, 0.42)}
+    ]
+    for landmark in landmarks:
+        var longitude := float(landmark["longitude"])
+        var latitude := float(landmark["latitude"])
+        var world_x := ((longitude - 83.0) / 5.0) * 500000.0 - 250000.0
+        var local_z := ((28.0 - latitude) / 4.0) * 500000.0 - 250000.0
+        var world_z := local_z * 0.888
+        var ground_y := float(terrain.call("get_height_at_local_position", world_x, local_z))
+        var marker_color: Color = landmark["color"]
+
+        var marker_mesh := SphereMesh.new()
+        marker_mesh.radius = 1800.0
+        marker_mesh.height = 3600.0
+        var marker_material := StandardMaterial3D.new()
+        marker_material.albedo_color = marker_color
+        marker_material.emission_enabled = true
+        marker_material.emission = marker_color
+        marker_material.emission_energy_multiplier = 0.45
+        var marker := MeshInstance3D.new()
+        marker.name = "RegionalPOI_" + str(landmark["name"]).replace(" ", "_")
+        marker.mesh = marker_mesh
+        marker.material_override = marker_material
+        marker.position = Vector3(world_x, ground_y + 2200.0, world_z)
+        marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        world_root.add_child(marker)
+
+        var label := Label3D.new()
+        label.name = "RegionalLabel_" + str(landmark["name"]).replace(" ", "_")
+        label.text = str(landmark["name"])
+        label.position = Vector3(world_x, ground_y + 6500.0, world_z)
+        label.pixel_size = 8.0
+        label.font_size = 256
+        label.modulate = Color.WHITE
+        label.outline_size = 28
+        label.outline_modulate = Color(0.015, 0.025, 0.03, 0.96)
+        label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        label.no_depth_test = true
+        world_root.add_child(label)
 
 
 func _map_point(world_x: float, world_z: float) -> Vector2:
