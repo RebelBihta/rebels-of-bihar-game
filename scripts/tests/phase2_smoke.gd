@@ -15,13 +15,14 @@ func _scan_missing_meshes(node: Node, parent_path: String = "") -> int:
     var missing := 0
     for child in node.get_children():
         var child_path := parent_path + "/" + str(child.name)
-        if child is MeshInstance3D and child.mesh == null:
-            push_warning("MISSING_MESH_NODE: " + child_path)
-            missing += 1
+        if child is MeshInstance3D:
+            if child.mesh == null or child.mesh.get_surface_count() == 0:
+                push_warning("INVALID_MESH_NODE: " + child_path)
+                missing += 1
         elif child is MultiMeshInstance3D:
             var batch: MultiMesh = child.multimesh
-            if batch == null or batch.mesh == null:
-                push_warning("MISSING_MULTIMESH_RESOURCE: " + child_path)
+            if batch == null or batch.mesh == null or batch.mesh.get_surface_count() == 0:
+                push_warning("INVALID_MULTIMESH_RESOURCE: " + child_path)
                 missing += 1
         missing += _scan_missing_meshes(child, child_path)
     return missing
