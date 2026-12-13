@@ -811,6 +811,52 @@ func _build_regional_street_blocks(world_root: Node3D, terrain: Node3D, district
             world_root.add_child(building_body)
             _add_regional_roof_details(building, index, footprint_x, footprint_z, height, district_scale)
             _add_regional_facade_windows(building, footprint_x, footprint_z, height, district_scale)
+            _add_regional_building_entry(building, footprint_x, footprint_z, height, district_scale)
+
+
+## Recessed-looking entry door, side trims and a shallow canopy for district blockout readability.
+## The entry is visual only; the parent building collision is still solid and not enterable.
+func _add_regional_building_entry(building: MeshInstance3D, footprint_x: float, footprint_z: float, height: float, district_scale: float) -> void:
+    var door_width: float = minf(82.0 * district_scale, footprint_x * 0.22)
+    var door_height: float = minf(168.0 * district_scale, height * 0.34)
+    var door_depth := 14.0
+    var door_z: float = footprint_z * 0.5 + door_depth * 0.5 + 4.0
+    var door_y: float = -height * 0.5 + door_height * 0.5 + 8.0
+    var door_material := StandardMaterial3D.new()
+    door_material.albedo_color = Color(0.12, 0.20, 0.22)
+    door_material.metallic = 0.22
+    door_material.roughness = 0.68
+    var trim_material := StandardMaterial3D.new()
+    trim_material.albedo_color = Color(0.63, 0.58, 0.46)
+    trim_material.roughness = 0.86
+    var door := MeshInstance3D.new()
+    door.name = "EntryDoorVisual"
+    var door_mesh := BoxMesh.new()
+    door_mesh.size = Vector3(door_width, door_height, door_depth)
+    door.mesh = door_mesh
+    door.position = Vector3(0.0, door_y, door_z)
+    door.material_override = door_material
+    door.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    building.add_child(door)
+    for side in [-1.0, 1.0]:
+        var trim := MeshInstance3D.new()
+        trim.name = "EntrySideTrim_" + ("L" if side < 0.0 else "R")
+        var trim_mesh := BoxMesh.new()
+        trim_mesh.size = Vector3(10.0 * district_scale, door_height + 18.0, 22.0)
+        trim.mesh = trim_mesh
+        trim.position = Vector3(side * (door_width * 0.5 + 7.0), door_y, door_z + 2.0)
+        trim.material_override = trim_material
+        trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        building.add_child(trim)
+    var canopy := MeshInstance3D.new()
+    canopy.name = "EntryCanopy"
+    var canopy_mesh := BoxMesh.new()
+    canopy_mesh.size = Vector3(door_width + 54.0 * district_scale, 16.0, 72.0 * district_scale)
+    canopy.mesh = canopy_mesh
+    canopy.position = Vector3(0.0, door_y + door_height * 0.5 + 20.0, door_z + 22.0)
+    canopy.material_override = trim_material
+    canopy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    building.add_child(canopy)
 
 
 ## Batches front- and side-facing window panels into one MultiMesh per building.
