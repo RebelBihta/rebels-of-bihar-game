@@ -1,78 +1,123 @@
 extends Control
-## Phase 1 main menu. Ranked mode is shown as locked: it is not built yet.
+## Cinematic boot / launch sequence. Skippable on touch, keyboard or mouse.
 
 const UIStyle := preload("res://scripts/ui/ui_style.gd")
-const SettingsMenu := preload("res://scripts/ui/settings_menu.gd")
-const TEST_GROUND := "res://scenes/gameplay/test_ground.tscn"
+const LOBBY_SCENE := "res://scenes/lobby/lobby.tscn"
+
+var _launching := false
 
 
 func _ready() -> void:
     get_tree().paused = false
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-    _build_ui()
+    _build_launch_screen()
+    _play_launch_sequence()
 
 
-func _build_ui() -> void:
+func _build_launch_screen() -> void:
     var bg := ColorRect.new()
-    bg.color = UIStyle.DARK
+    bg.color = Color(0.012, 0.018, 0.03)
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
 
-    var bar := ColorRect.new()
-    bar.color = UIStyle.RED
-    bar.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-    bar.offset_right = 8
-    add_child(bar)
+    var glow := ColorRect.new()
+    glow.color = Color(0.48, 0.035, 0.055, 0.18)
+    glow.position = Vector2(-260, 0)
+    glow.size = Vector2(560, 720)
+    glow.rotation = -0.16
+    glow.name = "LaunchGlow"
+    add_child(glow)
+
+    var top_line := ColorRect.new()
+    top_line.color = UIStyle.RED
+    top_line.position = Vector2(0, 0)
+    top_line.size = Vector2(0, 3)
+    top_line.name = "LaunchLine"
+    add_child(top_line)
 
     var center := CenterContainer.new()
     center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(center)
 
-    var box := VBoxContainer.new()
-    box.add_theme_constant_override("separation", 14)
-    box.custom_minimum_size.x = 380
-    center.add_child(box)
+    var stack := VBoxContainer.new()
+    stack.alignment = BoxContainer.ALIGNMENT_CENTER
+    stack.add_theme_constant_override("separation", 12)
+    center.add_child(stack)
 
-    var title := UIStyle.make_label("REBELS OF BIHAR", 52, Color.WHITE)
+    var emblem := UIStyle.make_label("R  /  B", 25, Color(0.92, 0.16, 0.22))
+    emblem.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    stack.add_child(emblem)
+
+    var title := UIStyle.make_label("REBELS OF BIHAR", 48, Color(0.94, 0.96, 1.0))
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    box.add_child(title)
+    title.modulate.a = 0.0
+    title.name = "LaunchTitle"
+    stack.add_child(title)
 
-    var sub := UIStyle.make_label("BATTLE ROYAL", 26, UIStyle.RED)
-    sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    box.add_child(sub)
+    var subtitle := UIStyle.make_label("BATTLE ROYAL", 21, Color(0.9, 0.16, 0.2))
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.modulate.a = 0.0
+    subtitle.name = "LaunchSubtitle"
+    stack.add_child(subtitle)
 
-    box.add_child(Control.new())
+    var tagline := UIStyle.make_label("THE ISLAND IS YOURS. WRITE YOUR LEGEND.", 12, Color(0.55, 0.62, 0.72))
+    tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    tagline.modulate.a = 0.0
+    tagline.name = "LaunchTagline"
+    stack.add_child(tagline)
 
-    box.add_child(_button("TRAINING GROUND  (offline prototype)", _on_play))
-    var ranked := _button("RANKED  (locked: coming in a later phase)", Callable())
-    ranked.disabled = true
-    box.add_child(ranked)
-    box.add_child(_button("SETTINGS", _on_settings))
-    if not OS.has_feature("web"):
-        box.add_child(_button("QUIT", _on_quit))
+    var progress := ProgressBar.new()
+    progress.custom_minimum_size = Vector2(260, 4)
+    progress.show_percentage = false
+    progress.modulate.a = 0.0
+    progress.name = "LaunchProgress"
+    stack.add_child(progress)
 
-    var foot := UIStyle.make_label("Phase 1 prototype  |  offline only  |  no online features yet", 14, Color(0.55, 0.55, 0.6))
-    foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    box.add_child(foot)
-
-
-func _button(text: String, handler: Callable) -> Button:
-    var b := Button.new()
-    b.text = text
-    b.custom_minimum_size = Vector2(380, 62)
-    UIStyle.style_button(b, 20)
-    if handler.is_valid():
-        b.pressed.connect(handler)
-    return b
-
-
-func _on_play() -> void:
-    get_tree().change_scene_to_file(TEST_GROUND)
+    var hint := UIStyle.make_label("TAP / PRESS ANY KEY TO SKIP", 11, Color(0.42, 0.48, 0.58))
+    hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    hint.modulate.a = 0.0
+    hint.name = "LaunchHint"
+    stack.add_child(hint)
 
 
-func _on_settings() -> void:
-    add_child(SettingsMenu.new())
+func _play_launch_sequence() -> void:
+    var title: Control = get_node("CenterContainer/VBoxContainer/LaunchTitle")
+    var subtitle: Control = get_node("CenterContainer/VBoxContainer/LaunchSubtitle")
+    var tagline: Control = get_node("CenterContainer/VBoxContainer/LaunchTagline")
+    var progress: ProgressBar = get_node("CenterContainer/VBoxContainer/LaunchProgress")
+    var hint: Control = get_node("CenterContainer/VBoxContainer/LaunchHint")
+    var line: ColorRect = get_node("LaunchLine")
+
+    var tween := create_tween()
+    tween.set_parallel(true)
+    tween.tween_property(line, "size:x", 1280.0, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    tween.tween_property(title, "modulate:a", 1.0, 0.75).set_delay(0.2)
+    tween.tween_property(subtitle, "modulate:a", 1.0, 0.6).set_delay(0.65)
+    tween.tween_property(tagline, "modulate:a", 1.0, 0.6).set_delay(0.95)
+    tween.tween_property(progress, "modulate:a", 1.0, 0.25).set_delay(1.0)
+    tween.tween_property(hint, "modulate:a", 1.0, 0.4).set_delay(1.1)
+    tween.set_parallel(false)
+    tween.tween_property(progress, "value", 100.0, 0.8)
+    await tween.finished
+    if not _launching:
+        _open_lobby()
 
 
-func _on_quit() -> void:
-    get_tree().quit()
+func _input(event: InputEvent) -> void:
+    if _launching:
+        return
+    if event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch:
+        if event is InputEventKey and not event.pressed:
+            return
+        if event is InputEventMouseButton and not event.pressed:
+            return
+        if event is InputEventScreenTouch and not event.pressed:
+            return
+        _open_lobby()
+
+
+func _open_lobby() -> void:
+    if _launching:
+        return
+    _launching = true
+    get_tree().change_scene_to_file(LOBBY_SCENE)
