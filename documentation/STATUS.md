@@ -504,3 +504,10 @@
 - Added Phase 2 smoke-test assertions for all nine marker/label pairs and explicit Rajgir Hills and Ganga Riverfront labels.
 - The regional DEM remains an overview raster. Detailed city blocks, roads, river geometry, structures and playable terrain streaming are still future map-production work.
 - Source changes are committed on the existing draft PR branch. The latest GitHub Actions push run was skipped, so engine parsing, scene startup and visual behavior have not been verified by CI or on device.
+
+
+## 2026-12-13 — Bihar regional full-layout blockout
+- Expanded the regional 3D relief preview beyond point markers with a schematic Ganga river corridor, connecting route spines, low-rise city mass clusters for Patna, Bihta, Gaya, Nalanda, Sasaram and Vaishali, and a distinct Rajgir ridge mass.
+- All city anchors and route/riverside samples use the regional map's shared longitude/latitude-to-local-coordinate transform and DEM height sampler. The forms are deliberately map-scale orientation geometry, not surveyed roads, exact river banks, detailed city assets or a fully playable statewide map.
+- Added smoke assertions for the river corridor, city masses, Rajgir hill mass and route segments.
+- Android/device QA remains postponed. The new source has not yet passed a fresh Godot workflow; check the next GitHub Actions run before treating it as validated.
