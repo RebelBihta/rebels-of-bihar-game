@@ -634,3 +634,5 @@
 - Promoted the rifle visual's hand-socket offset to a named constant and named the pistol-grip contact mesh.
 - Added a Phase 2 regression assertion that the pistol-grip centre lands at the right-hand socket origin, plus a check that the explicit offset is applied.
 - This verifies procedural mesh/socket geometry mathematically; it does not replace visual validation of the imported soldier's hand pose or finger wrap on a device.
+
+- Follow-up CI caught an important motion-update regression: the weapon's recoil/bob controller was reading a zero home offset, overwriting the socket alignment after the first frame. The home offset is now initialized from the grip invariant so normal motion updates preserve hand placement.
