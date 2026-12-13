@@ -528,11 +528,22 @@ func _run_tests() -> void:
             yard_entry_valid = false
     _check(yard_entry_valid, "industrial yard entry has two ordered staggered cover positions")
     _check(scene.find_child("IndustrialYardEntryMedkit", true, false) != null, "industrial yard entry includes a collectible med kit")
+    var loading_bay: Array[Node] = get_nodes_in_group("industrial_loading_bay")
+    var loading_bay_valid := loading_bay.size() == 3
+    var loading_bay_by_order: Dictionary = {}
+    for bay_piece in loading_bay:
+        loading_bay_by_order[int(bay_piece.get_meta("route_order", -1))] = bay_piece
+    for bay_index in 3:
+        var bay_piece: Node = loading_bay_by_order.get(bay_index)
+        if bay_piece == null or not bay_piece.name.begins_with("IndustrialLoadingBayCover_"):
+            loading_bay_valid = false
+    _check(loading_bay_valid, "industrial loading bay has three ordered flank-cover positions")
+    _check(scene.find_child("IndustrialLoadingBayAmmo", true, false) != null, "industrial loading bay includes collectible carbine ammo")
     _check(scene.find_child("VillageHouseRoofAmmoLoot", true, false) != null, "first village house has rooftop loot reachable by exterior stairs")
     _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "enterable house remains seated on the DEM foundation cap")
     _check(scene.find_child("VillageHouseFoundation_-80_25PerimeterSupport_1_0", true, false) != null, "enterable house foundation retains terrain-cut supports")
     var combat_cover: Array[Node] = get_nodes_in_group("combat_cover")
-    _check(combat_cover.size() == 25, "market, village, industrial, tech-base and connected-route cover props are generated")
+    _check(combat_cover.size() == 28, "market, village, industrial, tech-base and connected-route cover props are generated")
     var market_alley_cover: Array[Node] = get_nodes_in_group("market_alley_combat_route")
     _check(market_alley_cover.size() == 2, "two collidable cover positions flank the shared Bihta market alley")
     for alley_cover_index in market_alley_cover.size():
