@@ -35,6 +35,7 @@ func _ready() -> void:
         satellite_texture = load("res://assets/maps/bihar/bihta_satellite.png") as Texture2D
     _build_3d_terrain_preview()
     _set_minimap_layout()
+    _sync_terrain_viewport()
     queue_redraw()
 
 
