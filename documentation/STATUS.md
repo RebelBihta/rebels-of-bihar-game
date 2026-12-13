@@ -525,3 +525,10 @@
 - Added slope-aware rock blending, a higher-elevation rocky tint, lowland wet-soil tint and multi-scale surface noise for more legible Bihar plains and Rajgir-style relief in the regional overview.
 - Added Phase 2 smoke assertions that the DEM-only material resolves to a ShaderMaterial with the terrain shader assigned.
 - This is procedural material variation over the current DEM, not new elevation data, surveyed land-cover classification or finished authored city assets. Fresh Godot/Android CI is required before calling this pass validated; device visual QA remains postponed.
+
+
+## 2026-12-13 — DEM terrain chunk lighting continuity
+- Terrain vertex normals are now derived from neighboring samples in the shared height raster rather than generated independently from each chunk's local triangles.
+- Adjacent terrain chunks therefore use consistent DEM gradients along shared boundaries, reducing visible lighting seams while preserving the existing chunk mesh, LOD and collision layout.
+- Added a synthetic sloped-heightmap smoke assertion that checks the generated normal tilts against the elevation gradient.
+- This improves shading continuity only; it does not add new elevation detail or replace visual QA on the target device.
