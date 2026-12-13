@@ -294,6 +294,18 @@ func _run_tests() -> void:
     _check(int(battle_map.get("satellite_zoom")) == 1, "satellite map starts at a full 6 km view")
     _check(battle_map.has_method("_map_point"), "satellite map exposes world-to-screen coordinate projection")
     _check(battle_map.get("satellite_center") is Vector2, "satellite map tracks its player-centred view origin")
+    _check(battle_map.has_method("_bihta_local_to_geo"), "live player position converts from Bihta DEM coordinates to WGS84")
+    _check(battle_map.has_method("_regional_geo_to_screen"), "regional 3D map projects live WGS84 player coordinates to its viewport")
+    _check(battle_map.has_method("_draw_live_player_telemetry"), "3D map HUD exposes live player elevation and heading")
+    var bihta_origin_geo: Vector2 = battle_map.call("_bihta_local_to_geo", Vector3.ZERO)
+    _check(is_equal_approx(bihta_origin_geo.x, 84.87) and is_equal_approx(bihta_origin_geo.y, 25.557), "Bihta local map origin aligns to the DEM's WGS84 centre")
+    battle_map.set("map_rect", Rect2(Vector2.ZERO, Vector2(1000.0, 1000.0)))
+    var regional_center: Vector2 = battle_map.call("_regional_geo_to_screen", 85.5, 26.0)
+    _check(regional_center.distance_to(Vector2(500.0, 500.0)) < 0.01, "regional geographic projection places the DEM centre at map centre")
+    battle_map.set("satellite_center", Vector2(25.0, -12.0))
+    battle_map.set("world_extent", 140.0)
+    var centred_player_pin: Vector2 = battle_map.call("_map_point", 25.0, -12.0)
+    _check(centred_player_pin.distance_to(Vector2(500.0, 500.0)) < 0.01, "live minimap projection keeps the player marker centred while terrain camera follows")
     var regional_dem_texture := load("res://assets/maps/bihar/bihar_region_dem.png") as Texture2D
     var regional_dem_image: Image = regional_dem_texture.get_image() if regional_dem_texture != null else null
     var regional_dem_metadata = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/bihar/bihar_region_dem_metadata.json"))
