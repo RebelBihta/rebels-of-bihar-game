@@ -682,3 +682,11 @@
 - Added regression coverage for all four connector meshes/collision bodies and the shared alley.
 - The first doorway regression run exposed a test-inspection issue (collision dimensions were not exposed to the test); the shop geometry itself parsed and the match scene started. Added explicit collision-size metadata and changed the test to validate the actual split-wall gap using that metadata.
 - Latest head after this batch is awaiting Godot and Android CI. No device gameplay QA has been performed.
+
+
+## 2026-12-13 — Village pedestrian network
+- Added three DEM-conforming paths from the three enterable village house entrances to two shared village pedestrian lanes.
+- Each path/lane is generated from terrain samples and receives matching static trimesh collision.
+- Phase 2 smoke coverage now checks all three house connectors and both shared lanes.
+- Corrected the market alley connector parse issue by explicitly typing its sampled X coordinate as float. Android export passed for the earlier market alley commit; the corrected parser and village-network batch are awaiting fresh Godot and Android CI.
+- Practice-ground village paths are schematic gameplay connectors, not surveyed real-world streets. Device testing remains postponed.
