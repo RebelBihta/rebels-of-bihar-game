@@ -35,7 +35,9 @@ func _ready() -> void:
     custom_minimum_size = Vector2(154, 154)
     if ResourceLoader.exists("res://assets/maps/bihar/bihta_satellite.png"):
         satellite_texture = load("res://assets/maps/bihar/bihta_satellite.png") as Texture2D
+    print("MAP_DIAG: local_terrain_preview_begin")
     _build_3d_terrain_preview()
+    print("MAP_DIAG: local_terrain_preview_complete")
     _set_minimap_layout()
     _sync_terrain_viewport()
     queue_redraw()
@@ -171,6 +173,7 @@ func _build_3d_terrain_preview() -> void:
     # keeps the measured DEM elevations and collision unchanged.
     terrain.scale = Vector3(1.0, 12.0, 1.0)
     world_root.add_child(terrain)
+    print("MAP_DIAG: local_dem_terrain_added")
 
     var map_environment := WorldEnvironment.new()
     var environment := Environment.new()
@@ -197,7 +200,9 @@ func _build_3d_terrain_preview() -> void:
     world_root.add_child(terrain_camera)
     terrain_camera.look_at(Vector3.ZERO, Vector3.UP)
     terrain_camera.current = true
+    print("MAP_DIAG: before_regional_preview")
     _build_regional_terrain_preview()
+    print("MAP_DIAG: after_regional_preview")
 
 
 func _build_regional_terrain_preview() -> void:
@@ -229,8 +234,11 @@ func _build_regional_terrain_preview() -> void:
     terrain.set("generate_collision", false)
     terrain.scale = Vector3(1.0, 1.0, 0.888)
     world_root.add_child(terrain)
+    print("MAP_DIAG: regional_dem_terrain_added")
     _build_regional_3d_landmarks(world_root, terrain)
+    print("MAP_DIAG: regional_landmarks_complete")
     _build_regional_full_layout(world_root, terrain)
+    print("MAP_DIAG: regional_full_layout_complete")
     regional_player_terrain = terrain
     _build_regional_live_player_marker(world_root)
     var environment_node := WorldEnvironment.new()
@@ -392,7 +400,10 @@ func _regional_world_position(longitude: float, latitude: float, terrain: Node3D
 
 
 func _build_regional_full_layout(world_root: Node3D, terrain: Node3D) -> void:
+    print("MAP_DIAG: full_layout_river_begin")
     _build_regional_river(world_root, terrain)
+    print("MAP_DIAG: full_layout_river_complete")
+    print("MAP_DIAG: full_layout_main_routes_begin")
     _build_regional_route(world_root, terrain, "RegionalNHRoute", [
         Vector2(84.03, 24.95), Vector2(84.87, 25.56), Vector2(85.1376, 25.5941),
         Vector2(85.44, 25.135), Vector2(85.42, 25.03)
@@ -400,14 +411,18 @@ func _build_regional_full_layout(world_root: Node3D, terrain: Node3D) -> void:
     _build_regional_route(world_root, terrain, "RegionalNorthRoute", [
         Vector2(84.87, 25.56), Vector2(85.13, 25.99), Vector2(85.1376, 25.5941)
     ], Color(0.72, 0.76, 0.68), 520.0)
+    print("MAP_DIAG: full_layout_city_clusters_begin")
     _build_regional_city_cluster(world_root, terrain, "PATNA", 85.1376, 25.5941, 1.0)
     _build_regional_city_cluster(world_root, terrain, "BIHTA", 84.87, 25.56, 0.55)
     _build_regional_city_cluster(world_root, terrain, "GAYA", 84.99, 24.696, 0.62)
     _build_regional_city_cluster(world_root, terrain, "NALANDA", 85.44, 25.135, 0.42)
     _build_regional_city_cluster(world_root, terrain, "SASARAM", 84.03, 24.95, 0.42)
     _build_regional_city_cluster(world_root, terrain, "VAISHALI", 85.13, 25.99, 0.35)
+    print("MAP_DIAG: full_layout_city_clusters_complete")
     _build_regional_local_streets(world_root, terrain)
+    print("MAP_DIAG: full_layout_local_streets_complete")
     _build_regional_hill_mass(world_root, terrain)
+    print("MAP_DIAG: full_layout_hills_complete")
 
 
 ## Schematic local street spines around Patna and Bihta, following regional DEM.
