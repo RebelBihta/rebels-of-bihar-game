@@ -52,7 +52,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          godot --headless --verbose --path . --quit-after 3 2>&1 | tee /tmp/godot-main.log
+          godot --headless --verbose --path . --quit-after 180 2>&1 | tee /tmp/godot-main.log
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|InputMap action|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-main.log; then
             exit 1
           fi
