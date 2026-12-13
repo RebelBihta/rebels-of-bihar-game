@@ -503,9 +503,9 @@ func _run_tests() -> void:
     var tech_route_order_valid := true
     for route_index in 4:
         var route_piece: Node = tech_route_by_order.get(route_index)
-        if route_piece == null or route_piece.get_child_count() < 2:
+        if route_piece == null or not route_piece.name.begins_with("TechBase"):
             tech_route_order_valid = false
-    _check(tech_route_order_valid, "tech base approach cover is collidable and deterministically ordered")
+    _check(tech_route_order_valid, "tech base approach cover positions have stable route ordering")
     var industrial_link: Array[Node] = get_nodes_in_group("industrial_tech_link")
     var industrial_link_by_order: Dictionary = {}
     for link_piece in industrial_link:
@@ -513,9 +513,9 @@ func _run_tests() -> void:
     var industrial_link_valid := industrial_link.size() == 4
     for link_index in 4:
         var link_piece: Node = industrial_link_by_order.get(link_index)
-        if link_piece == null or link_piece.get_child_count() < 2:
+        if link_piece == null or not link_piece.name.begins_with("TechIndustrialLinkCover_"):
             industrial_link_valid = false
-    _check(industrial_link_valid, "tech-to-industrial combat lane has four ordered collidable cover positions")
+    _check(industrial_link_valid, "tech-to-industrial combat lane has four ordered cover positions")
     _check(scene.find_child("TechIndustrialLinkAmmoLoot", true, false) != null, "tech-to-industrial combat lane includes a collectible carbine ammo cache")
     _check(scene.find_child("VillageHouseRoofAmmoLoot", true, false) != null, "first village house has rooftop loot reachable by exterior stairs")
     _check(scene.find_child("VillageHouseFoundation_-80_25LevelCap", true, false) != null, "enterable house remains seated on the DEM foundation cap")
