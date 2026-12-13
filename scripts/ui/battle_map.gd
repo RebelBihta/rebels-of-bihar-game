@@ -123,6 +123,9 @@ func _build_3d_terrain_preview() -> void:
     terrain.set("grid_resolution", 257)
     terrain.set("chunks_per_axis", 2)
     terrain.set("generate_collision", false)
+    # Visual-only vertical exaggeration for the map preview. Gameplay terrain
+    # keeps the measured DEM elevations and collision unchanged.
+    terrain.scale = Vector3(1.0, 12.0, 1.0)
     world_root.add_child(terrain)
 
     var map_environment := WorldEnvironment.new()
@@ -218,7 +221,7 @@ func _overview_point(nx: float, ny: float) -> Vector2:
 
 func _draw_satellite_map() -> void:
     draw_string(ThemeDB.fallback_font, Vector2(22, 32), "BIHTA / AMHARA  •  SATELLITE MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
-    draw_string(ThemeDB.fallback_font, Vector2(22, 55), "COPERNICUS SENTINEL-2  •  6 KM AREA  •  NORTH UP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
+    draw_string(ThemeDB.fallback_font, Vector2(22, 55), ("COPERNICUS DEM  •  6 KM BIHTA AREA  •  RELIEF ENHANCED FOR DISPLAY" if terrain_3d_mode else "COPERNICUS SENTINEL-2  •  6 KM AREA  •  NORTH UP"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.88, 0.82))
     var map_side := minf(size.x - 36.0, size.y - 210.0)
     map_rect = Rect2(Vector2((size.x - map_side) * 0.5, 70), Vector2(map_side, map_side))
     # Centre the image crop on the live player and expose 1x / 2x / 4x zoom.
@@ -267,7 +270,7 @@ func _draw_satellite_map() -> void:
         var tip := live_pos + Vector2(sin(heading), -cos(heading)) * 9.0
         draw_line(live_pos, tip, Color.WHITE, 2.0)
 
-    draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 48), ("COPERNICUS DEM 3D TERRAIN" if terrain_3d_mode else "SENTINEL-2 SATELLITE IMAGERY") + "  •  1x / 2x / 4x", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.92, 0.95, 0.92))
+    draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 48), ("LOCAL BIHTA 3D RELIEF  •  NOT FULL BIHAR DEM" if terrain_3d_mode else "SENTINEL-2 SATELLITE IMAGERY") + "  •  1x / 2x / 4x", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.92, 0.95, 0.92))
     draw_rect(Rect2(size.x - 190, map_rect.end.y + 14, 58, 42), Color(0.12, 0.22, 0.18, 0.96), true)
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 175, map_rect.end.y + 41), "−", HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color.WHITE)
     draw_rect(Rect2(size.x - 120, map_rect.end.y + 14, 58, 42), Color(0.12, 0.22, 0.18, 0.96), true)
