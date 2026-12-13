@@ -749,3 +749,10 @@
 - The first route validation relied on scene-child collision-node assumptions that did not hold in the headless regression run.
 - Reworked the route assertions to verify explicit route-order metadata and stable generated node identities; collision creation remains in the shared _box helper with collide=true for each route cover.
 - New Godot and Android CI runs are pending for the latest regression-test correction. The previous Android export succeeded; device gameplay QA remains postponed.
+
+
+## 2026-12-13 — Industrial-yard entry combat lane
+- Extended the northbound Tech Base-to-Industrial route with two staggered collidable entry barriers, retaining a clear offset service-lane gap.
+- Added a dedicated collectible med kit at the industrial entry to support a meaningful push/recovery decision.
+- Added smoke coverage for both ordered entry-cover positions and the med-kit pickup; expected combat-cover total is now 25.
+- Latest branch head 47d64332 passed both Godot Validation and Android Debug APK CI. This new gameplay batch is committed and awaits its own CI run. No device gameplay QA performed.
