@@ -448,12 +448,12 @@ func _run_tests() -> void:
             _check(shop.get_node_or_null("InteriorCounter") is StaticBody3D and shop.get_node_or_null("InteriorShelf") is StaticBody3D, "market shop %02d has interior cover obstacles" % shop_index)
             _check(shop.get_node_or_null("ShopSignText") is Label3D and shop.get_node_or_null("MarketShopLoot_%02d" % shop_index) != null, "market shop %02d has sign and collectible interior loot" % shop_index)
             if left_wall != null and right_wall != null:
-                var left_shape := left_wall.get_node_or_null("CollisionShape3D") as CollisionShape3D
-                var right_shape := right_wall.get_node_or_null("CollisionShape3D") as CollisionShape3D
-                if left_shape != null and right_shape != null and left_shape.shape is BoxShape3D and right_shape.shape is BoxShape3D:
-                    var doorway_gap := right_wall.position.x - (left_wall.position.x + (left_shape.shape as BoxShape3D).size.x * 0.5) - (right_shape.shape as BoxShape3D).size.x * 0.5
-                    _check(is_equal_approx(doorway_gap, 1.8), "market shop %02d keeps a clear 1.8 m doorway" % shop_index)
-                    enterable_shop_count += 1
+                var left_size: Vector3 = left_wall.get_meta("collision_size", Vector3.ZERO)
+                var right_size: Vector3 = right_wall.get_meta("collision_size", Vector3.ZERO)
+                var doorway_gap := right_wall.position.x - (left_wall.position.x + left_size.x * 0.5) - right_size.x * 0.5
+                _check(left_size.x > 0.0 and right_size.x > 0.0, "market shop %02d front walls expose collision dimensions" % shop_index)
+                _check(is_equal_approx(doorway_gap, 1.8), "market shop %02d keeps a clear 1.8 m doorway" % shop_index)
+                enterable_shop_count += 1
     _check(enterable_shop_count == 4, "all four Bihta market shops have validated collision-free entrance gaps")
     _check(scene.find_child("VillageHouseAmmoLoot", true, false) != null, "first enterable village house contains a collectible ammo pickup")
     _check(scene.find_child("VillageHouseAmmoLoot_-66_45", true, false) != null and scene.find_child("VillageHouseAmmoLoot_-52_25", true, false) != null, "other enterable houses contain separate interior loot")
