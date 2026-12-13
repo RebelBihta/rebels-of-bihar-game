@@ -660,7 +660,7 @@ func _build_regional_road_kerb_pair(world_root: Node3D, terrain: Node3D, kerb_na
                 surface.add_index(a + 3)
             surface.generate_normals()
             var kerb_mesh := surface.commit()
-            if kerb_mesh == null:
+            if kerb_mesh == null or kerb_mesh.get_surface_count() == 0:
                 push_warning("Skipping empty regional kerb mesh: " + kerb_name)
                 continue
             var kerb := MeshInstance3D.new()
@@ -705,7 +705,7 @@ func _build_regional_crossing(world_root: Node3D, terrain: Node3D, crossing_name
         surface.add_index(3)
         surface.generate_normals()
         var bar_mesh := surface.commit()
-        if bar_mesh == null:
+        if bar_mesh == null or bar_mesh.get_surface_count() == 0:
             push_warning("Skipping empty regional crossing bar: " + crossing_name)
             continue
         var bar := MeshInstance3D.new()
@@ -758,7 +758,7 @@ func _build_regional_sidewalk_pair(world_root: Node3D, terrain: Node3D, sidewalk
                 surface.add_index(a + 3)
             surface.generate_normals()
             var sidewalk_mesh := surface.commit()
-            if sidewalk_mesh == null:
+            if sidewalk_mesh == null or sidewalk_mesh.get_surface_count() == 0:
                 push_warning("Skipping empty regional sidewalk mesh: " + sidewalk_name)
                 continue
             var sidewalk := MeshInstance3D.new()
@@ -964,7 +964,7 @@ func _build_regional_green_space(world_root: Node3D, terrain: Node3D, park_name:
         surface.add_index(segment + 1)
     surface.generate_normals()
     var lawn_mesh := surface.commit()
-    if lawn_mesh == null:
+    if lawn_mesh == null or lawn_mesh.get_surface_count() == 0:
         push_warning("Skipping empty regional park ground mesh: " + park_name)
         return
     var lawn := MeshInstance3D.new()
@@ -1033,7 +1033,7 @@ func _build_regional_junction(world_root: Node3D, terrain: Node3D, junction_name
         surface.add_index(a)
     surface.generate_normals()
     var junction_mesh := surface.commit()
-    if junction_mesh == null:
+    if junction_mesh == null or junction_mesh.get_surface_count() == 0:
         push_warning("Skipping empty regional junction mesh: " + junction_name)
         return
     var junction := MeshInstance3D.new()
@@ -1072,7 +1072,7 @@ func _build_regional_river(world_root: Node3D, terrain: Node3D) -> void:
         surface.add_index(a + 3)
     surface.generate_normals()
     var river_mesh := surface.commit()
-    if river_mesh == null:
+    if river_mesh == null or river_mesh.get_surface_count() == 0:
         push_warning("Skipping empty regional Ganga river mesh")
         return
     var river := MeshInstance3D.new()
@@ -1121,7 +1121,7 @@ func _build_regional_riverbank(world_root: Node3D, terrain: Node3D, points: Arra
         surface.add_index(a + 3)
     surface.generate_normals()
     var bank_mesh := surface.commit()
-    if bank_mesh == null:
+    if bank_mesh == null or bank_mesh.get_surface_count() == 0:
         push_warning("Skipping empty regional Ganga bank mesh")
         return
     var bank := MeshInstance3D.new()
@@ -1174,7 +1174,7 @@ func _build_regional_route(world_root: Node3D, terrain: Node3D, route_name: Stri
             surface.add_index(a + 3)
         surface.generate_normals()
         var road_mesh := surface.commit()
-        if road_mesh == null:
+        if road_mesh == null or road_mesh.get_surface_count() == 0:
             push_warning("Skipping empty regional route mesh: " + route_name)
             continue
 
@@ -1286,7 +1286,7 @@ func _build_regional_ridge(parent: Node3D, terrain: Node3D, ridge_name: String, 
     surface.generate_normals()
 
     var ridge_mesh := surface.commit()
-    if ridge_mesh == null:
+    if ridge_mesh == null or ridge_mesh.get_surface_count() == 0:
         push_warning("Skipping empty regional ridge mesh: " + ridge_name)
         return
     var ridge := MeshInstance3D.new()
