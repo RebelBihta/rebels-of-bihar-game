@@ -904,6 +904,29 @@ func _build_combat_cover() -> void:
     yard_medkit.position = Vector3(76.0, 0.3, -65.0)
     add_child(yard_medkit)
 
+    # Side loading-bay flank: three low pieces give attackers and defenders
+    # alternating hard-cover choices around the container approach.
+    var loading_bay_points: Array[Vector3] = [
+        Vector3(94.0, 0.62, -70.0),
+        Vector3(78.0, 0.62, -88.0),
+        Vector3(58.0, 0.62, -76.0)
+    ]
+    for bay_index in loading_bay_points.size():
+        var bay_cover := _box(loading_bay_points[bay_index], Vector3(3.6, 1.15, 0.8), steel, Vector3(0.0, 90.0, 0.0), true, true)
+        bay_cover.name = "IndustrialLoadingBayCover_%02d" % bay_index
+        bay_cover.add_to_group("combat_cover")
+        bay_cover.add_to_group("industrial_loading_bay")
+        bay_cover.set_meta("route_order", bay_index)
+
+    var bay_ammo := LootPickupScript.new()
+    bay_ammo.name = "IndustrialLoadingBayAmmo"
+    bay_ammo.pickup_type = 2
+    bay_ammo.amount = 30
+    bay_ammo.ammo_weapon_id = "carbine"
+    bay_ammo.label_text = "LOADING BAY CARBINE AMMO"
+    bay_ammo.position = Vector3(72.0, 0.3, -79.0)
+    add_child(bay_ammo)
+
     # Staggered cover-to-cover route around the three enterable village houses.
     var village_route_points: Array[Vector3] = [
         Vector3(-91.0, 0.55, 42.0),
