@@ -208,12 +208,8 @@ func _run_tests() -> void:
     landmark_root.queue_free()
     print("SMOKE_STAGE: freeing_landmark_terrain")
     landmark_terrain.queue_free()
-    print("SMOKE_STAGE: freeing_map_probe")
-    map_probe.queue_free()
-    await process_frame
     print("SMOKE_STAGE: regional_probe_cleanup_complete")
 
-    print("SMOKE_STAGE: regional_map_probe_freed")
     print("SMOKE_STAGE: gameplay_nodes_resolved")
     print("SMOKE_STAGE: before_player_lookup")
     var player = scene.get("player")
@@ -243,6 +239,9 @@ func _run_tests() -> void:
     map_probe.set("safe_zone", safe_zone)
     print("SMOKE_STAGE: map_probe_zone_assigned")
     _check(map_probe.has_method("_draw_local_safe_zone_overlay"), "tactical map provides a shared live safe-zone overlay renderer")
+    print("SMOKE_STAGE: map_probe_overlay_check_complete")
+    map_probe.free()
+    print("SMOKE_STAGE: map_probe_released_after_last_use")
     _check(is_equal_approx(float(safe_zone.get("DAMAGE_PER_SECOND")), 5.0), "outside-zone damage is capped at five health per second")
     _check(initial_zone.has("progress") and is_equal_approx(float(initial_zone["progress"]), 0.0), "safe-zone snapshot exposes zero progress at the start of a warning phase")
     _check(is_equal_approx(float(initial_zone["phase_duration"]), 15.0), "safe-zone snapshot exposes the current warning duration")
