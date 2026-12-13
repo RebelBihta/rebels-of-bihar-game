@@ -1286,6 +1286,26 @@ func _draw() -> void:
         _draw_bihta_minimap()
 
 
+func _draw_local_safe_zone_overlay() -> void:
+    if not is_instance_valid(safe_zone) or not safe_zone.has_method("get_zone_snapshot"):
+        return
+    var snapshot: Dictionary = safe_zone.call("get_zone_snapshot")
+    var center_world: Vector3 = snapshot["center"]
+    var radius := float(snapshot["radius"])
+    var center := _map_point(center_world.x, center_world.z)
+    var rx := radius / (world_extent * 2.0) * map_rect.size.x
+    var ry := radius / (world_extent * 2.0) * map_rect.size.y
+    var points := PackedVector2Array()
+    for i in range(64):
+        var angle := TAU * float(i) / 64.0
+        points.append(center + Vector2(cos(angle) * rx, sin(angle) * ry))
+    draw_colored_polygon(points, Color(0.12, 0.82, 0.42, 0.10))
+    draw_polyline(points, Color(0.24, 1.0, 0.58, 0.96), 2.0, true)
+    draw_circle(center, 3.0, Color(0.32, 1.0, 0.62, 0.95))
+    var phase_text := "FINAL" if bool(snapshot["final"]) else "ZONE %d" % int(snapshot["phase"])
+    draw_string(ThemeDB.fallback_font, center + Vector2(6.0, -7.0), "%s  %dM" % [phase_text, int(round(radius))], HORIZONTAL_ALIGNMENT_LEFT, 100, 9, Color(0.72, 1.0, 0.82))
+
+
 func _draw_bihta_minimap() -> void:
     world_extent = 100.0
     map_rect = Rect2(Vector2(5, 5), size - Vector2(10, 10))
@@ -1322,12 +1342,7 @@ func _draw_bihta_minimap() -> void:
     _draw_location("NSIT", 60, 36, Color(0.96, 0.36, 0.40))
     _draw_location("CANAL BRIDGE", 24, -80, Color(0.36, 0.72, 0.94))
 
-    if is_instance_valid(safe_zone):
-        var radius: float = float(safe_zone.get("current_radius"))
-        var center := _map_point(0.0, 0.0)
-        var rx := radius / (world_extent * 2.0) * map_rect.size.x
-        var ry := radius / (world_extent * 2.0) * map_rect.size.y
-        draw_arc(center, (rx + ry) * 0.5, 0.0, TAU, 96, Color(0.2, 0.86, 0.48, 0.95), 1.5, true)
+    _draw_local_safe_zone_overlay()
 
     if is_instance_valid(player):
         var pos := _map_point(player.global_position.x, player.global_position.z)
@@ -1379,6 +1394,8 @@ func _draw_satellite_map() -> void:
         draw_rect(map_rect, Color(0.12, 0.16, 0.14, 1.0), true)
         draw_string(ThemeDB.fallback_font, map_rect.position + Vector2(20, 40), "SATELLITE IMAGE NOT INSTALLED", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
     draw_rect(map_rect, Color(0.92, 0.96, 0.92, 0.9), false, 2.0)
+    if not regional_3d_mode:
+        _draw_local_safe_zone_overlay()
     # North arrow and a scale bar are tied to the current zoom level.
     draw_string(ThemeDB.fallback_font, map_rect.position + Vector2(12, 24), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
     draw_line(map_rect.position + Vector2(19, 32), map_rect.position + Vector2(19, 53), Color.WHITE, 2.0)
