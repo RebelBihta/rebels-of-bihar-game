@@ -118,6 +118,16 @@ func _run_tests() -> void:
                 facade_window_instance_count += windows.multimesh.instance_count
     _check(facade_window_building_count == 18, "all Patna and Bihta buildings have batched facade glazing")
     _check(facade_window_instance_count == 180, "facade windows are instanced efficiently across both districts")
+    var entry_detail_count := 0
+    for building in landmark_root.get_children():
+        if building is MeshInstance3D and (str(building.name).begins_with("PatnaStreetBlock_") or str(building.name).begins_with("BihtaStreetBlock_")):
+            var entry_door := building.get_node_or_null("EntryDoorVisual") as MeshInstance3D
+            var entry_canopy := building.get_node_or_null("EntryCanopy") as MeshInstance3D
+            var left_trim := building.get_node_or_null("EntrySideTrim_L") as MeshInstance3D
+            var right_trim := building.get_node_or_null("EntrySideTrim_R") as MeshInstance3D
+            if entry_door != null and entry_door.mesh is BoxMesh and entry_canopy != null and left_trim != null and right_trim != null:
+                entry_detail_count += 1
+    _check(entry_detail_count == 18, "all Patna and Bihta blockouts include door, canopy and paired entry trims")
     _check(landmark_root.get_node_or_null("PatnaNeighbourhoodParkGround") != null, "Patna district includes a DEM-conforming green-space pad")
     _check(landmark_root.get_node_or_null("BihtaNeighbourhoodParkGround") != null, "Bihta district includes a DEM-conforming green-space pad")
     var park_tree_count := 0
