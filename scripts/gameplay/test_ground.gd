@@ -600,6 +600,7 @@ func _add_market_shop_piece(parent: Node3D, piece_name: String, local_position: 
         var body := StaticBody3D.new()
         body.name = piece_name
         body.position = local_position
+        body.set_meta("collision_size", piece_size)
         var visual := MeshInstance3D.new()
         visual.mesh = mesh
         visual.material_override = _mat(color)
