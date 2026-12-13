@@ -544,3 +544,8 @@
 - Replaced straight box-segment route placeholders with sampled ribbon meshes for the regional road spines. Each segment interpolates nine geographic samples, derives a local cross-road direction, and samples the DEM independently at both road edges so the surface follows broad terrain elevation changes.
 - Retained the existing route node names for compatibility with map consumers and smoke tests; added a regression assertion for the sampled mesh vertex count.
 - These remain schematic route corridors between regional landmarks, not verified highway alignments, road engineering profiles, lane markings or playable road assets. Detailed local road networks and device visual QA remain future work.
+
+## 2026-12-13 — Ganga corridor bank detailing
+- Added paired east/west shoreline accent ribbons alongside the schematic Ganga corridor. Each bank samples the regional DEM at inner and outer offsets for every river path point, so the accents follow broad terrain height changes instead of floating as flat strips.
+- Added Phase 2 regression checks for both bank meshes and sampled vertex geometry.
+- These are restrained map-visualization accents only; they do not claim surveyed riverbanks, floodplains, erosion edges, embankments or hydrological boundaries. Detailed Ganga river modeling and local playable riverfront assets remain future work.
