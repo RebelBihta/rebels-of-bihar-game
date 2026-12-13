@@ -2,6 +2,11 @@ name: Prepare Bihar regional DEM overview
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/download_bihar_region_dem.py"
+      - ".github/workflows/prepare-bihar-region-dem.yml"
 
 permissions:
   contents: write
