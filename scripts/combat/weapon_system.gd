@@ -523,7 +523,10 @@ func _build_weapon_visual() -> void:
     weapon_visual.name = "WeaponVisual"
     var socket: Node3D = player.get_weapon_socket() if player.has_method("get_weapon_socket") else player.model
     socket.add_child(weapon_visual)
-    weapon_visual.position = Vector3.ZERO
+    # Place the trigger/grip area at the discovered right-hand socket rather
+    # than leaving the weapon origin (the receiver centre) inside the palm.
+    # The weapon points along local -Z; its pistol grip is centred near +Z/-Y.
+    weapon_visual.position = Vector3(0.0, 0.24, -0.23)
 
     var receiver := MeshInstance3D.new()
     var receiver_mesh := BoxMesh.new()
