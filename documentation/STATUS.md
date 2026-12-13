@@ -771,3 +771,12 @@
 - Added a zone snapshot API for consistent phase/radius/center/countdown HUD or map integration, plus catch-up-safe one-second damage ticks at 5 health per second outside the boundary.
 - Added smoke assertions for phase schedule, initial warning state, 3D ring/phase marker and damage tuning.
 - This remains local offline prototype behavior; no authoritative online circle replication or ranked-match integration is claimed. Awaiting Godot and Android CI for this batch; device QA remains pending.
+
+
+## 2026-12-13 — Live safe-zone tactical map and HUD
+- Connected the staged moving circle to the tactical minimap and expanded local satellite/3D map overlay.
+- The safe-zone polygon now follows the live moving center and radius, with a translucent interior, bright perimeter, center marker, phase and distance label.
+- HUD now reports phase, current radius and seconds to the next phase; outside-zone warning remains explicit.
+- Added smoke coverage for the map-to-zone controller link and shared overlay renderer.
+- Regional Bihar overview intentionally does not draw a misleading local Bihta-scale circle across the entire state map.
+- Awaiting CI; Android visual QA and final HUD layout checks remain pending.
