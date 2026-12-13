@@ -763,3 +763,11 @@
 - Added a collectible 30-round carbine-ammo pickup at the loading bay.
 - Added deterministic route-order smoke checks for all three cover positions and the ammo pickup; combat-cover target is now 28.
 - The industrial-yard entry batch passed Godot Validation; Android Debug APK was still running at the last check. This follow-on batch awaits fresh CI. No device gameplay QA performed.
+
+
+## 2026-12-13 — Multi-phase shrinking safe zone
+- Reworked the local offline zone into three warning/closing phases followed by a 20 m final circle.
+- Each closing phase smoothly interpolates both radius and center, preventing a static center camp and making the safe area reposition across the practice map.
+- Added a zone snapshot API for consistent phase/radius/center/countdown HUD or map integration, plus catch-up-safe one-second damage ticks at 5 health per second outside the boundary.
+- Added smoke assertions for phase schedule, initial warning state, 3D ring/phase marker and damage tuning.
+- This remains local offline prototype behavior; no authoritative online circle replication or ranked-match integration is claimed. Awaiting Godot and Android CI for this batch; device QA remains pending.
