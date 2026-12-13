@@ -604,3 +604,10 @@
 - Increased player floor snap to 0.55 m, enabled constant-speed slope movement, increased slide iterations to eight, and slightly widened the safe margin.
 - Downward velocity is cleared on confirmed floor contact before/after movement to reduce residual sinking at terrain seams.
 - Added smoke assertions for floor snap, slope configuration, slide budget and player collision mask. These are code-level safeguards; actual device movement still requires later gameplay testing.
+
+ 
+## 2026-12-13 — Responsive jump and ledge grace
+- Added a 0.14-second jump input buffer so a touch tap slightly before landing is not discarded.
+- Added a 0.12-second coyote-time window to preserve a jump briefly after leaving small terrain/sidewalk edges.
+- Integrated both timers into the existing CharacterBody3D movement loop without changing TPP camera, stance, or weapon handling.
+- Added smoke assertions for both grace windows and their runtime state. This is input/movement code validation; device feel and real gameplay remain untested until the planned QA phase.
