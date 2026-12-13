@@ -583,3 +583,10 @@
 - Added paired terrain-sampled sidewalk ribbons along the four schematic local street spines. Each street segment has left/right pedestrian strips with nine elevation samples per segment and independent edge-height sampling.
 - Added a Phase 2 assertion for all 24 sidewalk segment meshes.
 - Sidewalk spacing and alignment are blockout geometry only, not surveyed footpaths, accessible-path specifications, kerbs or final collision-ready pedestrian routes. Device visual QA remains postponed.
+
+ 
+## 2026-12-13 — Kerbs and pedestrian crossing blockout
+- Added paired DEM-sampled kerb ribbons beside the four Patna/Bihta schematic street spines, with 48 segment meshes total.
+- Added two local pedestrian crossing visual markings, eight sampled bars each.
+- Corrected explicit GDScript types in the sidewalk helper after CI reported inference parse errors.
+- Kerbs and crossing bars are visual blockout geometry only; they are not surveyed alignments or a complete traffic/pedestrian safety system. Device navigation and visual QA remain postponed.
