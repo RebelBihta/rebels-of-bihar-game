@@ -548,7 +548,7 @@ func _build_bihta_market() -> void:
         index += 1
     # DEM-conforming walkable connectors link every shop threshold to one shared market alley.
     for shop_index in range(4):
-        var shop_x := [-78.0, -66.0, -54.0, -42.0][shop_index]
+        var shop_x: float = [-78.0, -66.0, -54.0, -42.0][shop_index]
         var connector := _terrain_patch_xz(
             "MarketShopAlleyConnector_%02d" % shop_index,
             shop_x, 74.5, 2.2, 7.0,
