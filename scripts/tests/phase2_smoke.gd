@@ -217,6 +217,8 @@ func _run_tests() -> void:
     var initial_zone: Dictionary = safe_zone.call("get_zone_snapshot")
     _check(bool(initial_zone["waiting"]) and not bool(initial_zone["final"]) and is_equal_approx(float(initial_zone["radius"]), 90.0), "safe zone begins with a 90 metre warning phase")
     _check(safe_zone.get_node_or_null("SafeZoneBoundary") is MeshInstance3D and safe_zone.get_node_or_null("SafeZonePhaseLabel") is Label3D, "safe zone has a 3D boundary and phase marker")
+    _check(safe_zone.get("ring_material") is StandardMaterial3D and safe_zone.get("ring_material").emission_enabled, "safe-zone boundary uses an emissive warning material")
+    _check(safe_zone.has_method("_update_zone_visuals"), "safe-zone boundary exposes phase-aware warning animation")
     map_probe.set("safe_zone", safe_zone)
     _check(map_probe.has_method("_draw_local_safe_zone_overlay"), "tactical map provides a shared live safe-zone overlay renderer")
     _check(is_equal_approx(float(safe_zone.get("DAMAGE_PER_SECOND")), 5.0), "outside-zone damage is capped at five health per second")
