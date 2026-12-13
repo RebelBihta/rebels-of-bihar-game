@@ -317,6 +317,8 @@ func _build_regional_full_layout(world_root: Node3D, terrain: Node3D) -> void:
 
 ## Schematic local street spines around Patna and Bihta, following regional DEM.
 func _build_regional_local_streets(world_root: Node3D, terrain: Node3D) -> void:
+    _build_regional_junction(world_root, terrain, "PatnaInnerStreetJunction", Vector2(85.14, 25.592), 175.0, Color(0.43, 0.45, 0.43))
+    _build_regional_junction(world_root, terrain, "BihtaLocalStreetJunction", Vector2(84.87, 25.557), 155.0, Color(0.43, 0.45, 0.43))
     _build_regional_route(world_root, terrain, "PatnaInnerStreetEastWest", [
         Vector2(85.095, 25.575), Vector2(85.125, 25.586), Vector2(85.155, 25.598),
         Vector2(85.185, 25.610)
@@ -333,6 +335,39 @@ func _build_regional_local_streets(world_root: Node3D, terrain: Node3D) -> void:
         Vector2(84.865, 25.525), Vector2(84.870, 25.550), Vector2(84.875, 25.575),
         Vector2(84.880, 25.600)
     ], Color(0.50, 0.51, 0.48), 210.0)
+
+
+## Terrain-conforming paved patches at the schematic local-road crossings.
+func _build_regional_junction(world_root: Node3D, terrain: Node3D, junction_name: String, geo_center: Vector2, radius: float, junction_color: Color) -> void:
+    var center := _regional_world_position(geo_center.x, geo_center.y, terrain)
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var center_local_z: float = center.z / 0.888
+    var center_ground: float = float(terrain.call("get_height_at_local_position", center.x, center_local_z))
+    surface.add_vertex(Vector3(center.x, center_ground + 105.0, center.z))
+    const RADIAL_SEGMENTS := 12
+    for segment in range(RADIAL_SEGMENTS + 1):
+        var angle := TAU * float(segment) / float(RADIAL_SEGMENTS)
+        var local_x: float = center.x + cos(angle) * radius
+        var local_z: float = center_local_z + sin(angle) * radius / 0.888
+        var ground_y: float = float(terrain.call("get_height_at_local_position", local_x, local_z))
+        surface.add_vertex(Vector3(local_x, ground_y + 105.0, local_z * 0.888))
+    for segment in range(RADIAL_SEGMENTS):
+        var a := segment + 1
+        surface.add_index(0)
+        surface.add_index(a + 1)
+        surface.add_index(a)
+    surface.generate_normals()
+    var junction := MeshInstance3D.new()
+    junction.name = junction_name
+    junction.mesh = surface.commit()
+    var material := StandardMaterial3D.new()
+    material.albedo_color = junction_color
+    material.roughness = 0.96
+    material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    junction.material_override = material
+    junction.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    world_root.add_child(junction)
 
 
 func _build_regional_river(world_root: Node3D, terrain: Node3D) -> void:
