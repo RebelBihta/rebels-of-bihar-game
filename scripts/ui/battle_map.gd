@@ -455,13 +455,14 @@ func _build_regional_ridge(parent: Node3D, terrain: Node3D, ridge_name: String, 
             var b := a + 1
             var d := a + columns
             var e := d + 1
-            # Winding is ordered upward for the ridge's top-facing surface.
+            # Godot's generated face normals use this winding for the
+            # top-facing ridge surface (cross-section before forward row).
             surface.add_index(a)
-            surface.add_index(b)
             surface.add_index(d)
             surface.add_index(b)
+            surface.add_index(b)
+            surface.add_index(d)
             surface.add_index(e)
-            surface.add_index(d)
     surface.generate_normals()
 
     var ridge := MeshInstance3D.new()
