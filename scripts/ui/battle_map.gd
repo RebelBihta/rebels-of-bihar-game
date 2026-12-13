@@ -350,21 +350,50 @@ func _build_regional_river(world_root: Node3D, terrain: Node3D) -> void:
 
 
 func _build_regional_route(world_root: Node3D, terrain: Node3D, route_name: String, points: Array, route_color: Color, width: float) -> void:
-    for i in range(points.size() - 1):
-        var a2: Vector2 = points[i]
-        var b2: Vector2 = points[i + 1]
-        var a: Vector3 = _regional_world_position(a2.x, a2.y, terrain)
-        var b: Vector3 = _regional_world_position(b2.x, b2.y, terrain)
+    for segment in range(points.size() - 1):
+        var start_geo: Vector2 = points[segment]
+        var end_geo: Vector2 = points[segment + 1]
+        var samples: Array[Vector2] = []
+        for step in range(9):
+            samples.append(start_geo.lerp(end_geo, float(step) / 8.0))
+
+        var surface := SurfaceTool.new()
+        surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+        for sample_index in range(samples.size()):
+            var geo := samples[sample_index]
+            var center := _regional_world_position(geo.x, geo.y, terrain)
+            var previous_geo: Vector2 = samples[maxi(0, sample_index - 1)]
+            var next_geo: Vector2 = samples[mini(samples.size() - 1, sample_index + 1)]
+            var previous := _regional_world_position(previous_geo.x, previous_geo.y, terrain)
+            var next := _regional_world_position(next_geo.x, next_geo.y, terrain)
+            var tangent := Vector2(next.x - previous.x, next.z - previous.z).normalized()
+            var side := Vector2(-tangent.y, tangent.x) * width * 0.5
+            var left_x: float = center.x - side.x
+            var right_x: float = center.x + side.x
+            var left_z: float = (center.z - side.y) / 0.888
+            var right_z: float = (center.z + side.y) / 0.888
+            var left_y: float = float(terrain.call("get_height_at_local_position", left_x, left_z))
+            var right_y: float = float(terrain.call("get_height_at_local_position", right_x, right_z))
+            surface.add_vertex(Vector3(left_x, left_y + 95.0, center.z - side.y))
+            surface.add_vertex(Vector3(right_x, right_y + 95.0, center.z + side.y))
+
+        for row in range(samples.size() - 1):
+            var a := row * 2
+            surface.add_index(a)
+            surface.add_index(a + 2)
+            surface.add_index(a + 1)
+            surface.add_index(a + 1)
+            surface.add_index(a + 2)
+            surface.add_index(a + 3)
+        surface.generate_normals()
+
         var road := MeshInstance3D.new()
-        road.name = route_name + "_" + str(i)
-        var mesh := BoxMesh.new()
-        mesh.size = Vector3(width, 100.0, a.distance_to(b))
-        road.mesh = mesh
-        road.position = (a + b) * 0.5 + Vector3.UP * 120.0
-        road.look_at_from_position(road.position, b, Vector3.UP)
+        road.name = route_name + "_" + str(segment)
+        road.mesh = surface.commit()
         var mat := StandardMaterial3D.new()
         mat.albedo_color = route_color
         mat.roughness = 0.95
+        mat.cull_mode = BaseMaterial3D.CULL_DISABLED
         road.material_override = mat
         road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         world_root.add_child(road)
