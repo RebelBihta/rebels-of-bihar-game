@@ -233,17 +233,20 @@ func _draw_satellite_map() -> void:
         terrain_camera.size = 6000.0 / float(satellite_zoom)
         terrain_camera.position = Vector3(satellite_center.x, 3200.0, satellite_center.y + 2600.0)
         terrain_camera.look_at(Vector3(satellite_center.x, 0.0, satellite_center.y), Vector3.UP)
-    var source_size := Vector2(float(satellite_texture.get_width()), float(satellite_texture.get_height())) / float(satellite_zoom)
-    var source_origin := Vector2(
-        (satellite_center.x + 3000.0) / 6000.0 * satellite_texture.get_width() - source_size.x * 0.5,
-        (satellite_center.y + 3000.0) / 6000.0 * satellite_texture.get_height() - source_size.y * 0.5
-    )
-    source_origin.x = clampf(source_origin.x, 0.0, float(satellite_texture.get_width()) - source_size.x)
-    source_origin.y = clampf(source_origin.y, 0.0, float(satellite_texture.get_height()) - source_size.y)
     if terrain_3d_mode and terrain_viewport != null:
         draw_texture_rect(terrain_viewport.get_texture(), map_rect, false, Color.WHITE)
     elif satellite_texture != null:
+        var source_size := Vector2(float(satellite_texture.get_width()), float(satellite_texture.get_height())) / float(satellite_zoom)
+        var source_origin := Vector2(
+            (satellite_center.x + 3000.0) / 6000.0 * satellite_texture.get_width() - source_size.x * 0.5,
+            (satellite_center.y + 3000.0) / 6000.0 * satellite_texture.get_height() - source_size.y * 0.5
+        )
+        source_origin.x = clampf(source_origin.x, 0.0, float(satellite_texture.get_width()) - source_size.x)
+        source_origin.y = clampf(source_origin.y, 0.0, float(satellite_texture.get_height()) - source_size.y)
         draw_texture_rect_region(satellite_texture, map_rect, Rect2(source_origin, source_size), Color.WHITE, false)
+    else:
+        draw_rect(map_rect, Color(0.12, 0.16, 0.14, 1.0), true)
+        draw_string(ThemeDB.fallback_font, map_rect.position + Vector2(20, 40), "SATELLITE IMAGE NOT INSTALLED", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
     draw_rect(map_rect, Color(0.92, 0.96, 0.92, 0.9), false, 2.0)
     # North arrow and a scale bar are tied to the current zoom level.
     draw_string(ThemeDB.fallback_font, map_rect.position + Vector2(12, 24), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
