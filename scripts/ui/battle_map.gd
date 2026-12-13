@@ -83,6 +83,8 @@ func _handle_map_tap(point: Vector2) -> void:
             satellite_zoom = mini(4, satellite_zoom * 2)
         elif point.x > size.x - 190.0:
             satellite_zoom = maxi(1, satellite_zoom / 2)
+        if terrain_camera != null:
+            terrain_camera.size = 6000.0 / float(satellite_zoom)
         queue_redraw()
     elif not expanded:
         satellite_mode = false
@@ -223,6 +225,10 @@ func _draw_satellite_map() -> void:
     if is_instance_valid(player):
         satellite_center = Vector2(player.global_position.x, player.global_position.z)
     world_extent = 3000.0 / float(satellite_zoom)
+    if terrain_camera != null:
+        terrain_camera.size = 6000.0 / float(satellite_zoom)
+        terrain_camera.position = Vector3(satellite_center.x, 6500.0, satellite_center.y + 5200.0)
+        terrain_camera.look_at(Vector3(satellite_center.x, 0.0, satellite_center.y), Vector3.UP)
     var source_size := Vector2(float(satellite_texture.get_width()), float(satellite_texture.get_height())) / float(satellite_zoom)
     var source_origin := Vector2(
         (satellite_center.x + 3000.0) / 6000.0 * satellite_texture.get_width() - source_size.x * 0.5,
@@ -326,10 +332,8 @@ func _draw_bihar_overview() -> void:
         draw_string(ThemeDB.fallback_font, p + Vector2(10, -9), "YOU: BIHTA", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 
     draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 48), "BLUE = GANGA RIVER   RED = YOUR BIHTA AREA   TAP X TO CLOSE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.86, 0.9, 0.86))
-    draw_rect(Rect2(size.x - 390, 12, 138, 42), Color(0.12, 0.22, 0.18, 0.96), true)
-    draw_string(ThemeDB.fallback_font, Vector2(size.x - 380, 39), ("SATELLITE" if terrain_3d_mode else "3D TERRAIN"), HORIZONTAL_ALIGNMENT_LEFT, 125, 13, Color.WHITE)
     draw_rect(Rect2(size.x - 236, 12, 158, 42), Color(0.12, 0.22, 0.18, 0.96), true)
-    draw_string(ThemeDB.fallback_font, Vector2(size.x - 222, 39), "BIHAR OVERVIEW", HORIZONTAL_ALIGNMENT_LEFT, 145, 14, Color.WHITE)
+    draw_string(ThemeDB.fallback_font, Vector2(size.x - 222, 39), "SATELLITE VIEW", HORIZONTAL_ALIGNMENT_LEFT, 145, 14, Color.WHITE)
     draw_rect(Rect2(size.x - 62, 12, 46, 42), Color(0.55, 0.08, 0.12, 0.95), true)
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 49, 41), "X", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
 
