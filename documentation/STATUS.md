@@ -788,3 +788,10 @@
 - Kept offline outside-zone damage at 5 HP/s for now; competitive damage scaling requires match-length and player-count playtesting before tuning.
 - Fixed a smoke-test variable redeclaration discovered by Godot CI in the prior map/HUD integration batch.
 - Latest validation is being rerun; no device visual or gameplay testing is claimed.
+
+
+## 2026-12-13 — Safe-zone phase telemetry
+- Extended the shared safe-zone snapshot with normalized phase progress, current phase duration and outside-damage rate.
+- This gives the minimap/HUD a single consistent data contract for countdown rings and future progress bars without duplicating phase timing logic.
+- Kept damage at 5 HP/s; final-circle damage balancing is deliberately deferred until gameplay playtesting.
+- Latest Godot validation exposed a headless renderer crash in the expanded smoke scene (`mesh_get_surface_count` receiving null mesh); Android Debug APK export succeeded. The crash is under investigation, and device gameplay QA remains postponed.
