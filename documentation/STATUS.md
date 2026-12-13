@@ -712,3 +712,10 @@
 - Added a dedicated collectible carbine-ammo pickup and tagged the room as an industrial interior.
 - Phase 2 smoke coverage now expects nine enterable structures and validates the container shell, doorway panels, and loot.
 - Code and regression tests are committed; fresh Godot Validation and Android Debug APK CI will verify the batch. Device gameplay QA remains postponed.
+
+
+## 2026-12-13 — Enterable tech-base control room
+- Added a compact walk-in control room on the raised Bihta tech-base pad, with a south-facing central entrance aligned toward the existing approach ramp.
+- Added collidable floor, roof, walls, console and interior cover, plus a collectible carbine-ammo pickup and REBEL control-node status panel.
+- Shifted the exterior energy-core landmark away from the room footprint.
+- Phase 2 smoke tests now expect ten enterable structures and validate the control-room shell, doorway, loot and panel. Device gameplay QA remains postponed.
