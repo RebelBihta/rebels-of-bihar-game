@@ -611,3 +611,12 @@
 - Added a 0.12-second coyote-time window to preserve a jump briefly after leaving small terrain/sidewalk edges.
 - Integrated both timers into the existing CharacterBody3D movement loop without changing TPP camera, stance, or weapon handling.
 - Added smoke assertions for both grace windows and their runtime state. This is input/movement code validation; device feel and real gameplay remain untested until the planned QA phase.
+
+
+## 2026-12-13 — Live 3D tactical map synchronization
+- Re-centred the local 3D minimap camera and world-to-screen projection on the live player position, so the terrain and player pin no longer use different origins while moving.
+- Matched the map camera target to the preview terrain's visual vertical exaggeration, avoiding a height-offset mismatch between the player and the DEM surface.
+- Added a WGS84 conversion from the 6 km Bihta DEM footprint and use it to place the moving player marker in the regional Bihar 3D overview; the Bihta/Amhara reference POI remains separately labelled.
+- Added a heading indicator and local terrain-Y/elevation plus heading telemetry to the expanded map.
+- Added smoke assertions for the Bihta geographic origin, regional coordinate projection, live minimap centring and telemetry hooks. These are automated code checks; no device gameplay test has been performed.
+- The Bihta-to-regional geographic conversion is a linear approximation over the supplied DEM bounding box, suitable for this prototype map overlay; it is not a surveyed navigation/GPS system.
