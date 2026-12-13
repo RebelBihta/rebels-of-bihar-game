@@ -173,8 +173,8 @@ func _build_3d_terrain_preview() -> void:
     terrain_camera.size = 9000.0
     terrain_camera.far = 12000.0
     terrain_camera.position = Vector3(0.0, 3200.0, 2600.0)
-    terrain_camera.look_at(Vector3.ZERO, Vector3.UP)
     world_root.add_child(terrain_camera)
+    terrain_camera.look_at(Vector3.ZERO, Vector3.UP)
     terrain_camera.current = true
     _build_regional_terrain_preview()
 
@@ -230,8 +230,8 @@ func _build_regional_terrain_preview() -> void:
     regional_terrain_camera.size = 540000.0
     regional_terrain_camera.far = 700000.0
     regional_terrain_camera.position = Vector3(0.0, 300000.0, 220000.0)
-    regional_terrain_camera.look_at(Vector3.ZERO, Vector3.UP)
     world_root.add_child(regional_terrain_camera)
+    regional_terrain_camera.look_at(Vector3.ZERO, Vector3.UP)
     regional_terrain_camera.current = true
 
 
@@ -361,7 +361,7 @@ func _build_regional_route(world_root: Node3D, terrain: Node3D, route_name: Stri
         mesh.size = Vector3(width, 100.0, a.distance_to(b))
         road.mesh = mesh
         road.position = (a + b) * 0.5 + Vector3.UP * 120.0
-        road.look_at(b, Vector3.UP)
+        road.look_at_from_position(road.position, b, Vector3.UP)
         var mat := StandardMaterial3D.new()
         mat.albedo_color = route_color
         mat.roughness = 0.95
