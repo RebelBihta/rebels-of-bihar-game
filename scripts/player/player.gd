@@ -68,10 +68,12 @@ func _ready() -> void:
     collision_layer = 2
     collision_mask = 1
     # Stabilize CharacterBody3D grounding on uneven DEM terrain and small seams.
-    floor_snap_length = 0.35
-    floor_max_angle = deg_to_rad(50.0)
+    floor_snap_length = 0.55
+    floor_max_angle = deg_to_rad(55.0)
     floor_stop_on_slope = true
-    safe_margin = 0.04
+    floor_constant_speed = true
+    max_slides = 8
+    safe_margin = 0.05
     _build_collider()
     _build_model()
     _build_camera()
@@ -381,8 +383,13 @@ func _physics_process(delta: float) -> void:
 
     if not is_on_floor():
         velocity.y -= gravity * delta
-    elif Input.is_action_just_pressed("jump") and not crouching and not prone:
-        velocity.y = JUMP_VELOCITY
+    else:
+        # Clear accumulated downward velocity on confirmed ground contact.
+        # CharacterBody3D then keeps floor snap active across small DEM seams.
+        if velocity.y < 0.0:
+            velocity.y = 0.0
+        if Input.is_action_just_pressed("jump") and not crouching and not prone:
+            velocity.y = JUMP_VELOCITY
 
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     var move := Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0.0, input_dir.y)
@@ -406,6 +413,8 @@ func _physics_process(delta: float) -> void:
         model.rotation.y = lerp_angle(model.rotation.y, face, minf(1.0, 12.0 * delta))
 
     move_and_slide()
+    if is_on_floor() and velocity.y < 0.0:
+        velocity.y = 0.0
 
     # Fell off the map: respawn.
     if global_position.y < -30.0:
