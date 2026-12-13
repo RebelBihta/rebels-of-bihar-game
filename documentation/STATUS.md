@@ -738,3 +738,8 @@
 - Added a collectible 30-round carbine ammunition cache along the route.
 - Expanded Phase 2 smoke checks for route ordering, StaticBody3D collision, cache presence, and the new total of 23 combat-cover props.
 - The prior route assertion was corrected to sort group members by route_order before checking; the corrected regression suite is pending CI validation. Device gameplay QA remains postponed.
+
+
+## 2026-12-13 — Combat-route regression hardening
+- Replaced ordering assumptions in the Tech Base and Tech-to-Industrial smoke checks with explicit route_order dictionaries. This validates each required route index independently of scene-tree/group enumeration order.
+- The connected route geometry and ammo cache remain in place. The Android build for the connected-route batch was still running at the last status check; the corrected Godot regression has not yet been confirmed by CI.
