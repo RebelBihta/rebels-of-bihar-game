@@ -44,6 +44,24 @@ func _process(_delta: float) -> void:
         queue_redraw()
 
 
+## Convert the 6 km Bihta DEM's local X/Z coordinates into its WGS84 footprint.
+## Local +X moves east; local +Z moves south, matching the DEM raster orientation.
+func _bihta_local_to_geo(local_position: Vector3) -> Vector2:
+    return Vector2(84.87 + local_position.x / 6000.0 * 0.06, 25.557 - local_position.z / 6000.0 * 0.054)
+
+
+func _regional_geo_to_screen(longitude: float, latitude: float) -> Vector2:
+    return map_rect.position + Vector2((longitude - 83.0) / 5.0, (28.0 - latitude) / 4.0) * map_rect.size
+
+
+func _draw_live_player_telemetry(anchor: Vector2) -> void:
+    if not is_instance_valid(player):
+        return
+    var elevation := player.global_position.y
+    var heading := fposmod(rad_to_deg(-player.global_rotation.y), 360.0)
+    draw_string(ThemeDB.fallback_font, anchor, "ALT %+.1f M   •   HDG %03d°" % [elevation, int(round(heading)) % 360], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.94, 0.97, 0.94))
+
+
 func _set_minimap_layout() -> void:
     set_anchors_preset(Control.PRESET_TOP_RIGHT)
     anchor_left = 1.0
@@ -923,13 +941,18 @@ func _draw() -> void:
 func _draw_bihta_minimap() -> void:
     world_extent = 100.0
     map_rect = Rect2(Vector2(5, 5), size - Vector2(10, 10))
+    var focus := Vector3.ZERO
+    if is_instance_valid(player):
+        focus = player.global_position
+        satellite_center = Vector2(focus.x, focus.z)
+    else:
+        satellite_center = Vector2.ZERO
+    world_extent = 140.0
     if terrain_viewport != null and terrain_camera != null:
-        var focus := Vector3.ZERO
-        if is_instance_valid(player):
-            focus = player.global_position
-        terrain_camera.size = 240.0
-        terrain_camera.position = Vector3(focus.x, focus.y + 260.0, focus.z + 180.0)
-        terrain_camera.look_at(focus, Vector3.UP)
+        var exaggerated_focus_y := focus.y * 12.0
+        terrain_camera.size = 280.0
+        terrain_camera.position = Vector3(focus.x, exaggerated_focus_y + 300.0, focus.z + 210.0)
+        terrain_camera.look_at(Vector3(focus.x, exaggerated_focus_y, focus.z), Vector3.UP)
         draw_texture_rect(terrain_viewport.get_texture(), map_rect, false, Color.WHITE)
         draw_rect(map_rect, Color(0.80, 0.90, 0.86, 0.9), false, 1.5)
     else:
@@ -986,8 +1009,11 @@ func _draw_satellite_map() -> void:
         regional_terrain_camera.size = 540000.0 / float(satellite_zoom)
     elif terrain_camera != null:
         terrain_camera.size = 6000.0 / float(satellite_zoom)
-        terrain_camera.position = Vector3(satellite_center.x, 3200.0, satellite_center.y + 2600.0)
-        terrain_camera.look_at(Vector3(satellite_center.x, 0.0, satellite_center.y), Vector3.UP)
+        var focus_height := 0.0
+        if is_instance_valid(player):
+            focus_height = player.global_position.y * 12.0
+        terrain_camera.position = Vector3(satellite_center.x, focus_height + 3200.0, satellite_center.y + 2600.0)
+        terrain_camera.look_at(Vector3(satellite_center.x, focus_height, satellite_center.y), Vector3.UP)
     if regional_3d_mode and regional_terrain_viewport != null:
         draw_texture_rect(regional_terrain_viewport.get_texture(), map_rect, false, Color.WHITE)
     elif terrain_3d_mode and terrain_viewport != null:
@@ -1019,10 +1045,18 @@ func _draw_satellite_map() -> void:
 
     # The imagery is the real Bihta-Amhara satellite crop. The gameplay pin is
     # deliberately marked as an approximate local start area, not a surveyed POI.
-    var player_pos := map_rect.position + Vector2(0.374, 0.611) * map_rect.size if regional_3d_mode else _map_point(satellite_center.x, satellite_center.y)
+    var player_pos := _map_point(satellite_center.x, satellite_center.y)
+    if regional_3d_mode:
+        var player_geo := _bihta_local_to_geo(player.global_position) if is_instance_valid(player) else Vector2(84.87, 25.557)
+        player_pos = _regional_geo_to_screen(player_geo.x, player_geo.y)
+        _draw_regional_poi("BIHTA / AMHARA", 84.87, 25.557, Color(1.0, 0.34, 0.32))
     draw_circle(player_pos, 8.0, Color(0.04, 0.04, 0.04, 0.9))
     draw_circle(player_pos, 5.0, ACCENT)
-    draw_string(ThemeDB.fallback_font, player_pos + Vector2(10, -8), ("BIHTA / AMHARA" if regional_3d_mode else "BIHTA START AREA"), HORIZONTAL_ALIGNMENT_LEFT, 140, 10, Color.WHITE)
+    draw_string(ThemeDB.fallback_font, player_pos + Vector2(10, -8), ("YOU" if is_instance_valid(player) else "BIHTA START AREA"), HORIZONTAL_ALIGNMENT_LEFT, 140, 10, Color.WHITE)
+    if is_instance_valid(player):
+        var heading := -player.global_rotation.y
+        var heading_tip := player_pos + Vector2(sin(heading), -cos(heading)) * 14.0
+        draw_line(player_pos, heading_tip, Color.WHITE, 2.5)
     if regional_3d_mode:
         _draw_regional_poi("PATNA", 85.1376, 25.5941, Color(1.0, 0.72, 0.30))
         _draw_regional_poi("VAISHALI", 85.13, 25.99, Color(0.92, 0.76, 0.38))
@@ -1039,6 +1073,8 @@ func _draw_satellite_map() -> void:
         draw_line(live_pos, tip, Color.WHITE, 2.0)
 
     draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 48), ("BIHAR REGIONAL 3D RELIEF  •  OVERVIEW ONLY" if regional_3d_mode else ("LOCAL BIHTA 3D RELIEF  •  NOT FULL BIHAR DEM" if terrain_3d_mode else "SENTINEL-2 SATELLITE IMAGERY")) + "  •  1x / 2x / 4x", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.92, 0.95, 0.92))
+    if is_instance_valid(player):
+        _draw_live_player_telemetry(Vector2(22, size.y - 24))
     draw_rect(Rect2(size.x - 190, map_rect.end.y + 14, 58, 42), Color(0.12, 0.22, 0.18, 0.96), true)
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 175, map_rect.end.y + 41), "−", HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color.WHITE)
     draw_rect(Rect2(size.x - 120, map_rect.end.y + 14, 58, 42), Color(0.12, 0.22, 0.18, 0.96), true)
