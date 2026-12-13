@@ -518,3 +518,10 @@
 - Added a smoke assertion that checks the first river section has a cross-flow width, guarding against a degenerate/flow-aligned ribbon.
 - The preceding regional-layout commit passed Godot 4.3 headless validation, including resource import, main-menu startup, offline-match startup and the Phase 2 regression suite. Its Android debug APK export and artifact upload also passed.
 - A 60 MB Android debug APK archive was uploaded by that successful workflow. The current river correction and added assertion are newer commits and require their own fresh CI run; no device/gameplay QA has been performed.
+
+
+## 2026-12-13 — DEM biome shading pass
+- DEM-only terrain now uses the existing procedural ground shader instead of a single flat fallback color; satellite imagery remains unchanged where supplied.
+- Added slope-aware rock blending, a higher-elevation rocky tint, lowland wet-soil tint and multi-scale surface noise for more legible Bihar plains and Rajgir-style relief in the regional overview.
+- Added Phase 2 smoke assertions that the DEM-only material resolves to a ShaderMaterial with the terrain shader assigned.
+- This is procedural material variation over the current DEM, not new elevation data, surveyed land-cover classification or finished authored city assets. Fresh Godot/Android CI is required before calling this pass validated; device visual QA remains postponed.
