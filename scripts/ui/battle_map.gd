@@ -338,6 +338,8 @@ func _build_regional_local_streets(world_root: Node3D, terrain: Node3D) -> void:
 
     _build_regional_street_blocks(world_root, terrain, "Patna", Vector2(85.14, 25.592), 3, 3, 760.0, 1.0)
     _build_regional_street_blocks(world_root, terrain, "Bihta", Vector2(84.87, 25.557), 3, 3, 680.0, 0.78)
+    _build_regional_green_space(world_root, terrain, "PatnaNeighbourhoodPark", Vector2(85.158, 25.603), 520.0)
+    _build_regional_green_space(world_root, terrain, "BihtaNeighbourhoodPark", Vector2(84.889, 25.565), 430.0)
 
 
 ## Small DEM-grounded building blockout around the Patna and Bihta street grids.
@@ -370,6 +372,72 @@ func _build_regional_street_blocks(world_root: Node3D, terrain: Node3D, district
             building.material_override = material
             building.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             world_root.add_child(building)
+
+
+
+## Small terrain-conforming green-space pads with low-poly tree markers.
+## These are visual district placeholders, not surveyed parks or vegetation data.
+func _build_regional_green_space(world_root: Node3D, terrain: Node3D, park_name: String, geo_center: Vector2, radius: float) -> void:
+    var center := _regional_world_position(geo_center.x, geo_center.y, terrain)
+    var center_local_z: float = center.z / 0.888
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var center_y: float = float(terrain.call("get_height_at_local_position", center.x, center_local_z))
+    surface.add_vertex(Vector3(center.x, center_y + 125.0, center.z))
+    const SEGMENTS := 12
+    for segment in range(SEGMENTS + 1):
+        var angle := TAU * float(segment) / float(SEGMENTS)
+        var x := center.x + cos(angle) * radius
+        var z := center_local_z + sin(angle) * radius / 0.888
+        var y: float = float(terrain.call("get_height_at_local_position", x, z))
+        surface.add_vertex(Vector3(x, y + 125.0, z * 0.888))
+    for segment in range(SEGMENTS):
+        surface.add_index(0)
+        surface.add_index(segment + 2)
+        surface.add_index(segment + 1)
+    surface.generate_normals()
+    var lawn := MeshInstance3D.new()
+    lawn.name = park_name + "Ground"
+    lawn.mesh = surface.commit()
+    var lawn_material := StandardMaterial3D.new()
+    lawn_material.albedo_color = Color(0.16, 0.28, 0.17)
+    lawn_material.roughness = 1.0
+    lawn_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    lawn.material_override = lawn_material
+    lawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    world_root.add_child(lawn)
+
+    for tree_index in range(5):
+        var angle := TAU * float(tree_index) / 5.0
+        var tree_x := center.x + cos(angle) * radius * 0.58
+        var tree_z := center_local_z + sin(angle) * radius * 0.58 / 0.888
+        var tree_y: float = float(terrain.call("get_height_at_local_position", tree_x, tree_z))
+        var tree_root := Node3D.new()
+        tree_root.name = park_name + "Tree_" + str(tree_index)
+        tree_root.position = Vector3(tree_x, tree_y + 130.0, tree_z * 0.888)
+        var trunk := MeshInstance3D.new()
+        var trunk_mesh := CylinderMesh.new()
+        trunk_mesh.top_radius = 22.0
+        trunk_mesh.bottom_radius = 34.0
+        trunk_mesh.height = 190.0
+        trunk.mesh = trunk_mesh
+        trunk.position.y = 95.0
+        var trunk_material := StandardMaterial3D.new()
+        trunk_material.albedo_color = Color(0.25, 0.17, 0.11)
+        trunk.material_override = trunk_material
+        var crown := MeshInstance3D.new()
+        var crown_mesh := SphereMesh.new()
+        crown_mesh.radius = 125.0
+        crown_mesh.height = 250.0
+        crown.mesh = crown_mesh
+        crown.position.y = 270.0
+        var crown_material := StandardMaterial3D.new()
+        crown_material.albedo_color = Color(0.13, 0.31, 0.17)
+        crown_material.roughness = 1.0
+        crown.material_override = crown_material
+        tree_root.add_child(trunk)
+        tree_root.add_child(crown)
+        world_root.add_child(tree_root)
 
 
 ## Terrain-conforming paved patches at the schematic local-road crossings.
