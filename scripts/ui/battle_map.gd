@@ -656,7 +656,40 @@ func _build_regional_street_blocks(world_root: Node3D, terrain: Node3D, district
             building_shape.shape = building_box
             building_body.add_child(building_shape)
             world_root.add_child(building_body)
+            _add_regional_roof_details(building, index, footprint_x, footprint_z, height, district_scale)
 
+
+## Adds simple rooftop access rooms and periodic water tanks to break up uniform block silhouettes.
+## Details are attached to the building visual; the coarse building collision remains unchanged.
+func _add_regional_roof_details(building: MeshInstance3D, building_index: int, footprint_x: float, footprint_z: float, height: float, district_scale: float) -> void:
+    var access_room := MeshInstance3D.new()
+    access_room.name = "RoofAccessRoom"
+    var access_mesh := BoxMesh.new()
+    access_mesh.size = Vector3(maxf(100.0, footprint_x * 0.34), maxf(95.0, height * 0.19), maxf(100.0, footprint_z * 0.32))
+    access_room.mesh = access_mesh
+    access_room.position = Vector3(-footprint_x * 0.16, height * 0.5 + access_mesh.size.y * 0.5, footprint_z * 0.12)
+    var access_material := StandardMaterial3D.new()
+    access_material.albedo_color = Color(0.62, 0.60, 0.53)
+    access_material.roughness = 0.92
+    access_room.material_override = access_material
+    access_room.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    building.add_child(access_room)
+
+    if building_index % 3 == 0:
+        var tank := MeshInstance3D.new()
+        tank.name = "RoofWaterTank"
+        var tank_mesh := CylinderMesh.new()
+        tank_mesh.top_radius = 48.0 * district_scale
+        tank_mesh.bottom_radius = 54.0 * district_scale
+        tank_mesh.height = 118.0 * district_scale
+        tank.mesh = tank_mesh
+        tank.position = Vector3(footprint_x * 0.22, height * 0.5 + tank_mesh.height * 0.5, -footprint_z * 0.2)
+        var tank_material := StandardMaterial3D.new()
+        tank_material.albedo_color = Color(0.24, 0.39, 0.43)
+        tank_material.roughness = 0.72
+        tank.material_override = tank_material
+        tank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        building.add_child(tank)
 
 
 ## Small terrain-conforming green-space pads with low-poly tree markers.
