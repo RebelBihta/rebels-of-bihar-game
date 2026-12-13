@@ -705,3 +705,10 @@
 - Added a separate interior carbine-ammo pickup.
 - Phase 2 smoke coverage now expects eight enterable structures total (four village houses + four market shops), validates all four village connectors, and checks the new interior loot.
 - The previous market-alley cover batch passed Godot Validation; Android Debug APK was still running at the last completed check. This new village-house batch awaits fresh Godot and Android CI. No device gameplay testing performed.
+
+
+## 2026-12-13 — Enterable industrial cargo container
+- Converted one Bihta industrial-yard container slot into a walk-in interior with a clear central doorway, collidable floor/roof/walls, and a small interior crate for combat cover.
+- Added a dedicated collectible carbine-ammo pickup and tagged the room as an industrial interior.
+- Phase 2 smoke coverage now expects nine enterable structures and validates the container shell, doorway panels, and loot.
+- Code and regression tests are committed; fresh Godot Validation and Android Debug APK CI will verify the batch. Device gameplay QA remains postponed.
