@@ -103,6 +103,11 @@ func _run_tests() -> void:
         if str(child.name).begins_with("PatnaNeighbourhoodParkTree_") or str(child.name).begins_with("BihtaNeighbourhoodParkTree_"):
             park_tree_count += 1
     _check(park_tree_count == 10, "Patna and Bihta green spaces each include five terrain-grounded low-poly trees")
+    var sidewalk_count := 0
+    for child in landmark_root.get_children():
+        if str(child.name).contains("_Sidewalk_") and child is MeshInstance3D and child.mesh != null:
+            sidewalk_count += 1
+    _check(sidewalk_count == 24, "four Patna and Bihta local streets have paired DEM-conforming sidewalk ribbons")
     if patna_junction != null and patna_junction.mesh != null:
         var patna_junction_vertices: PackedVector3Array = patna_junction.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
         _check(patna_junction_vertices.size() >= 13, "Patna street junction has a triangulated paved surface")
