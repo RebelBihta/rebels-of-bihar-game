@@ -108,6 +108,13 @@ func _run_tests() -> void:
         if str(child.name).contains("_Sidewalk_") and child is MeshInstance3D and child.mesh != null:
             sidewalk_count += 1
     _check(sidewalk_count == 24, "four Patna and Bihta local streets have paired DEM-conforming sidewalk ribbons")
+    var sidewalk_collision_count := 0
+    for child in landmark_root.get_children():
+        if str(child.name).ends_with("_WalkableCollision") and child is StaticBody3D:
+            var walkable_shape := child.get_node_or_null("WalkableSurface") as CollisionShape3D
+            if walkable_shape != null and walkable_shape.shape is ConcavePolygonShape3D:
+                sidewalk_collision_count += 1
+    _check(sidewalk_collision_count == 24, "all 24 sidewalk ribbons have static walkable collision surfaces")
     var kerb_count := 0
     for child in landmark_root.get_children():
         if str(child.name).contains("_Kerb_") and child is MeshInstance3D and child.mesh != null:
