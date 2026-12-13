@@ -336,6 +336,41 @@ func _build_regional_local_streets(world_root: Node3D, terrain: Node3D) -> void:
         Vector2(84.880, 25.600)
     ], Color(0.50, 0.51, 0.48), 210.0)
 
+    _build_regional_street_blocks(world_root, terrain, "Patna", Vector2(85.14, 25.592), 3, 3, 760.0, 1.0)
+    _build_regional_street_blocks(world_root, terrain, "Bihta", Vector2(84.87, 25.557), 3, 3, 680.0, 0.78)
+
+
+## Small DEM-grounded building blockout around the Patna and Bihta street grids.
+## Buildings are low-poly orientation masses, not surveyed footprints or final assets.
+func _build_regional_street_blocks(world_root: Node3D, terrain: Node3D, district_name: String, geo_center: Vector2, columns: int, rows: int, spacing: float, district_scale: float) -> void:
+    var center := _regional_world_position(geo_center.x, geo_center.y, terrain)
+    var block_materials: Array[Color] = [
+        Color(0.43, 0.49, 0.49), Color(0.50, 0.51, 0.47),
+        Color(0.48, 0.45, 0.40), Color(0.39, 0.46, 0.48)
+    ]
+    for row in range(rows):
+        for column in range(columns):
+            var index := row * columns + column
+            var local_x := center.x + (float(column) - float(columns - 1) * 0.5) * spacing * district_scale
+            var local_z := center.z + (float(row) - float(rows - 1) * 0.5) * spacing * district_scale
+            var terrain_z := local_z / 0.888
+            var ground_y: float = float(terrain.call("get_height_at_local_position", local_x, terrain_z))
+            var height := (260.0 + float((index * 137) % 480)) * district_scale
+            var footprint_x := (300.0 + float((index * 53) % 150)) * district_scale
+            var footprint_z := (280.0 + float((index * 71) % 170)) * district_scale
+            var building := MeshInstance3D.new()
+            building.name = district_name + "StreetBlock_" + str(index)
+            var box := BoxMesh.new()
+            box.size = Vector3(footprint_x, height, footprint_z)
+            building.mesh = box
+            building.position = Vector3(local_x, ground_y + height * 0.5 + 115.0, local_z)
+            var material := StandardMaterial3D.new()
+            material.albedo_color = block_materials[index % block_materials.size()]
+            material.roughness = 0.9
+            building.material_override = material
+            building.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            world_root.add_child(building)
+
 
 ## Terrain-conforming paved patches at the schematic local-road crossings.
 func _build_regional_junction(world_root: Node3D, terrain: Node3D, junction_name: String, geo_center: Vector2, radius: float, junction_color: Color) -> void:
