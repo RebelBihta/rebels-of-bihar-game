@@ -12,6 +12,7 @@ var satellite_texture: Texture2D
 var terrain_3d_mode := false
 var terrain_viewport: SubViewport
 var terrain_camera: Camera3D
+var terrain_viewport_active := false
 var satellite_zoom := 1
 var satellite_center := Vector2.ZERO
 var world_extent := 100.0
@@ -62,6 +63,7 @@ func _toggle_expanded() -> void:
     else:
         _set_minimap_layout()
     expanded_changed.emit(expanded)
+    _sync_terrain_viewport()
     queue_redraw()
 
 
@@ -70,6 +72,7 @@ func _handle_map_tap(point: Vector2) -> void:
         _toggle_expanded()
     elif expanded and satellite_mode and point.x > size.x - 390.0 and point.x < size.x - 245.0 and point.y < 90.0:
         terrain_3d_mode = not terrain_3d_mode
+        _sync_terrain_viewport()
         if terrain_camera != null:
             terrain_camera.size = 9000.0 / float(satellite_zoom)
         queue_redraw()
@@ -77,6 +80,7 @@ func _handle_map_tap(point: Vector2) -> void:
         satellite_mode = not satellite_mode
         satellite_zoom = 1
         terrain_3d_mode = false
+        _sync_terrain_viewport()
         queue_redraw()
     elif expanded and satellite_mode and point.y > map_rect.end.y + 8.0 and point.y < map_rect.end.y + 64.0:
         if point.x > size.x - 120.0:
@@ -100,6 +104,15 @@ func _gui_input(event: InputEvent) -> void:
         accept_event()
 
 
+func _sync_terrain_viewport() -> void:
+    var should_render := expanded and satellite_mode and terrain_3d_mode and terrain_viewport != null
+    if should_render == terrain_viewport_active:
+        return
+    terrain_viewport_active = should_render
+    if terrain_viewport != null:
+        terrain_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if should_render else SubViewport.UPDATE_DISABLED
+
+
 func _build_3d_terrain_preview() -> void:
     var terrain_script := load("res://scripts/world/bihar_heightmap_terrain.gd")
     if terrain_script == null or not ResourceLoader.exists("res://assets/maps/bihar/bihta_dem.png"):
@@ -109,7 +122,7 @@ func _build_3d_terrain_preview() -> void:
     terrain_viewport.name = "Bihar3DTerrainMapViewport"
     terrain_viewport.size = Vector2i(1024, 1024)
     terrain_viewport.own_world_3d = true
-    terrain_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    terrain_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
     add_child(terrain_viewport)
 
     var world_root := Node3D.new()
