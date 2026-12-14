@@ -149,3 +149,9 @@ func shutdown_audio() -> void:
             child.free()
     _ambience_player = null
     _streams.clear()
+
+
+func _exit_tree() -> void:
+    # Godot exits can bypass the test-only teardown path. Release active
+    # playback and generated WAV streams whenever the autoload leaves the tree.
+    shutdown_audio()
