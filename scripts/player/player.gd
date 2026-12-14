@@ -465,7 +465,7 @@ func _process(delta: float) -> void:
     if is_on_floor() and speed > 1.0 and not drop_active:
         footstep_timer -= delta
         if footstep_timer <= 0.0:
-            AudioManager.play_sfx("footstep")
+            AudioManager.play_sfx_3d("footstep", global_position, 18.0)
             footstep_timer = 0.34 if speed > SPRINT_SPEED * 0.72 else (0.48 if crouching else 0.42)
     else:
         footstep_timer = minf(footstep_timer, 0.08)
