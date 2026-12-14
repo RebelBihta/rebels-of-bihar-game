@@ -15,6 +15,9 @@ var _mode_panel: Control
 var _mode_hint: Label
 var _layout_vertical := false
 var _deploying := false
+var _header_season: Control
+var _header_wallet: Control
+var _header_status: Control
 
 
 func _ready() -> void:
@@ -94,15 +97,18 @@ func _build_header() -> Control:
 
     var season := UIStyle.make_label("SEASON 00   •   BIHAR FRONTIER", 11, Color(0.72, 0.80, 0.90))
     season.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _header_season = season
     row.add_child(season)
 
     var wallet := PanelContainer.new()
     wallet.add_theme_stylebox_override("panel", UIStyle.box(Color(0.075, 0.09, 0.12), Color(0.28, 0.18, 0.20), 6))
     var wallet_label := UIStyle.make_label("₹ 0   /   RBL 0", 11, Color(0.92, 0.78, 0.56))
     wallet.add_child(wallet_label)
+    _header_wallet = wallet
     row.add_child(wallet)
 
     var status := UIStyle.make_label("●  OFFLINE TRAINING", 10, Color(0.45, 0.86, 0.68))
+    _header_status = status
     row.add_child(status)
     var settings := _button("⚙", 46, 42, 18)
     settings.pressed.connect(_on_settings)
@@ -481,7 +487,14 @@ func _on_settings() -> void:
 func _refresh_layout() -> void:
     if not is_instance_valid(_body):
         return
-    var narrow := get_viewport_rect().size.x < 900.0
+    var viewport_width := get_viewport_rect().size.x
+    var narrow := viewport_width < 900.0
+    if is_instance_valid(_header_season):
+        _header_season.visible = viewport_width >= 680.0
+    if is_instance_valid(_header_wallet):
+        _header_wallet.visible = viewport_width >= 500.0
+    if is_instance_valid(_header_status):
+        _header_status.visible = viewport_width >= 760.0
     if narrow == _layout_vertical and _body.get_child_count() == 3:
         return
     _layout_vertical = narrow
