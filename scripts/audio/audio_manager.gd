@@ -42,6 +42,26 @@ func play_sfx(kind: String) -> void:
     )
     player.play()
 
+func play_sfx_3d(kind: String, world_position: Vector3, max_distance: float = 24.0) -> void:
+    var stream := _get_stream(kind)
+    if stream == null:
+        return
+    var player := AudioStreamPlayer3D.new()
+    player.name = "WorldSFX_" + kind
+    player.stream = stream
+    player.bus = "SFX"
+    player.position = world_position
+    player.max_distance = maxf(4.0, max_distance)
+    player.unit_size = 3.0
+    player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+    add_child(player)
+    player.finished.connect(func() -> void:
+        if is_instance_valid(player):
+            player.queue_free()
+    )
+    player.play()
+
+
 func start_ambience() -> void:
     if is_instance_valid(_ambience_player) and _ambience_player.playing:
         return
