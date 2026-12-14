@@ -50,6 +50,7 @@ var squad_role := "ASSAULT"
 var last_known_target_position := Vector3.ZERO
 var target_memory_timer := 0.0
 var damage_reaction_timer := 0.0
+var attack_animation_timer := 0.0
 var status_label: Label3D
 var footstep_cooldown := 0.0
 var combat_enabled := false
@@ -337,6 +338,7 @@ func _physics_process(delta: float) -> void:
 
     fire_cooldown = maxf(0.0, fire_cooldown - delta)
     damage_reaction_timer = maxf(0.0, damage_reaction_timer - delta)
+    attack_animation_timer = maxf(0.0, attack_animation_timer - delta)
     if body_visual != null:
         var reaction_scale := 1.0 + 0.07 * (damage_reaction_timer / 0.14)
         body_visual.scale = Vector3(reaction_scale, 1.0 - (reaction_scale - 1.0) * 0.5, reaction_scale)
@@ -447,6 +449,8 @@ func _physics_process(delta: float) -> void:
     if imported_animation_player != null:
         if is_reloading:
             _play_enemy_animation(["reload", "reloading"])
+        elif attack_animation_timer > 0.0:
+            _play_enemy_animation(["attack", "fire", "shoot", "rifle_shoot"])
         elif not is_on_floor():
             _play_enemy_animation(["jump", "fall", "air"])
         elif horizontal_speed > 3.2:
@@ -454,7 +458,7 @@ func _physics_process(delta: float) -> void:
         elif horizontal_speed > 0.25:
             _play_enemy_animation(["walk", "locomotion"])
         elif state == "ENGAGE" or state == "FLANK":
-            _play_enemy_animation(["attack", "fire", "shoot", "aim", "rifle", "combat", "idle"])
+            _play_enemy_animation(["aim", "rifle", "combat", "idle"])
         else:
             _play_enemy_animation(["idle", "Idle"])
     else:
@@ -484,6 +488,7 @@ func _fire_at_target() -> void:
     if not is_instance_valid(target):
         return
     fire_cooldown = fire_interval
+    attack_animation_timer = 0.24
     magazine_ammo = maxi(0, magazine_ammo - 1)
     var origin := global_position + Vector3.UP * 1.48
     var destination := target.global_position + Vector3.UP * 0.95
