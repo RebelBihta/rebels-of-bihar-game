@@ -956,7 +956,12 @@ func _run_tests() -> void:
     for dormant_bot in enemy_bots:
         _check(not bool(dormant_bot.get("combat_enabled")), "enemy AI stays dormant before the player lands")
     _check(player.has_method("deploy_parachute"), "manual parachute override remains available after automatic deployment")
-    player.emit_signal("drop_landed")
+    player.call("_set_prone", true)
+    player.call("_complete_drop_landing")
+    _check(not bool(player.get("prone")) and not bool(player.get("crouching")), "parachute touchdown always restores standing stance")
+    _check(is_equal_approx(float(player.get("capsule").height), 1.8), "parachute touchdown restores full-height player collider")
+    _check(is_zero_approx(float(player.get("model").rotation.z)), "parachute touchdown clears prone body tilt")
+    _check(not bool(player.get("drop_active")) and not bool(player.get("parachute_deployed")), "touchdown clears parachute flight state")
     _check(match_flow.phase == "ACTIVE", "landing activates the combat phase")
     _check(bool(safe_zone.get("match_active")), "safe zone countdown and damage begin only after player landing")
     for active_bot in enemy_bots:
