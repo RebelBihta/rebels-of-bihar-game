@@ -127,10 +127,10 @@ func _build_launch_hologram() -> Control:
 
     var camera := Camera3D.new()
     camera.position = Vector3(0.0, 0.15, 6.8)
-    camera.look_at(Vector3.ZERO, Vector3.UP)
     camera.fov = 34.0
     camera.current = true
     world.add_child(camera)
+    camera.look_at(Vector3.ZERO, Vector3.UP)
 
     var key := DirectionalLight3D.new()
     key.rotation_degrees = Vector3(-28.0, -35.0, 0.0)
