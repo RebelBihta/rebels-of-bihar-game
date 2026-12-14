@@ -9,8 +9,7 @@ import requests
 import rasterio
 from rasterio.enums import Resampling
 from rasterio.transform import from_bounds
-from rasterio.vrt import WarpedVRT
-from rasterio.windows import from_bounds as window_from_bounds
+from rasterio.warp import reproject
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,35 +30,51 @@ def bounds_for(lon: float, lat: float) -> tuple[float, float, float, float]:
     # Roughly 6 km square at Bihar latitude; each crop stays within one 1-degree DEM tile.
     return (lon - 0.03, lat - 0.027, lon + 0.03, lat + 0.027)
 
-def dem_tile_for(bounds):
+def dem_tiles_for(bounds):
     west, south, east, north = bounds
-    lat, lon = math.floor(south), math.floor(west)
-    tile = f"Copernicus_DSM_COG_10_N{lat:02d}_00_E{lon:03d}_00_DEM"
-    return tile, f"https://copernicus-dem-30m.s3.amazonaws.com/{tile}/{tile}.tif"
+    min_lat, max_lat = math.floor(south), math.floor(north - 1e-9)
+    min_lon, max_lon = math.floor(west), math.floor(east - 1e-9)
+    tiles = []
+    for lat in range(min_lat, max_lat + 1):
+        for lon in range(min_lon, max_lon + 1):
+            name = f"Copernicus_DSM_COG_10_N{lat:02d}_00_E{lon:03d}_00_DEM"
+            tiles.append((name, f"https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif"))
+    return tiles
 
 def fetch_dem(key: str, bounds):
-    tile, url = dem_tile_for(bounds)
+    tiles = dem_tiles_for(bounds)
+    dst = np.full((DEM_SIZE, DEM_SIZE), -9999.0, dtype=np.float32)
+    dst_transform = from_bounds(*bounds, DEM_SIZE, DEM_SIZE)
     with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
                       CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
                       GDAL_HTTP_MAX_RETRY="4", GDAL_HTTP_RETRY_DELAY="2"):
-        with rasterio.open(url) as src:
-            win = window_from_bounds(*bounds, transform=src.transform)
-            arr = src.read(1, window=win, out_shape=(DEM_SIZE, DEM_SIZE),
-                           resampling=Resampling.bilinear, boundless=True,
-                           fill_value=src.nodata if src.nodata is not None else 0).astype(np.float32)
-            nodata = src.nodata
-    valid = np.isfinite(arr)
-    if nodata is not None:
-        valid &= arr != nodata
+        for tile, url in tiles:
+            with rasterio.open(url) as src:
+                tile_arr = np.full((DEM_SIZE, DEM_SIZE), -9999.0, dtype=np.float32)
+                reproject(
+                    source=rasterio.band(src, 1),
+                    destination=tile_arr,
+                    src_transform=src.transform,
+                    src_crs=src.crs,
+                    src_nodata=src.nodata,
+                    dst_transform=dst_transform,
+                    dst_crs="EPSG:4326",
+                    dst_nodata=-9999.0,
+                    resampling=Resampling.bilinear,
+                    init_dest_nodata=True
+                )
+                fill = (dst == -9999.0) & (tile_arr != -9999.0)
+                dst[fill] = tile_arr[fill]
+    valid = np.isfinite(dst) & (dst != -9999.0)
     if float(valid.mean()) < 0.95:
-        raise RuntimeError(f"{key}: DEM coverage too low ({valid.mean():.1%}) from {tile}")
-    low, high = (float(x) for x in np.percentile(arr[valid], [1, 99]))
+        raise RuntimeError(f"{key}: DEM coverage too low ({valid.mean():.1%}) from {[x[0] for x in tiles]}")
+    low, high = (float(x) for x in np.percentile(dst[valid], [1, 99]))
     if high - low < 1.0:
         raise RuntimeError(f"{key}: elevation range invalid")
-    gray = np.zeros(arr.shape, dtype=np.uint8)
-    gray[valid] = np.round(np.clip((arr[valid] - low) / (high - low), 0, 1) * 255).astype(np.uint8)
+    gray = np.zeros(dst.shape, dtype=np.uint8)
+    gray[valid] = np.round(np.clip((dst[valid] - low) / (high - low), 0, 1) * 255).astype(np.uint8)
     Image.fromarray(gray, mode="L").save(OUT / f"{key}_dem.png", optimize=True)
-    return low, high, tile, url
+    return low, high, [x[0] for x in tiles], [x[1] for x in tiles]
 
 def find_sentinel(bounds):
     payload = {"collections": ["sentinel-2-c1-l2a"], "bbox": list(bounds),
@@ -101,7 +116,7 @@ def main():
     for key, (title, lon, lat) in AREAS.items():
         bounds = bounds_for(lon, lat)
         print(f"Preparing {title}: {bounds}", flush=True)
-        low, high, tile, dem_url = fetch_dem(key, bounds)
+        low, high, tiles, dem_urls = fetch_dem(key, bounds)
         item = find_sentinel(bounds)
         props = item.get("properties", {})
         rgb = np.zeros((RGB_SIZE, RGB_SIZE, 3), dtype=np.uint8)
@@ -119,8 +134,8 @@ def main():
             "area_name": title, "crs": "EPSG:4326",
             "bbox_wgs84_west_south_east_north": list(bounds),
             "world_size_m": MAP_SIZE_M,
-            "dem": {"dataset": "Copernicus DEM GLO-30 Public", "source_tile": tile,
-                    "source_url": dem_url, "elevation_min_m_p01": round(low, 3),
+            "dem": {"dataset": "Copernicus DEM GLO-30 Public", "source_tiles": tiles,
+                    "source_urls": dem_urls, "elevation_min_m_p01": round(low, 3),
                     "elevation_max_m_p99": round(high, 3), "vertical_scale_m": round(high-low, 3),
                     "source_pixel_spacing": "approximately 30 m",
                     "output": f"{key}_dem.png (257x257 normalized grayscale)"},
