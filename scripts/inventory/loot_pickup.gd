@@ -40,6 +40,29 @@ func _ready() -> void:
     visual.position.y = 0.45
     add_child(visual)
 
+    # Low-profile ground beacon makes drops easy to spot without a large
+    # cartoon marker; the ring stays flat while the crate/core rotates.
+    var ground_ring := MeshInstance3D.new()
+    ground_ring.name = "LootGroundBeacon"
+    var ring_mesh := TorusMesh.new()
+    ring_mesh.inner_radius = 0.48
+    ring_mesh.outer_radius = 0.56
+    ring_mesh.rings = 24
+    ring_mesh.ring_segments = 8
+    ground_ring.mesh = ring_mesh
+    ground_ring.rotation.x = PI * 0.5
+    ground_ring.position.y = 0.045
+    ground_ring.material_override = _material(_pickup_color())
+    add_child(ground_ring)
+
+    var beacon_light := OmniLight3D.new()
+    beacon_light.name = "LootBeaconLight"
+    beacon_light.light_color = _pickup_color()
+    beacon_light.light_energy = 0.42
+    beacon_light.omni_range = 3.2
+    beacon_light.position.y = 0.62
+    add_child(beacon_light)
+
     var core := MeshInstance3D.new()
     var core_mesh := SphereMesh.new()
     core_mesh.radius = 0.16
@@ -63,7 +86,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
     rotate_y(delta * 1.2)
     if visual != null:
-        visual.position.y = 0.45 + sin(Time.get_ticks_msec() * 0.003) * 0.08
+        var pulse := sin(Time.get_ticks_msec() * 0.003)
+        visual.position.y = 0.45 + pulse * 0.08
+        visual.scale = Vector3.ONE * (1.0 + (pulse + 1.0) * 0.025)
 
 
 func _pickup_color() -> Color:
