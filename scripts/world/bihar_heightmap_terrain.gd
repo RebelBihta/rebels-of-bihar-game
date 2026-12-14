@@ -106,7 +106,21 @@ func _build_terrain_chunk(chunk_x: int, chunk_z: int, x_start: int, x_end: int, 
         body.collision_mask = 2
         body.set_meta("collision_sample_step", 1)
         var collision := CollisionShape3D.new()
-        collision.shape = high_mesh.create_trimesh_shape()
+        collision.name = "CollisionShape3D"
+        var terrain_shape := high_mesh.create_trimesh_shape()
+        # Some imported/driver combinations return null from create_trimesh_shape()
+        # even when the ArrayMesh contains indexed triangles. Build the concave
+        # static-body shape directly from the mesh faces as a deterministic fallback.
+        if terrain_shape == null:
+            var terrain_faces := high_mesh.get_faces()
+            if terrain_faces.size() >= 3 and terrain_faces.size() % 3 == 0:
+                var concave_shape := ConcavePolygonShape3D.new()
+                concave_shape.set_faces(terrain_faces)
+                if concave_shape.get_faces().size() >= 3:
+                    terrain_shape = concave_shape
+        collision.shape = terrain_shape
+        if terrain_shape == null:
+            push_error("Failed to create Bihar terrain collision shape for chunk %d,%d" % [chunk_x, chunk_z])
         body.add_child(collision)
         add_child(body)
 
