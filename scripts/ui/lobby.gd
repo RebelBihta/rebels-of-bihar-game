@@ -77,21 +77,32 @@ func _build_lobby() -> void:
 
 func _build_header() -> Control:
     var bar := PanelContainer.new()
-    bar.custom_minimum_size.y = 72
+    bar.custom_minimum_size.y = 82
     bar.add_theme_stylebox_override("panel", UIStyle.box(Color(0.045, 0.055, 0.075, 0.98), Color(0.24, 0.12, 0.15), 0))
     var row := HBoxContainer.new()
-    row.add_theme_constant_override("separation", 22)
+    row.add_theme_constant_override("separation", 16)
     bar.add_child(row)
 
+    var brand_stack := VBoxContainer.new()
+    brand_stack.add_theme_constant_override("separation", 1)
+    brand_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     var brand := UIStyle.make_label("REBELS OF BIHAR", 23, Color.WHITE)
-    brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    row.add_child(brand)
-    var season := UIStyle.make_label("BATTLE ROYAL  /  PRE-SEASON", 13, Color(0.85, 0.18, 0.23))
-    season.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    brand_stack.add_child(brand)
+    var brand_sub := UIStyle.make_label("BATTLE ROYAL  /  PRE-SEASON", 9, Color(0.88, 0.20, 0.25))
+    brand_stack.add_child(brand_sub)
+    row.add_child(brand_stack)
+
+    var season := UIStyle.make_label("SEASON 00   •   BIHAR FRONTIER", 11, Color(0.72, 0.80, 0.90))
     season.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     row.add_child(season)
 
-    var status := UIStyle.make_label("●  OFFLINE PROTOTYPE", 12, Color(0.72, 0.78, 0.86))
+    var wallet := PanelContainer.new()
+    wallet.add_theme_stylebox_override("panel", UIStyle.box(Color(0.075, 0.09, 0.12), Color(0.28, 0.18, 0.20), 6))
+    var wallet_label := UIStyle.make_label("₹ 0   /   RBL 0", 11, Color(0.92, 0.78, 0.56))
+    wallet.add_child(wallet_label)
+    row.add_child(wallet)
+
+    var status := UIStyle.make_label("●  OFFLINE TRAINING", 10, Color(0.45, 0.86, 0.68))
     row.add_child(status)
     var settings := _button("⚙", 46, 42, 18)
     settings.pressed.connect(_on_settings)
@@ -364,10 +375,15 @@ func _build_mode_panel() -> Control:
     box.add_child(ranked)
 
     box.add_spacer(false)
-    var deploy := _button("DEPLOY  →", 0, 62, 21)
+    var deploy := _button("▶   DEPLOY  /  ENTER BATTLE", 0, 66, 17)
+    deploy.add_theme_color_override("font_color", Color(1.0, 0.96, 0.94))
+    deploy.add_theme_color_override("font_hover_color", Color.WHITE)
     deploy.pressed.connect(_on_deploy)
     box.add_child(deploy)
-    var note := UIStyle.make_label("No online matchmaking yet", 11, Color(0.58, 0.64, 0.72))
+    var deploy_caption := UIStyle.make_label("12-SECOND STAGING  •  AIRCRAFT INSERTION", 9, Color(0.66, 0.73, 0.83))
+    deploy_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    box.add_child(deploy_caption)
+    var note := UIStyle.make_label("LOCAL BUILD  •  ONLINE MATCHMAKING NOT CONNECTED", 11, Color(0.58, 0.64, 0.72))
     note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     box.add_child(note)
     return panel
