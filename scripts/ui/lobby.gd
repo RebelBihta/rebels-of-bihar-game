@@ -344,7 +344,7 @@ func _build_map_panel() -> Control:
     var selected_index := 0
     for region in map_regions:
         var region_key := str(region).to_lower()
-        var available := region == "BIHTA" or ResourceLoader.exists("res://assets/maps/bihar/" + region_key + "_dem.png")
+        var available: bool = region == "BIHTA" or ResourceLoader.exists("res://assets/maps/bihar/" + region_key + "_dem.png")
         if available:
             _map_region_option.add_item(region.replace("_", " "))
             _map_region_option.set_item_metadata(_map_region_option.item_count - 1, region)
