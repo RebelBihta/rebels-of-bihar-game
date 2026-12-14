@@ -121,7 +121,9 @@ func setup(owner_player: CharacterBody3D, camera: Camera3D) -> void:
     default_camera_fov = camera.fov
     _build_weapon_visual()
     shot_fired.connect(_on_shot_fired_visual)
-    shot_fired.connect(func() -> void: AudioManager.play_sfx("gunfire"))
+    shot_fired.connect(func() -> void:
+        if is_instance_valid(player):
+            AudioManager.play_sfx_3d("gunfire", player.global_position + Vector3.UP * 1.25, 58.0))
     _emit_state()
 
 
@@ -455,7 +457,7 @@ func _shoot_ray(damage: float, spread: float) -> void:
         if target.has_method("apply_damage"):
             target.call("apply_damage", damage)
             hit_confirmed.emit(target.name)
-            AudioManager.play_sfx("impact")
+            AudioManager.play_sfx_3d("impact", hit_position, 22.0)
 
 
 
