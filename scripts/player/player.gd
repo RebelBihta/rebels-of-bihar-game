@@ -19,6 +19,10 @@ const COYOTE_TIME := 0.12
 const JUMP_BUFFER_TIME := 0.14
 const RADIUS := 0.35
 const CAM_DISTANCE := 3.4
+const PARACHUTE_SINK_SPEED := -5.2
+const PARACHUTE_FLARE_SPEED := -1.8
+const PARACHUTE_FLARE_HEIGHT := 8.0
+const PARACHUTE_VERTICAL_BRAKE := 26.0
 const WeaponSystemScript := preload("res://scripts/combat/weapon_system.gd")
 const CombatStatsScript := preload("res://scripts/combat/combat_stats.gd")
 const PlayerInventoryScript := preload("res://scripts/inventory/player_inventory.gd")
@@ -890,8 +894,11 @@ func _process_drop(delta: float) -> void:
     if parachute_deployed:
         # Flare near the ground to soften touchdown and avoid a harsh prone-looking impact.
         var ground_distance := _distance_to_ground_below()
-        var target_sink_speed := -2.0 if ground_distance <= 7.0 else -5.2
-        velocity.y = move_toward(velocity.y, target_sink_speed, 10.0 * delta)
+        # A canopy must arrest freefall quickly enough after opening at the
+        # 42 m safety window; the previous 10 m/s² brake could not slow the
+        # player before touchdown when the fall had reached terminal speed.
+        var target_sink_speed := PARACHUTE_FLARE_SPEED if ground_distance <= PARACHUTE_FLARE_HEIGHT else PARACHUTE_SINK_SPEED
+        velocity.y = move_toward(velocity.y, target_sink_speed, PARACHUTE_VERTICAL_BRAKE * delta)
     else:
         velocity.y = maxf(velocity.y - gravity * delta, -34.0)
 
