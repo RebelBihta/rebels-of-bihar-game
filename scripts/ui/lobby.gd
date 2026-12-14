@@ -340,7 +340,7 @@ func _build_map_panel() -> Control:
     _map_region_option.custom_minimum_size = Vector2(190, 42)
     _map_region_option.add_theme_font_size_override("font_size", 11)
     _map_region_option.add_theme_color_override("font_color", Color(0.88, 0.92, 0.98))
-    var map_regions := ["BIHTA", "PATNA", "VAISHALI", "NALANDA", "RAJGIR", "BODH_GAYA", "ROHTAS_SASARAM"]
+    var map_regions := ["BIHTA", "PATNA", "VAISHALI", "NALANDA", "RAJGIR", "BODH_GAYA", "SASARAM", "ROHTAS"]
     var selected_index := 0
     for region in map_regions:
         var region_key := str(region).to_lower()
