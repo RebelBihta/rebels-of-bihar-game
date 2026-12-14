@@ -126,27 +126,51 @@ func _advance_zone(delta: float) -> void:
         zone_center = STAGE_CENTERS.back()
         return
 
-    phase_elapsed += delta
-    var wait_time: float = STAGE_WAIT_SECONDS[stage_index]
-    if phase_elapsed <= wait_time:
-        current_radius = STAGE_RADII[stage_index]
-        zone_center = STAGE_CENTERS[stage_index]
-        return
+    # Carry excess time across every phase. This prevents a long frame hitch or
+    # resume-from-pause delta from silently discarding zone progression time.
+    var remaining_delta := maxf(delta, 0.0)
+    while remaining_delta > 0.0 and stage_index < STAGE_SHRINK_SECONDS.size():
+        var wait_time: float = STAGE_WAIT_SECONDS[stage_index]
+        var wait_remaining := maxf(0.0, wait_time - phase_elapsed)
+        if remaining_delta <= wait_remaining:
+            phase_elapsed += remaining_delta
+            remaining_delta = 0.0
+            break
 
-    var shrink_time: float = STAGE_SHRINK_SECONDS[stage_index]
-    var progress := clampf((phase_elapsed - wait_time) / shrink_time, 0.0, 1.0)
-    current_radius = lerpf(STAGE_RADII[stage_index], STAGE_RADII[stage_index + 1], progress)
-    zone_center = STAGE_CENTERS[stage_index].lerp(STAGE_CENTERS[stage_index + 1], progress)
-    if progress >= 1.0:
+        remaining_delta -= wait_remaining
+        phase_elapsed = wait_time
+        var shrink_time: float = STAGE_SHRINK_SECONDS[stage_index]
+        var shrink_elapsed := maxf(0.0, phase_elapsed - wait_time)
+        var shrink_remaining := maxf(0.0, shrink_time - shrink_elapsed)
+        if remaining_delta < shrink_remaining:
+            phase_elapsed += remaining_delta
+            remaining_delta = 0.0
+            break
+
+        remaining_delta -= shrink_remaining
         stage_index += 1
         phase_elapsed = 0.0
         if stage_index < STAGE_RADII.size():
             current_radius = STAGE_RADII[stage_index]
             zone_center = STAGE_CENTERS[stage_index]
-        else:
-            current_radius = FINAL_RADIUS
-            zone_center = STAGE_CENTERS.back()
-        label.text = "SAFE ZONE  ·  PHASE %d" % (stage_index + 1)
+        if is_instance_valid(label):
+            label.text = "SAFE ZONE  ·  PHASE %d" % (stage_index + 1)
+
+    if stage_index >= STAGE_SHRINK_SECONDS.size():
+        current_radius = FINAL_RADIUS
+        zone_center = STAGE_CENTERS.back()
+        return
+
+    var active_wait: float = STAGE_WAIT_SECONDS[stage_index]
+    if phase_elapsed <= active_wait:
+        current_radius = STAGE_RADII[stage_index]
+        zone_center = STAGE_CENTERS[stage_index]
+        return
+
+    var active_shrink: float = STAGE_SHRINK_SECONDS[stage_index]
+    var progress := clampf((phase_elapsed - active_wait) / active_shrink, 0.0, 1.0)
+    current_radius = lerpf(STAGE_RADII[stage_index], STAGE_RADII[stage_index + 1], progress)
+    zone_center = STAGE_CENTERS[stage_index].lerp(STAGE_CENTERS[stage_index + 1], progress)
 
 
 func get_zone_snapshot() -> Dictionary:
