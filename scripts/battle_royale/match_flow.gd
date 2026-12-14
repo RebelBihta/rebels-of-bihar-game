@@ -172,6 +172,11 @@ func _on_player_landed() -> void:
         if is_instance_valid(teammate):
             teammate.set_combat_active(true)
     _set_phase(PHASE_ACTIVE, "MATCH LIVE  ·  SQUAD SUPPORT ACTIVE")
+    # Enemy AI remains dormant through lobby/countdown/airdrop and joins combat
+    # only after the player lands, preventing pre-match spawn damage.
+    for enemy in get_tree().get_nodes_in_group("enemy_bot"):
+        if is_instance_valid(enemy) and enemy.has_method("set_combat_active"):
+            enemy.call("set_combat_active", true)
     if remaining_bots <= 0:
         _declare_winner()
 
