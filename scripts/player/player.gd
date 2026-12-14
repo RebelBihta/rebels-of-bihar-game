@@ -45,6 +45,7 @@ var weapon_system
 var combat_stats
 var inventory
 var drop_active: bool = false
+var aircraft_mode: bool = false
 var parachute_deployed: bool = false
 var parachute_visual: Node3D
 var legs: Array[Node3D] = []
@@ -370,6 +371,9 @@ func _set_prone(on: bool) -> void:
 
 
 func _physics_process(delta: float) -> void:
+    if aircraft_mode:
+        velocity = Vector3.ZERO
+        return
     if drop_active:
         _process_drop(delta)
         return
@@ -564,7 +568,8 @@ func apply_damage(amount: float) -> void:
 
 
 
-func start_drop() -> void:
+func start_drop(aircraft_position: Vector3 = Vector3.ZERO) -> void:
+    aircraft_mode = false
     drop_active = true
     parachute_deployed = false
     # The Bihar DEM contains substantial elevation changes. A fixed 58 m
@@ -573,7 +578,8 @@ func start_drop() -> void:
     # Sample the actual collision surface directly below the drop point.
     # Start above the player's current location, not a hard-coded map origin.
     # This keeps the drop aligned with the selected spawn/aircraft exit point.
-    var drop_xz := Vector2(global_position.x, global_position.z)
+    var source_position := aircraft_position if aircraft_position != Vector3.ZERO else global_position
+    var drop_xz := Vector2(source_position.x, source_position.z)
     var ground_y := spawn_point.y - 1.0
     var query := PhysicsRayQueryParameters3D.create(
         Vector3(drop_xz.x, 2000.0, drop_xz.y),
@@ -584,7 +590,8 @@ func start_drop() -> void:
     var hit := get_world_3d().direct_space_state.intersect_ray(query)
     if not hit.is_empty():
         ground_y = float(hit.position.y)
-    global_position = Vector3(drop_xz.x, ground_y + 140.0, drop_xz.y)
+    var start_height := ground_y + 140.0 if aircraft_position == Vector3.ZERO else maxf(aircraft_position.y, ground_y + 65.0)
+    global_position = Vector3(drop_xz.x, start_height, drop_xz.y)
     velocity = Vector3(0.0, -3.0, 0.0)
     _set_parachute_visible(false)
 
@@ -599,6 +606,8 @@ func deploy_parachute() -> bool:
 
 
 func _process_drop(delta: float) -> void:
+    if not parachute_deployed and _distance_to_ground_below() <= 42.0:
+        deploy_parachute()
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     var move := Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0.0, input_dir.y)
     var glide_speed := 11.0 if parachute_deployed else 8.0
@@ -629,6 +638,19 @@ func _process_drop(delta: float) -> void:
         global_position = spawn_point
         velocity = Vector3.ZERO
         _set_parachute_visible(false)
+
+
+func _distance_to_ground_below() -> float:
+    var query := PhysicsRayQueryParameters3D.create(
+        global_position,
+        global_position + Vector3.DOWN * 1200.0,
+        1
+    )
+    query.exclude = [get_rid()]
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if hit.is_empty():
+        return INF
+    return maxf(0.0, global_position.y - float(hit.position.y))
 
 
 func _build_parachute_visual() -> void:
