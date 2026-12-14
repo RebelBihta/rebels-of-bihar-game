@@ -308,9 +308,6 @@ func _build_model() -> void:
             weapon_socket.position = Vector3(0.30, 1.18, -0.28)
             model.add_child(weapon_socket)
             weapon_socket_mode = "MODEL_FALLBACK"
-        else:
-            model.add_child(weapon_socket)
-            weapon_socket_mode = "MODEL_FALLBACK"
 
 func _estimate_static_human_grip(root: Node3D) -> Vector3:
     # Derive the socket from the imported mesh bounds instead of assuming the
