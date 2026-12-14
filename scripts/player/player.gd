@@ -575,6 +575,10 @@ func _process(delta: float) -> void:
         arms[1].rotation.x = lerpf(arms[1].rotation.x, right_target + swing * 0.08, minf(1.0, delta * 9.0))
         arms[0].rotation.z = lerpf(arms[0].rotation.z, -0.10 * combat_pose_blend, minf(1.0, delta * 8.0))
         arms[1].rotation.z = lerpf(arms[1].rotation.z, 0.08 * combat_pose_blend, minf(1.0, delta * 8.0))
+        # Counter-rotate the rifle socket so the forearm can lift into a grip
+        # without pitching the barrel skyward; its position still follows the palm.
+        if weapon_socket != null and weapon_socket_mode == "PROCEDURAL_RIGHT_HAND":
+            weapon_socket.rotation.x = -arms[1].rotation.x
 
     # Subtle idle breathing and helmet movement; keeps the procedural soldier alive
     # without adding skeleton/animation overhead on mobile.
