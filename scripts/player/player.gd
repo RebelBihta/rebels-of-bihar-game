@@ -174,8 +174,11 @@ func _build_model() -> void:
         var knee := Node3D.new()
         knee.position = Vector3(0.0, -0.50, 0.0)
         hip.add_child(knee)
-        _part(knee, _capsule(0.105, 0.48), Vector3(0.0, -0.24, 0.0), dark)
-        _part(knee, _box(Vector3(0.17, 0.12, 0.24)), Vector3(0.0, -0.43, -0.055), dark)
+        # Lower leg and boot terminate at the visual ground plane (y=0).
+        # The previous shin length pushed the boot below the terrain and made
+        # the soldier silhouette look detached from its floor contact.
+        _part(knee, _capsule(0.105, 0.36), Vector3(0.0, -0.18, 0.0), dark)
+        _part(knee, _box(Vector3(0.17, 0.10, 0.24)), Vector3(0.0, -0.30, -0.055), dark)
         legs.append(hip)
         knees.append(knee)
 
