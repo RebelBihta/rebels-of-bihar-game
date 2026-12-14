@@ -108,6 +108,7 @@ var previous_weapon_slot: int = 0
 var ejected_casings: Array[Node3D] = []
 var muzzle_light: OmniLight3D
 var weapon_detail_nodes: Dictionary = {}
+var active_tracers: Array[Node] = []
 
 
 func _ready() -> void:
@@ -129,7 +130,7 @@ func _process(delta: float) -> void:
         return
     cooldown = maxf(0.0, cooldown - delta)
     spread_bloom = move_toward(spread_bloom, 0.0, delta * (5.5 if aiming else 3.2))
-    set_aiming(Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or touch_aim_enabled or Input.is_action_pressed("aim_hold"))
+    set_aiming(Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or touch_aim_enabled or (InputMap.has_action("aim_hold") and Input.is_action_pressed("aim_hold")))
     _update_weapon_motion(delta)
     if player.has_method("set_combat_pose"):
         player.set_combat_pose(aiming, reloading)
@@ -441,10 +442,10 @@ func _shoot_ray(damage: float, spread: float) -> void:
     query.collision_mask = 1
     query.exclude = [player.get_rid()]
     var result: Dictionary = view_camera.get_world_3d().direct_space_state.intersect_ray(query)
+    var hit_position: Vector3 = result.get("position", origin + direction * 240.0)
+    _spawn_bullet_tracer(origin, hit_position)
     if result.is_empty():
         return
-
-    var hit_position: Vector3 = result.get("position", origin + direction * 240.0)
     var hit_normal: Vector3 = result.get("normal", Vector3.UP)
     _spawn_hit_spark(hit_position, hit_normal)
 
@@ -455,6 +456,44 @@ func _shoot_ray(damage: float, spread: float) -> void:
             target.call("apply_damage", damage)
             hit_confirmed.emit(target.name)
             AudioManager.play_sfx("impact")
+
+
+
+func _spawn_bullet_tracer(start: Vector3, finish: Vector3) -> void:
+    while active_tracers.size() >= 5:
+        var oldest: Node = active_tracers.pop_front()
+        if is_instance_valid(oldest):
+            oldest.queue_free()
+    var line_mesh := ImmediateMesh.new()
+    var material := StandardMaterial3D.new()
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.albedo_color = Color(1.0, 0.72, 0.30, 0.92)
+    material.emission_enabled = true
+    material.emission = Color(1.0, 0.24, 0.045)
+    material.emission_energy_multiplier = 2.4
+    line_mesh.surface_begin(Mesh.PRIMITIVE_LINES, material)
+    line_mesh.surface_add_vertex(start)
+    line_mesh.surface_add_vertex(finish)
+    line_mesh.surface_end()
+    var tracer := MeshInstance3D.new()
+    tracer.name = "ShotDirectionTracer"
+    tracer.mesh = line_mesh
+    tracer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    var world := get_tree().current_scene
+    if world == null:
+        return
+    world.add_child(tracer)
+    active_tracers.append(tracer)
+    var timer := Timer.new()
+    timer.one_shot = true
+    timer.wait_time = 0.075
+    tracer.add_child(timer)
+    timer.timeout.connect(func() -> void:
+        active_tracers.erase(tracer)
+        if is_instance_valid(tracer):
+            tracer.queue_free()
+    )
+    timer.start()
 
 
 func _spawn_hit_spark(hit_position: Vector3, hit_normal: Vector3) -> void:
