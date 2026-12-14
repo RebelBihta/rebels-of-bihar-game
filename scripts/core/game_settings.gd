@@ -12,6 +12,7 @@ var ambient_volume: float = 0.28
 var mouse_sensitivity: float = 0.15  # degrees per pixel
 var touch_sensitivity: float = 0.20  # degrees per pixel
 var force_touch_controls: bool = false
+var selected_map_region: String = "BIHTA"
 
 
 func _ready() -> void:
