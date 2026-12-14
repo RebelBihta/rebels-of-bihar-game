@@ -383,12 +383,9 @@ func _build_world() -> void:
         var wall_z := _box(Vector3(0, 12, world_edge * s), Vector3(6000, 24, 20), invisible)
         wall_z.get_child(1).visible = false
 
-    # Field patches (cosmetic)
-    var field_colors := [Color(0.42, 0.5, 0.2), Color(0.5, 0.52, 0.22), Color(0.33, 0.42, 0.18), Color(0.55, 0.5, 0.25)]
-    for i in 10:
-        var p := Vector3(rng.randf_range(-85, 85), 0.011 + i * 0.002, rng.randf_range(-85, 85))
-        var sz := Vector3(rng.randf_range(12, 26), 0.02, rng.randf_range(12, 26))
-        _box(p, sz, field_colors[i % field_colors.size()], Vector3.ZERO, false)
+    # Removed flat cosmetic field slabs: on DEM slopes they floated above the
+    # sampled ground and looked like detached terrain islands. The terrain
+    # shader now supplies natural ground variation without extra overlay planes.
 
     _build_road()
     _build_railway_and_station()
