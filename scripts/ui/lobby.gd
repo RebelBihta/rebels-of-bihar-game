@@ -299,6 +299,15 @@ func _build_map_panel() -> Control:
     stage_stack.add_child(stage_bottom)
     box.add_child(stage)
 
+    # Clearly labelled visual-only training loadout: these slots do not imply
+    # inventory/equip functionality until the weapon inventory is connected.
+    var loadout_strip := HBoxContainer.new()
+    loadout_strip.add_theme_constant_override("separation", 8)
+    loadout_strip.add_child(_loadout_slot("01  /  PRIMARY", "ASSAULT RIFLE", "TRAINING PRESET", Color(0.88, 0.20, 0.25)))
+    loadout_strip.add_child(_loadout_slot("02  /  PRIMARY", "MARKSMAN RIFLE", "TRAINING PRESET", Color(0.20, 0.52, 0.88)))
+    loadout_strip.add_child(_loadout_slot("03  /  SIDEARM", "SERVICE PISTOL", "TRAINING PRESET", Color(0.62, 0.70, 0.80)))
+    box.add_child(loadout_strip)
+
     var map_strip := PanelContainer.new()
     map_strip.add_theme_stylebox_override("panel", UIStyle.box(Color(0.055, 0.075, 0.09), Color(0.22, 0.13, 0.16), 6))
     var map_row := HBoxContainer.new()
@@ -312,6 +321,19 @@ func _build_map_panel() -> Control:
     map_row.add_child(UIStyle.make_label("OFFLINE TRAINING", 10, Color(0.86, 0.2, 0.25)))
     box.add_child(map_strip)
     return panel
+
+
+func _loadout_slot(slot_name: String, weapon_name: String, detail: String, accent: Color) -> Control:
+    var card := PanelContainer.new()
+    card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    card.add_theme_stylebox_override("panel", UIStyle.box(Color(0.045, 0.058, 0.078, 0.98), Color(accent.r, accent.g, accent.b, 0.42), 6))
+    var content := VBoxContainer.new()
+    content.add_theme_constant_override("separation", 4)
+    card.add_child(content)
+    content.add_child(UIStyle.make_label(slot_name, 9, accent))
+    content.add_child(UIStyle.make_label(weapon_name, 12, Color.WHITE))
+    content.add_child(UIStyle.make_label(detail, 8, Color(0.55, 0.65, 0.76)))
+    return card
 
 
 func _build_mode_panel() -> Control:
