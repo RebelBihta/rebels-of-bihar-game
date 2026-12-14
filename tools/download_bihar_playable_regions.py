@@ -10,6 +10,7 @@ import rasterio
 from rasterio.enums import Resampling
 from rasterio.transform import from_bounds
 from rasterio.warp import reproject
+from rasterio.vrt import WarpedVRT
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
