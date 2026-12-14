@@ -392,6 +392,7 @@ func _build_world() -> void:
 
     # One shared battlefield: Bihta is the western deployment district;
     # every other Bihar landmark is placed in the same connected 6 km world.
+    var bihta_build_start := get_child_count()
     _build_road()
     _build_railway_and_station()
     _build_village()
@@ -404,6 +405,7 @@ func _build_world() -> void:
     _build_trees()
     _build_environment_details()
     _build_bihta_outskirts()
+    _shift_world_children(bihta_build_start, Vector3(-935.3, 0.0, 958.2))
     _build_bihar_connected_world()
 
 
@@ -423,6 +425,7 @@ func _build_bihar_connected_world() -> void:
     west_link.rotation.y = -0.20
 
     # PATNA: Gandhi Maidan, city blocks, Ganga and bridge.
+    var district_start := get_child_count()
     _label("PATNA  /  GANDHI MAIDAN", Vector3(-1050, 10, -1050))
     _box(Vector3(-1050, 0, -1050), Vector3(330, 1.4, 260), Color(0.24, 0.34, 0.25), Vector3.ZERO, false)
     _box(Vector3(-1050, 0, -620), Vector3(1200, 2.0, 170), Color(0.08, 0.24, 0.34), Vector3.ZERO, false)
@@ -433,7 +436,9 @@ func _build_bihar_connected_world() -> void:
             var pz := -1330.0 - float(row) * 115.0
             _box(Vector3(px, 0, pz), Vector3(54, 18 + float((row + column) % 3) * 5, 48), concrete)
 
+    _shift_world_children(district_start, Vector3(586.9, 0.0, 1942.8))
     # VAISHALI: Ashoka pillar and archaeological settlement.
+    district_start = get_child_count()
     _label("VAISHALI  /  ASHOKA PILLAR", Vector3(850, 10, -2050))
     var vaishali := Node3D.new()
     vaishali.position = Vector3(850, _terrain_height_at(850, -2050), -2050)
@@ -444,7 +449,9 @@ func _build_bihar_connected_world() -> void:
         for column in range(4):
             _box(Vector3(620.0 + float(column) * 115.0, 0, -2250.0 - float(row) * 105.0), Vector3(70, 13, 58), stone)
 
+    _shift_world_children(district_start, Vector3(-1326.5, 0.0, 2244.1))
     # NALANDA: monastery ruins and courtyards.
+    district_start = get_child_count()
     _label("NALANDA  /  ANCIENT UNIVERSITY", Vector3(1250, 10, -450))
     for row in range(4):
         for column in range(5):
@@ -452,7 +459,9 @@ func _build_bihar_connected_world() -> void:
             _box(Vector3(900.0 + float(column) * 105.0, 0, -650.0 - float(row) * 100.0), Vector3(68, h, 62), Color(0.52, 0.29, 0.19))
     _box(Vector3(1110, 0, -800), Vector3(620, 1.0, 420), Color(0.31, 0.29, 0.25), Vector3.ZERO, false)
 
+    _shift_world_children(district_start, Vector3(-1032.4, 0.0, 2502.9))
     # RAJGIR: rocky hill ridge and ropeway towers.
+    district_start = get_child_count()
     _label("RAJGIR  /  HILLS & ROPEWAY", Vector3(2100, 12, 1050))
     for index in range(5):
         var rx := 1750.0 + float(index) * 145.0
@@ -464,7 +473,9 @@ func _build_bihar_connected_world() -> void:
     for hill in range(4):
         _box(Vector3(1950.0 + float(hill) * 170.0, 8, 1320.0 + float(hill % 2) * 90.0), Vector3(220, 20, 180), Color(0.27, 0.34, 0.23), Vector3(0.0, 0.0, 0.08), false)
 
+    _shift_world_children(district_start, Vector3(-2064.7, 0.0, 802.9))
     # GAYA / BODH GAYA: temple complex and surrounding settlement.
+    district_start = get_child_count()
     _label("GAYA  /  BODH GAYA TEMPLE DISTRICT", Vector3(650, 10, 2150))
     for tier in range(6):
         var temple_width := 54.0 - float(tier) * 5.5
@@ -473,14 +484,18 @@ func _build_bihar_connected_world() -> void:
     for index in range(8):
         _box(Vector3(510.0 + float(index) * 40.0, 0, 1900), Vector3(16, 8, 16), Color(0.52, 0.47, 0.37))
 
+    _shift_world_children(district_start, Vector3(-1371.8, 0.0, 427.6))
     # SASARAM: Sher Shah Suri tomb and water tank.
+    district_start = get_child_count()
     _label("SASARAM  /  SHER SHAH SURI TOMB", Vector3(-1650, 10, 2050))
     _box(Vector3(-1650, 0, 2050), Vector3(100, 4, 100), stone)
     _box(Vector3(-1650, 22, 2050), Vector3(42, 40, 42), Color(0.62, 0.47, 0.34))
     _box(Vector3(-1650, 45, 2050), Vector3(30, 8, 30), Color(0.68, 0.57, 0.43))
     _box(Vector3(-1650, 0, 2220), Vector3(240, 3, 110), Color(0.08, 0.24, 0.34), Vector3.ZERO, false)
 
+    _shift_world_children(district_start, Vector3(-767.6, 0.0, -20.6))
     # ROHTAS: hill-fort walls, towers and rough approaches.
+    district_start = get_child_count()
     _label("ROHTASGARH  /  FORT DISTRICT", Vector3(-2450, 12, 700))
     _box(Vector3(-2450, 9, 500), Vector3(620, 18, 14), stone)
     _box(Vector3(-2450, 9, 1120), Vector3(620, 18, 14), stone)
@@ -489,6 +504,7 @@ func _build_bihar_connected_world() -> void:
     for side in [-1.0, 1.0]:
         _box(Vector3(-2450.0 + side * 245.0, 0, 810), Vector3(40, 28, 40), Color(0.44, 0.41, 0.36))
 
+    _shift_world_children(district_start, Vector3(-161.8, 0.0, 1810.6))
     # Bihta stays the western industrial / rail / village deployment district.
     _label("BIHTA  /  INDUSTRIAL & RAILWAY DISTRICT", Vector3(-2200, 12, -300))
     _label("ONE ISLAND  •  ALL BIHAR DISTRICTS CONNECTED", Vector3(0, 24, 0))
