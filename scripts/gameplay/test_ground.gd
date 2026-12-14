@@ -40,6 +40,7 @@ var squad_command_option: OptionButton
 var share_medkit_button: Button
 var self_revive_button: Button
 var aim_button: Button
+var game_over_crown: Label
 var game_over_title: Label
 var game_over_tagline: Label
 var game_over_subtitle: Label
@@ -1547,7 +1548,10 @@ func _on_queue_mode_selected(_index: int) -> void:
 func _show_match_result(won: bool) -> void:
     if game_over_layer == null:
         return
+    game_over_crown.visible = won
+    game_over_crown.scale = Vector2(0.25, 0.25) if won else Vector2.ONE
     game_over_title.text = "BIHAR KE BAADSHAAH" if won else "ELIMINATED"
+    game_over_title.scale = Vector2(0.92, 0.92)
     game_over_title.add_theme_font_size_override("font_size", 32 if won else 38)
     game_over_title.add_theme_color_override("font_color", Color(1.0, 0.78, 0.28) if won else UIStyle.RED)
     game_over_tagline.text = "REBELS NEVER FALLS" if won else "THE BATTLE ENDS HERE"
@@ -1555,6 +1559,11 @@ func _show_match_result(won: bool) -> void:
     game_over_tagline.add_theme_color_override("font_color", Color(0.94, 0.91, 0.84) if won else Color(0.72, 0.76, 0.84))
     game_over_subtitle.text = match_flow.get_result_summary() + "  ·  OFFLINE TEST DATA"
     game_over_layer.visible = true
+    if won:
+        var victory_tween := create_tween()
+        victory_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+        victory_tween.tween_property(game_over_crown, "scale", Vector2.ONE, 0.62).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+        victory_tween.parallel().tween_property(game_over_title, "scale", Vector2.ONE, 0.48).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     if match_button != null:
         match_button.disabled = true
     get_tree().paused = true
@@ -1828,6 +1837,10 @@ func _build_hud() -> void:
     game_over_box.add_theme_constant_override("separation", 12)
     game_over_box.custom_minimum_size.x = 340
     game_over_center.add_child(game_over_box)
+    game_over_crown = UIStyle.make_label("♛", 52, Color(1.0, 0.76, 0.20))
+    game_over_crown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    game_over_crown.add_theme_color_override("font_color", Color(1.0, 0.76, 0.20))
+    game_over_box.add_child(game_over_crown)
     game_over_title = UIStyle.make_label("ELIMINATED", 38, UIStyle.RED)
     game_over_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     game_over_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
