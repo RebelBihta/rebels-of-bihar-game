@@ -1,10 +1,16 @@
 extends Node
-## Runtime-generated original placeholder audio. No downloaded or copyrighted assets.
+## Lightweight synthesized game audio. Designed to avoid harsh white-noise hiss,
+## clipping, loop clicks and unbounded temporary playback nodes.
 
 const SAMPLE_RATE := 22050
 const REQUIRED_BUSES := ["Master", "Music", "SFX", "UI", "Ambient"]
+const MAX_2D_PLAYERS := 10
+const MAX_3D_PLAYERS := 18
 var _streams: Dictionary = {}
 var _ambience_player: AudioStreamPlayer
+var _active_2d: Array[AudioStreamPlayer] = []
+var _active_3d: Array[AudioStreamPlayer3D] = []
+var _last_played_ms: Dictionary = {}
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -15,9 +21,11 @@ func _ready() -> void:
 func audio_self_test() -> Dictionary:
     var report := {}
     for bus_name in REQUIRED_BUSES:
-        report[bus_name] = AudioServer.get_bus_index(bus_name) >= 0
+        report["bus_" + bus_name] = AudioServer.get_bus_index(bus_name) >= 0
     for kind in ["ui_click", "footstep", "gunfire", "reload", "impact", "pickup", "zone_warning", "ambience"]:
         report["stream_" + kind] = _get_stream(kind) != null
+    report["active_2d"] = _active_2d.size()
+    report["active_3d"] = _active_3d.size()
     return report
 
 func set_bus_volume(bus_name: String, value: float) -> void:
@@ -28,15 +36,28 @@ func set_bus_volume(bus_name: String, value: float) -> void:
         AudioServer.set_bus_volume_db(index, linear_to_db(maxf(amount, 0.001)))
 
 func play_sfx(kind: String) -> void:
+    # Player footsteps are positional in the world; do not stack a second,
+    # non-positional copy on top of enemy/player 3D footsteps.
+    if kind == "footstep":
+        return
     var stream := _get_stream(kind)
     if stream == null:
         return
+    _prune_players()
+    if _active_2d.size() >= MAX_2D_PLAYERS:
+        var oldest := _active_2d.pop_front()
+        if is_instance_valid(oldest):
+            oldest.stop()
+            oldest.queue_free()
     var player := AudioStreamPlayer.new()
     player.name = "SFX_" + kind
     player.stream = stream
     player.bus = "UI" if kind == "ui_click" else "SFX"
+    player.volume_db = -5.0 if kind == "gunfire" else (-3.0 if kind == "impact" else 0.0)
     add_child(player)
+    _active_2d.append(player)
     player.finished.connect(func() -> void:
+        _active_2d.erase(player)
         if is_instance_valid(player):
             player.queue_free()
     )
@@ -46,29 +67,38 @@ func play_sfx_3d(kind: String, world_position: Vector3, max_distance: float = 24
     var stream := _get_stream(kind)
     if stream == null:
         return
+    _prune_players()
+    if _active_3d.size() >= MAX_3D_PLAYERS:
+        var oldest := _active_3d.pop_front()
+        if is_instance_valid(oldest):
+            oldest.stop()
+            oldest.queue_free()
     var player := AudioStreamPlayer3D.new()
     player.name = "WorldSFX_" + kind
     player.stream = stream
     player.bus = "SFX"
     player.position = world_position
     player.max_distance = maxf(4.0, max_distance)
-    player.unit_size = 3.0
+    player.unit_size = 4.0
     player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+    player.volume_db = -4.0 if kind == "gunfire" else (-7.0 if kind == "footstep" else -2.0)
     add_child(player)
+    _active_3d.append(player)
     player.finished.connect(func() -> void:
+        _active_3d.erase(player)
         if is_instance_valid(player):
             player.queue_free()
     )
     player.play()
 
-
 func start_ambience() -> void:
     if is_instance_valid(_ambience_player) and _ambience_player.playing:
         return
     _ambience_player = AudioStreamPlayer.new()
-    _ambience_player.name = "BihtaOutdoorAmbience"
+    _ambience_player.name = "BiharSoftOutdoorAmbience"
     _ambience_player.stream = _get_stream("ambience")
     _ambience_player.bus = "Ambient"
+    _ambience_player.volume_db = -12.0
     add_child(_ambience_player)
     _ambience_player.play()
 
@@ -78,107 +108,114 @@ func stop_ambience() -> void:
         _ambience_player.queue_free()
         _ambience_player = null
 
+func _prune_players() -> void:
+    _active_2d = _active_2d.filter(func(p): return is_instance_valid(p) and p.playing)
+    _active_3d = _active_3d.filter(func(p): return is_instance_valid(p) and p.playing)
+
 func _get_stream(kind: String) -> AudioStreamWAV:
     if not _streams.has(kind):
         _streams[kind] = _make_stream(kind)
     return _streams[kind] as AudioStreamWAV
 
 func _make_stream(kind: String) -> AudioStreamWAV:
-    var duration := 0.18
+    var duration := 0.16
+    var frames := 0
+    var pcm := PackedByteArray()
     var frequency := 440.0
-    var noise_mix := 0.0
-    var looped := false
     match kind:
         "ui_click":
-            duration = 0.075
-            frequency = 760.0
+            duration = 0.055
+            frequency = 920.0
         "footstep":
-            duration = 0.11
-            frequency = 92.0
-            noise_mix = 0.42
+            duration = 0.105
+            frequency = 78.0
         "gunfire":
-            duration = 0.19
-            frequency = 68.0
-            noise_mix = 0.82
+            duration = 0.16
+            frequency = 74.0
         "reload":
-            duration = 0.34
-            frequency = 520.0
-            noise_mix = 0.28
+            duration = 0.30
+            frequency = 430.0
         "impact":
-            duration = 0.12
-            frequency = 155.0
-            noise_mix = 0.65
+            duration = 0.11
+            frequency = 125.0
         "pickup":
-            duration = 0.22
+            duration = 0.20
             frequency = 660.0
         "zone_warning":
-            duration = 0.62
-            frequency = 330.0
+            duration = 0.72
+            frequency = 390.0
         "ambience":
-            duration = 2.0
-            frequency = 58.0
-            noise_mix = 0.12
-            looped = true
+            duration = 4.0
+            frequency = 55.0
         _:
             push_warning("Unknown procedural audio type: " + kind)
             return null
-    var frames := int(SAMPLE_RATE * duration)
-    var pcm := PackedByteArray()
+    frames = int(SAMPLE_RATE * duration)
     pcm.resize(frames * 2)
-    var phase := 0.0
-    var rng := RandomNumberGenerator.new()
-    rng.seed = hash(kind)
     for i in range(frames):
-        var progress := float(i) / float(maxi(frames - 1, 1))
-        var envelope := 1.0 - progress
-        if kind == "ui_click" or kind == "pickup":
-            envelope = minf(1.0, progress * 18.0) * (1.0 - progress)
-        elif kind == "zone_warning":
-            envelope = 0.75 + 0.25 * sin(progress * PI * 4.0)
-        elif looped:
-            envelope = 0.55 + 0.12 * sin(progress * TAU * 3.0)
-        phase += TAU * frequency * (1.0 - progress * (0.18 if kind == "gunfire" else 0.0)) / float(SAMPLE_RATE)
-        var tone := sin(phase)
-        var noise := rng.randf_range(-1.0, 1.0)
-        var sample := (tone * (1.0 - noise_mix) + noise * noise_mix) * envelope
-        if kind == "footstep":
-            sample *= sin(progress * PI)
-        elif kind == "reload":
-            sample *= 0.65 + 0.35 * sin(progress * PI * 7.0)
-        pcm.encode_s16(i * 2, int(round(clampf(sample * 0.34, -1.0, 1.0) * 32767.0)))
+        var t := float(i) / float(SAMPLE_RATE)
+        var p := float(i) / float(maxi(frames - 1, 1))
+        var env := 1.0 - p
+        var sample := 0.0
+        match kind:
+            "ui_click":
+                env = sin(p * PI) * (1.0 - p) 
+                sample = sin(TAU * (frequency - 260.0 * p) * t) * 0.30
+            "footstep":
+                env = pow(maxf(0.0, 1.0 - p), 2.2) * sin(p * PI)
+                sample = (sin(TAU * frequency * t) * 0.55 + sin(TAU * 145.0 * t) * 0.18) * env
+            "gunfire":
+                env = exp(-p * 13.0)
+                var body := sin(TAU * (frequency + 26.0 * (1.0 - p)) * t)
+                var crack := sin(TAU * (1550.0 - 900.0 * p) * t) * exp(-p * 34.0)
+                var low_thump := sin(TAU * 48.0 * t) * exp(-p * 19.0)
+                sample = body * 0.22 * env + crack * 0.12 + low_thump * 0.24
+            "reload":
+                env = sin(p * PI) * (0.65 + 0.35 * sin(p * PI * 6.0))
+                sample = (sin(TAU * frequency * t) * 0.20 + sin(TAU * 820.0 * t) * 0.08) * env
+            "impact":
+                env = exp(-p * 19.0)
+                sample = (sin(TAU * frequency * t) * 0.32 + sin(TAU * 680.0 * t) * 0.08) * env
+            "pickup":
+                env = sin(p * PI) * (1.0 - p * 0.35)
+                var sweep := lerpf(540.0, 1080.0, p)
+                sample = sin(TAU * sweep * t) * 0.22 * env
+            "zone_warning":
+                env = 0.65 + 0.35 * sin(p * TAU * 2.0)
+                sample = (sin(TAU * frequency * t) * 0.18 + sin(TAU * (frequency * 1.5) * t) * 0.08) * env
+            "ambience":
+                # Integer-cycle harmonics guarantee a click-free loop seam.
+                sample = sin(TAU * 3.0 * p) * 0.055 + sin(TAU * 7.0 * p) * 0.022 + sin(TAU * 11.0 * p) * 0.012
+        sample = clampf(sample, -0.82, 0.82)
+        pcm.encode_s16(i * 2, int(round(sample * 32767.0)))
     var wav := AudioStreamWAV.new()
     wav.format = AudioStreamWAV.FORMAT_16_BITS
     wav.mix_rate = SAMPLE_RATE
     wav.stereo = false
     wav.data = pcm
-    if looped:
+    if kind == "ambience":
         wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
         wav.loop_begin = 0
         wav.loop_end = frames
     return wav
 
 func shutdown_audio() -> void:
-    # Stop both 2D and 3D playback nodes before releasing generated WAV data.
-    # World footsteps and gunfire use AudioStreamPlayer3D, which must be
-    # explicitly detached and freed as well as ordinary AudioStreamPlayers.
+    stop_ambience()
+    for player in _active_2d:
+        if is_instance_valid(player):
+            player.stop()
+            player.queue_free()
+    for player in _active_3d:
+        if is_instance_valid(player):
+            player.stop()
+            player.queue_free()
+    _active_2d.clear()
+    _active_3d.clear()
     for child in get_children():
-        if child is AudioStreamPlayer:
-            var audio_2d := child as AudioStreamPlayer
-            audio_2d.stop()
-            audio_2d.stream = null
-            remove_child(audio_2d)
-            audio_2d.free()
-        elif child is AudioStreamPlayer3D:
-            var audio_3d := child as AudioStreamPlayer3D
-            audio_3d.stop()
-            audio_3d.stream = null
-            remove_child(audio_3d)
-            audio_3d.free()
-    _ambience_player = null
+        if child is AudioStreamPlayer or child is AudioStreamPlayer3D:
+            child.stop()
+            child.queue_free()
     _streams.clear()
 
-
 func _exit_tree() -> void:
-    # Godot exits can bypass the test-only teardown path. Release active
-    # playback and generated WAV streams whenever the autoload leaves the tree.
     shutdown_audio()
