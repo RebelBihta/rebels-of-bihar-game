@@ -1542,6 +1542,8 @@ func _draw_bihar_overview() -> void:
     draw_polyline(ganga, Color(0.18, 0.55, 0.82, 0.95), 3.0, true)
     draw_line(_overview_point(-0.78, 0.14), _overview_point(0.72, 0.52), Color(0.72, 0.62, 0.38, 0.65), 1.5)
 
+    _draw_bihar_map_layers()
+
     _draw_bihar_place("VALMIKI NAGAR", -0.62, -0.76, Color(0.38, 0.82, 0.55))
     _draw_bihar_place("MADHUBANI", 0.48, -0.70, Color(0.78, 0.82, 0.48))
     _draw_bihar_place("VAISHALI", 0.06, -0.28, Color(0.92, 0.76, 0.38))
@@ -1570,6 +1572,70 @@ func _draw_bihar_overview() -> void:
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 222, 39), "SATELLITE VIEW", HORIZONTAL_ALIGNMENT_LEFT, 145, 14, Color.WHITE)
     draw_rect(Rect2(size.x - 62, 12, 46, 42), Color(0.55, 0.08, 0.12, 0.95), true)
     draw_string(ThemeDB.fallback_font, Vector2(size.x - 49, 41), "X", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
+
+
+func _draw_bihar_map_layers() -> void:
+    # Stylized topographic contour bands.
+    for band in range(5):
+        var y := -0.78 + float(band) * 0.36
+        var contour := PackedVector2Array()
+        for step in range(9):
+            var x := -0.82 + float(step) * 0.205
+            contour.append(_overview_point(x, y + sin(float(step) * 0.9 + float(band)) * 0.035))
+        draw_polyline(contour, Color(0.34, 0.52, 0.39, 0.22), 1.0, true)
+
+    # District separators.
+    var separators := [
+        [Vector2(-0.34, -0.82), Vector2(-0.26, -0.42), Vector2(-0.24, -0.02), Vector2(-0.34, 0.40), Vector2(-0.38, 0.78)],
+        [Vector2(0.12, -0.82), Vector2(0.08, -0.42), Vector2(0.16, -0.08), Vector2(0.28, 0.30), Vector2(0.22, 0.76)],
+        [Vector2(-0.72, -0.28), Vector2(-0.30, -0.22), Vector2(0.12, -0.28), Vector2(0.60, -0.34)]
+    ]
+    for separator in separators:
+        var line := PackedVector2Array()
+        for point in separator:
+            line.append(_overview_point(point.x, point.y))
+        draw_polyline(line, Color(0.65, 0.78, 0.62, 0.30), 1.0, true)
+
+    # Main roads: dark casing with a warm paved centre.
+    _draw_bihar_road([Vector2(-0.78, 0.20), Vector2(-0.52, 0.08), Vector2(-0.24, -0.02), Vector2(0.12, 0.06), Vector2(0.48, 0.22), Vector2(0.72, 0.44)], 4.0)
+    _draw_bihar_road([Vector2(-0.62, -0.72), Vector2(-0.42, -0.42), Vector2(-0.24, -0.02), Vector2(0.06, -0.28), Vector2(0.40, 0.12), Vector2(0.50, 0.70)], 3.0)
+    _draw_bihar_road([Vector2(-0.76, 0.58), Vector2(-0.42, 0.36), Vector2(-0.12, 0.18), Vector2(0.30, 0.12), Vector2(0.60, 0.30)], 2.0)
+
+    # Bihta-Patna rail corridor.
+    var rail := PackedVector2Array([_overview_point(-0.78, 0.30), _overview_point(-0.52, 0.17), _overview_point(-0.24, 0.02), _overview_point(0.10, 0.00)])
+    draw_polyline(rail, Color(0.10, 0.11, 0.12, 0.95), 3.0, true)
+    draw_polyline(rail, Color(0.78, 0.78, 0.68, 0.9), 1.0, true)
+
+    # Forest patches.
+    for patch in [Vector2(-0.66, -0.62), Vector2(-0.54, -0.52), Vector2(0.62, -0.58), Vector2(-0.82, 0.42), Vector2(0.70, 0.58)]:
+        var center := _overview_point(patch.x, patch.y)
+        draw_circle(center, 13.0, Color(0.12, 0.32, 0.20, 0.45))
+        draw_circle(center + Vector2(8, -5), 7.0, Color(0.18, 0.40, 0.23, 0.48))
+        draw_circle(center + Vector2(-7, 6), 6.0, Color(0.20, 0.43, 0.25, 0.42))
+
+    # Rajgir and Rohtas hill symbols.
+    for hill in [Vector2(0.52, 0.30), Vector2(0.58, 0.38), Vector2(0.44, 0.34), Vector2(-0.72, 0.52), Vector2(-0.62, 0.58)]:
+        var p := _overview_point(hill.x, hill.y)
+        var peak := PackedVector2Array([p + Vector2(-10, 7), p + Vector2(0, -10), p + Vector2(11, 7)])
+        draw_colored_polygon(peak, Color(0.48, 0.48, 0.39, 0.85))
+        draw_polyline(peak, Color(0.78, 0.76, 0.62), 1.0, true)
+
+    # Settlement blocks around the larger towns.
+    for city in [Vector2(-0.24, -0.02), Vector2(-0.55, 0.02), Vector2(0.40, 0.12), Vector2(0.50, 0.70)]:
+        var center := _overview_point(city.x, city.y)
+        for row in range(3):
+            for column in range(4):
+                var block := Rect2(center + Vector2(float(column - 2) * 6.0, float(row - 1) * 6.0), Vector2(3.0, 3.0))
+                draw_rect(block, Color(0.70, 0.65, 0.48, 0.65), true)
+
+
+func _draw_bihar_road(points: Array, width: float) -> void:
+    var path := PackedVector2Array()
+    for point in points:
+        path.append(_overview_point(point.x, point.y))
+    draw_polyline(path, Color(0.10, 0.12, 0.11, 0.95), width + 2.0, true)
+    draw_polyline(path, Color(0.72, 0.61, 0.40, 0.92), width, true)
+    draw_polyline(path, Color(0.93, 0.82, 0.60, 0.65), 1.0, true)
 
 
 func _draw_bihar_place(label: String, nx: float, ny: float, color: Color) -> void:
