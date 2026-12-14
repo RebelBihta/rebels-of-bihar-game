@@ -460,7 +460,7 @@ func _run_tests() -> void:
         var hand_socket_world_position: Vector3 = player.get_weapon_socket().to_global(Vector3.ZERO)
         _check(grip_world_position.distance_to(hand_socket_world_position) < 0.025, "weapon pistol-grip centre aligns with the right-hand socket origin")
     _check(weapons.weapon_visual.position.is_equal_approx(weapons.WEAPON_GRIP_SOCKET_OFFSET), "weapon grip alignment uses the explicit socket offset invariant")
-    _check(player.has_method("get_weapon_socket_mode") and player.get_weapon_socket_mode() in ["SKELETON_RIGHT_HAND", "PROCEDURAL_RIGHT_HAND", "MODEL_FALLBACK"], "weapon socket selects a safe rig-aware attachment mode")
+    _check(player.has_method("get_weapon_socket_mode") and player.get_weapon_socket_mode() in ["SKELETON_RIGHT_HAND", "PROCEDURAL_RIGHT_HAND", "STATIC_HUMAN_GRIP", "MODEL_FALLBACK"], "weapon socket selects a safe rig-aware attachment mode")
     _check(player.has_method("get_weapon_hand_bone_name") and player.has_method("get_imported_animation_names"), "soldier exposes discovered hand-bone and imported animation metadata")
     _check(player.has_method("set_combat_pose") and player.has_method("notify_combat_shot"), "player exposes aim/reload/fire pose hooks")
     _check(weapons.get("bolt_visual") != null, "weapon reload bolt visual is attached")
