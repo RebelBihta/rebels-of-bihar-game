@@ -16,7 +16,7 @@ const PHASE_ACTIVE := "ACTIVE"
 const PHASE_WON := "WON"
 const PHASE_LOST := "LOST"
 const COUNTDOWN_SECONDS := 12.0
-const PLANE_SPEED := 30.0
+const PLANE_SPEED := 12.0
 const PLANE_START_X := -55.0
 const PLANE_END_X := 55.0
 const PLANE_ALTITUDE := 84.0
@@ -207,6 +207,11 @@ func begin_airdrop() -> bool:
     plane_root.visible = true
     spawn_island_root.visible = false
     player.set("aircraft_mode", true)
+    # A fresh match must not inherit the previous practice drop/parachute state.
+    player.set("drop_active", false)
+    player.set("parachute_deployed", false)
+    if player.has_method("_set_parachute_visible"):
+        player.call("_set_parachute_visible", false)
     player.global_position = plane_root.global_position + Vector3(0.0, -1.0, 2.0)
     _set_phase(PHASE_AIRDROP, "AIRCRAFT INBOUND  ·  TAP JUMP TO CHOOSE YOUR DROP POINT")
     return true
