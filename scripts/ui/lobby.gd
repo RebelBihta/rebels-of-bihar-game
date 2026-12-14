@@ -190,8 +190,8 @@ func _build_map_panel() -> Control:
     camera.position = Vector3(0.0, 1.45, 4.4)
     camera.fov = 42.0
     camera.current = true
-    camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
     world.add_child(camera)
+    camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
 
     var key_light := DirectionalLight3D.new()
     key_light.rotation_degrees = Vector3(-28.0, -32.0, 0.0)
