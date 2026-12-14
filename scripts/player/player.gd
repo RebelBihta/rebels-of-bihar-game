@@ -329,20 +329,32 @@ func _apply_procedural_soldier_pose(speed: float) -> void:
     imported_skeleton.reset_bone_poses()
     var moving := is_on_floor() and speed > 0.18 and not prone
     var sprint_weight := clampf(speed / SPRINT_SPEED, 0.0, 1.0) if moving else 0.0
-    var swing := sin(anim_time * (5.0 + sprint_weight * 4.0)) * 0.52 * sprint_weight
+    var stride_rate := 5.0 + sprint_weight * 4.0
+    var swing := sin(anim_time * stride_rate) * 0.52 * sprint_weight
+    var opposite_swing := -swing
     if prone:
         swing = sin(anim_time * 3.0) * 0.10
+        opposite_swing = -swing
     _set_procedural_bone_pose("left_thigh", Vector3.RIGHT, swing)
-    _set_procedural_bone_pose("right_thigh", Vector3.RIGHT, -swing)
-    _set_procedural_bone_pose("left_calf", Vector3.RIGHT, maxf(0.0, -swing) * 0.65)
-    _set_procedural_bone_pose("right_calf", Vector3.RIGHT, maxf(0.0, swing) * 0.65)
-    # Keep both hands up around the rifle; right hand remains the weapon socket.
-    var aim_blend := 1.0 if combat_aim_pose or combat_reload_pose or combat_fire_pose_time > 0.0 else 0.72
-    _set_procedural_bone_pose("right_arm", Vector3.RIGHT, -1.05 * aim_blend)
-    _set_procedural_bone_pose("left_arm", Vector3.RIGHT, -0.82 * aim_blend)
-    _set_procedural_bone_pose("right_forearm", Vector3.RIGHT, -0.28 * aim_blend)
-    _set_procedural_bone_pose("left_forearm", Vector3.RIGHT, -0.62 * aim_blend)
-    _set_procedural_bone_pose("spine", Vector3.RIGHT, -0.07 * aim_blend)
+    _set_procedural_bone_pose("right_thigh", Vector3.RIGHT, opposite_swing)
+    _set_procedural_bone_pose("left_calf", Vector3.RIGHT, maxf(0.0, -swing) * 0.72)
+    _set_procedural_bone_pose("right_calf", Vector3.RIGHT, maxf(0.0, swing) * 0.72)
+
+    # Maintain a two-handed rifle-ready pose while adding restrained counter-swing.
+    # This prevents the imported static/rigged soldier from looking like it glides.
+    var aim_blend := 1.0 if combat_aim_pose or combat_reload_pose or combat_fire_pose_time > 0.0 else 0.78
+    var arm_counter := swing * 0.10
+    _set_procedural_bone_pose("right_arm", Vector3.RIGHT, -1.05 * aim_blend + arm_counter)
+    _set_procedural_bone_pose("left_arm", Vector3.RIGHT, -0.82 * aim_blend - arm_counter)
+    _set_procedural_bone_pose("right_forearm", Vector3.RIGHT, -0.30 * aim_blend)
+    _set_procedural_bone_pose("left_forearm", Vector3.RIGHT, -0.64 * aim_blend)
+    _set_procedural_bone_pose("spine", Vector3.RIGHT, -0.07 * aim_blend - sprint_weight * 0.035)
+
+    # Slight shoulder recoil on a shot, decaying through the existing fire-pose timer.
+    var recoil := clampf(combat_fire_pose_time / 0.14, 0.0, 1.0)
+    if recoil > 0.0:
+        _set_procedural_bone_pose("spine", Vector3.RIGHT, -0.07 * aim_blend - sprint_weight * 0.035 - recoil * 0.035)
+        _set_procedural_bone_pose("right_arm", Vector3.RIGHT, -1.05 * aim_blend + arm_counter + recoil * 0.045)
     if not moving and imported_bone_indices.has("hips"):
         _set_procedural_bone_pose("hips", Vector3.RIGHT, sin(anim_time * 1.8) * 0.012)
 
