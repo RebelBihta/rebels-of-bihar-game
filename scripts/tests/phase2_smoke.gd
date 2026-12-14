@@ -746,6 +746,7 @@ func _run_tests() -> void:
     rarity_pickup.pickup_type = 3
     rarity_pickup.rarity = 3
     _check(rarity_pickup.get_rarity_label() == "LEGENDARY", "loot rarity labels resolve legendary tier")
+    rarity_pickup.free() # This probe is never added to the scene tree; release it explicitly.
     var weapon_loot = pickup_script.new()
     weapon_loot.pickup_type = 4
     weapon_loot.weapon_id = "dmr"
