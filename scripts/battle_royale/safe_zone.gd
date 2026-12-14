@@ -45,7 +45,9 @@ func setup(target_player: Node3D) -> void:
 
 func _build_visual() -> void:
     ring_mesh = TorusMesh.new()
-    ring_mesh.inner_radius = 0.16
+    # TorusMesh radii describe the hole and outer edge, not tube thickness.
+    # Keep the safe-zone boundary as a thin band instead of a filled 90 m disc.
+    ring_mesh.inner_radius = START_RADIUS - 0.35
     ring_mesh.outer_radius = START_RADIUS
     ring_mesh.rings = 8
     ring_mesh.ring_segments = 160
@@ -62,6 +64,8 @@ func _build_visual() -> void:
     ring_instance.name = "SafeZoneBoundary"
     ring_instance.mesh = ring_mesh
     ring_instance.material_override = ring_material
+    # TorusMesh is authored in XY; rotate it onto the world XZ ground plane.
+    ring_instance.rotation.x = PI * 0.5
     ring_instance.position = Vector3(zone_center.x, 0.18, zone_center.z)
     add_child(ring_instance)
 
@@ -83,6 +87,7 @@ func _process(delta: float) -> void:
     elapsed += delta
     _advance_zone(delta)
     if absf(current_radius - last_mesh_radius) >= 0.2:
+        ring_mesh.inner_radius = maxf(0.1, current_radius - 0.35)
         ring_mesh.outer_radius = current_radius
         last_mesh_radius = current_radius
     if zone_center.distance_to(last_mesh_center) >= 0.1:
