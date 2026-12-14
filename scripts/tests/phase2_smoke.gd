@@ -926,9 +926,13 @@ func _run_tests() -> void:
     _check(match_flow.begin_airdrop(), "countdown can transition into the aircraft drop")
     _check(match_flow.phase == "AIRDROP" and bool(player.get("drop_active")), "airdrop starts player freefall")
     _check(match_flow.get_node("OfflineTransportPlane").visible, "transport plane appears during the drop")
+    for dormant_bot in enemy_bots:
+        _check(not bool(dormant_bot.get("combat_enabled")), "enemy AI stays dormant before the player lands")
     _check(bool(player.deploy_parachute()), "parachute deploys during the match airdrop")
     player.emit_signal("drop_landed")
     _check(match_flow.phase == "ACTIVE", "landing activates the combat phase")
+    for active_bot in enemy_bots:
+        _check(bool(active_bot.get("combat_enabled")), "enemy AI activates only when the match goes live")
     _check(bool(squadmates[0].combat_enabled), "squad AI enables combat support after player landing")
     match_flow._on_player_eliminated()
     _check(match_flow.phase == "ACTIVE" and bool(match_flow.get("player_out_of_match")) and match_flow.get_active_squadmate_count() == 3, "player elimination does not end a match while squadmates remain alive")
