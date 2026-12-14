@@ -361,7 +361,7 @@ func _build_world() -> void:
     # Ground (200 x 200 m) + invisible boundary walls.
     # World-space procedural shader adds layered grass/soil variation without texture downloads.
     var ground
-    var terrain_data_available := ResourceLoader.exists("res://assets/maps/bihar/bihta_dem.png")
+    var terrain_data_available := ResourceLoader.exists("res://assets/maps/bihar/bihar_world_dem.png")
     if terrain_data_available:
         var terrain := BiharTerrainScript.new()
         terrain.name = "BiharUnifiedDEMDrivenTerrain"
@@ -405,88 +405,6 @@ func _build_world() -> void:
     _build_environment_details()
     _build_bihta_outskirts()
     _build_bihar_connected_world()
-
-
-## Builds a distinct local combat arena around the selected Bihar landmark.
-## Each arena uses its own 6 km Copernicus DEM + Sentinel-2 crop loaded by the terrain node.
-func _build_selected_region_world() -> void:
-    var region := str(GameSettings.selected_map_region)
-    var asphalt := _mat(Color(0.12, 0.13, 0.14))
-    var concrete := Color(0.43, 0.45, 0.44)
-    _terrain_strip_x("RegionalMainRoad", 0.0, 0.0, 1600.0, 13.0, asphalt, 0.045, 160)
-    _terrain_strip_x("RegionalCrossRoad", 0.0, 0.0, 1100.0, 10.0, asphalt, 0.05, 128)
-    _build_combat_cover()
-    _build_test_obstacles()
-    _build_trees()
-    _build_environment_details()
-    match region:
-        "PATNA":
-            _label("PATNA  /  GANDHI MAIDAN DISTRICT", Vector3(0, 8, -260))
-            _box(Vector3(0, 0, -240), Vector3(360, 1.2, 280), Color(0.24, 0.34, 0.25), Vector3.ZERO, false)
-            # Wide Ganga water body and a traversable river crossing make the riverfront a real combat landmark.
-            _box(Vector3(0, 0, 760), Vector3(2300, 2.0, 360), Color(0.08, 0.24, 0.34), Vector3.ZERO, false)
-            _box(Vector3(0, 0, 760), Vector3(900, 7.0, 22), Color(0.34, 0.36, 0.38), Vector3.ZERO, true)
-            for row in range(3):
-                for column in range(5):
-                    var x := (float(column) - 2.0) * 150.0
-                    var z := -560.0 - float(row) * 145.0
-                    _box(Vector3(x, 0, z), Vector3(52, 14 + float((row + column) % 4) * 5, 46), concrete)
-            _box(Vector3(0, 0, 240), Vector3(520, 5, 24), Color(0.36, 0.38, 0.39), Vector3.ZERO, true)
-            _label("GANGA RIVERFRONT  /  SETU APPROACH", Vector3(0, 18, 480))
-        "VAISHALI":
-            _label("VAISHALI  /  ASHOKA PILLAR", Vector3(0, 8, -230))
-            var pillar_root := Node3D.new()
-            pillar_root.position = Vector3(0, _terrain_height_at(0, -220), -220)
-            add_child(pillar_root)
-            _detail_cylinder(pillar_root, Vector3(0, 6.0, 0), 0.62, 12.0, Color(0.78, 0.68, 0.5), 0.15)
-            _detail_cylinder(pillar_root, Vector3(0, 12.45, 0), 1.05, 0.9, Color(0.85, 0.77, 0.6), 0.1)
-            for row in range(3):
-                for column in range(4):
-                    _box(Vector3((float(column) - 1.5) * 110.0, 0, -430.0 - float(row) * 100.0), Vector3(76, 16, 64), Color(0.48, 0.32, 0.22))
-        "NALANDA":
-            _label("NALANDA  /  ANCIENT MONASTERY COMPLEX", Vector3(0, 8, -280))
-            for row in range(5):
-                for column in range(6):
-                    var height := 18.0 + float((row + column) % 4) * 5.0
-                    _box(Vector3((float(column) - 2.5) * 105.0, 0, -360.0 - float(row) * 100.0), Vector3(72, height, 66), Color(0.52, 0.29, 0.19))
-            _box(Vector3(0, 0, -560), Vector3(700, 1.0, 480), Color(0.31, 0.29, 0.25), Vector3.ZERO, false)
-        "RAJGIR":
-            _label("RAJGIR  /  HILLS & ROPEWAY", Vector3(0, 8, -300))
-            var tower_root := Node3D.new()
-            tower_root.position = Vector3(0, _terrain_height_at(0, -320), -320)
-            add_child(tower_root)
-            for index in range(5):
-                var x := (float(index) - 2.0) * 145.0
-                _detail_cylinder(tower_root, Vector3(x, 13.0, 0), 0.85, 26.0, Color(0.34, 0.38, 0.39), 0.4)
-                _box(Vector3(x, 0, -320), Vector3(16, 2.0, 16), Color(0.75, 0.18, 0.15))
-            _box(Vector3(0, 0, 260), Vector3(800, 2, 420), Color(0.22, 0.31, 0.2), Vector3.ZERO, false)
-        "BODH_GAYA":
-            _label("BODH GAYA  /  MAHABODHI TEMPLE", Vector3(0, 8, -260))
-            for tier in range(6):
-                var width := 48.0 - float(tier) * 5.0
-                _box(Vector3(0, 4.0 + float(tier) * 8.0, -300), Vector3(width, 8.0, width), Color(0.66, 0.56, 0.42))
-            _box(Vector3(0, 0, -300), Vector3(78, 4, 78), Color(0.42, 0.38, 0.31))
-            for index in range(8):
-                _box(Vector3((float(index) - 3.5) * 28.0, 0, -410), Vector3(12, 8, 12), Color(0.52, 0.47, 0.37))
-        "SASARAM":
-            _label("SASARAM  /  SHER SHAH SURI TOMB DISTRICT", Vector3(0, 8, -250))
-            _box(Vector3(0, 0, -300), Vector3(86, 4, 86), Color(0.38, 0.34, 0.29))
-            _box(Vector3(0, 24, -300), Vector3(34, 38, 34), Color(0.62, 0.47, 0.34))
-            _box(Vector3(0, 45, -300), Vector3(28, 8, 28), Color(0.68, 0.57, 0.43))
-            for side in [-1.0, 1.0]:
-                _box(Vector3(side * 22.0, 15, -300), Vector3(5, 28, 5), Color(0.62, 0.47, 0.34))
-            _box(Vector3(0, 0, -450), Vector3(180, 3, 42), Color(0.25, 0.33, 0.35), Vector3.ZERO, false)
-        "ROHTAS":
-            _label("ROHTAS  /  ROHTASGARH FORT", Vector3(0, 8, -250))
-            _box(Vector3(0, 9, -430), Vector3(780, 18, 14), Color(0.39, 0.37, 0.33))
-            _box(Vector3(0, 9, 350), Vector3(780, 18, 14), Color(0.39, 0.37, 0.33))
-            _box(Vector3(-370, 9, -40), Vector3(14, 18, 780), Color(0.39, 0.37, 0.33))
-            _box(Vector3(370, 9, -40), Vector3(14, 18, 780), Color(0.39, 0.37, 0.33))
-            for side in [-1.0, 1.0]:
-                _box(Vector3(side * 300.0, 0, -40), Vector3(36, 24, 36), Color(0.44, 0.41, 0.36))
-        _:
-            _label("BIHAR REGIONAL TRAINING ARENA", Vector3(0, 8, -240))
-
 
 
 ## All Bihar districts are combat POIs inside the same terrain, connected by roads.
