@@ -40,6 +40,10 @@ func _ready() -> void:
     volume.value_changed.connect(func(v: float) -> void: GameSettings.set_master_volume(v))
     box.add_child(_row("Master volume", volume))
 
+    var music := _slider(0.0, 1.0, 0.05, GameSettings.music_volume)
+    music.value_changed.connect(func(v: float) -> void: GameSettings.set_music_volume(v))
+    box.add_child(_row("Lobby music", music))
+
     var sfx := _slider(0.0, 1.0, 0.05, GameSettings.sfx_volume)
     sfx.value_changed.connect(func(v: float) -> void: GameSettings.set_sfx_volume(v))
     box.add_child(_row("Sound effects", sfx))
