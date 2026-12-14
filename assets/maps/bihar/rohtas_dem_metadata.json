@@ -1,0 +1,39 @@
+{
+  "area_name": "Rohtasgarh fort battleground",
+  "crs": "EPSG:4326",
+  "bbox_wgs84_west_south_east_north": [
+    83.89,
+    24.587999999999997,
+    83.95,
+    24.642
+  ],
+  "world_size_m": 6000.0,
+  "dem": {
+    "dataset": "Copernicus DEM GLO-30 Public",
+    "source_tile": "Copernicus_DSM_COG_10_N24_00_E083_00_DEM",
+    "source_url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N24_00_E083_00_DEM/Copernicus_DSM_COG_10_N24_00_E083_00_DEM.tif",
+    "elevation_min_m_p01": 127.138,
+    "elevation_max_m_p99": 554.879,
+    "vertical_scale_m": 427.741,
+    "source_pixel_spacing": "approximately 30 m",
+    "output": "rohtas_dem.png (257x257 normalized grayscale)"
+  },
+  "satellite": {
+    "dataset": "Copernicus Sentinel-2 Level-2A Collection 1",
+    "catalog": "https://earth-search.aws.element84.com/v1/search",
+    "item_id": "S2C_T44RQN_20261210T051038_L2A",
+    "acquisition_datetime": "2026-12-10T05:11:53.173000Z",
+    "cloud_cover_percent": 0.002568,
+    "output": "rohtas_satellite.png (1024x1024 RGB)"
+  },
+  "generated_utc": "2026-12-14T06:50:50.523311+00:00",
+  "attribution": [
+    "Copernicus DEM: \u00a9 DLR e.V. 2010\u20132014, Airbus Defence and Space GmbH 2014\u20132018, provided under COPERNICUS by the European Union and ESA.",
+    "Satellite: \u00a9 Copernicus Sentinel data 2026, processed from Sentinel-2 Level-2A."
+  ],
+  "terms": [
+    "https://copernicus-dem-30m.s3.amazonaws.com/readme.html",
+    "https://dataspace.copernicus.eu/",
+    "https://registry.opendata.aws/sentinel-2-l2a-cogs/"
+  ]
+}
