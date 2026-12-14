@@ -47,6 +47,7 @@ var inventory
 var drop_active: bool = false
 var aircraft_mode: bool = false
 var parachute_deployed: bool = false
+var landing_recovery_timer: float = 0.0
 var parachute_visual: Node3D
 var legs: Array[Node3D] = []
 var arms: Array[Node3D] = []
@@ -508,6 +509,10 @@ func _process(delta: float) -> void:
     var target_scale := PRONE_HEIGHT / STAND_HEIGHT if prone else (CROUCH_HEIGHT / STAND_HEIGHT if crouching else 1.0)
     model.scale.y = lerpf(model.scale.y, target_scale, minf(1.0, 12.0 * delta))
     if imported_animation_player != null and imported_soldier != null:
+        if landing_recovery_timer > 0.0:
+            landing_recovery_timer = maxf(0.0, landing_recovery_timer - delta)
+            if not _play_soldier_animation(["land", "landing", "stand_up", "get_up"]):
+                _play_soldier_animation(["idle", "Idle", "mixamo.com"])
         var combat_animation_playing := false
         if prone:
             combat_animation_playing = _play_soldier_animation(["prone", "lying", "crawling"])
@@ -617,7 +622,10 @@ func _process_drop(delta: float) -> void:
     velocity.z = horizontal.y
 
     if parachute_deployed:
-        velocity.y = move_toward(velocity.y, -5.2, 10.0 * delta)
+        # Flare near the ground to soften touchdown and avoid a harsh prone-looking impact.
+        var ground_distance := _distance_to_ground_below()
+        var target_sink_speed := -2.0 if ground_distance <= 7.0 else -5.2
+        velocity.y = move_toward(velocity.y, target_sink_speed, 10.0 * delta)
     else:
         velocity.y = maxf(velocity.y - gravity * delta, -34.0)
 
@@ -627,17 +635,36 @@ func _process_drop(delta: float) -> void:
     move_and_slide()
 
     if is_on_floor():
-        drop_active = false
-        parachute_deployed = false
-        velocity = Vector3.ZERO
-        _set_parachute_visible(false)
-        drop_landed.emit()
+        _complete_drop_landing()
     elif global_position.y < -20.0:
         drop_active = false
         parachute_deployed = false
         global_position = spawn_point
         velocity = Vector3.ZERO
         _set_parachute_visible(false)
+
+
+func _complete_drop_landing() -> void:
+    drop_active = false
+    aircraft_mode = false
+    parachute_deployed = false
+    velocity = Vector3.ZERO
+    _set_parachute_visible(false)
+    # Always restore a standing combat stance after touchdown.
+    prone = false
+    crouching = false
+    capsule.height = STAND_HEIGHT
+    collider.position.y = STAND_HEIGHT * 0.5
+    if model != null:
+        model.rotation.x = 0.0
+        model.rotation.z = 0.0
+        model.scale.y = 1.0
+    landing_recovery_timer = 0.85
+    if imported_animation_player != null:
+        imported_animation_name = ""
+        if not _play_soldier_animation(["land", "landing", "stand_up", "get_up"]):
+            _play_soldier_animation(["idle", "Idle", "mixamo.com"])
+    drop_landed.emit()
 
 
 func _distance_to_ground_below() -> float:
