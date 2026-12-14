@@ -938,7 +938,9 @@ func _run_tests() -> void:
     # Disable every live Area3D before removing the match from the tree. This
     # flushes its physics-server registration before object destruction.
     var live_areas := scene.find_children("*", "Area3D", true, false)
+    print("SMOKE_STAGE: area_cleanup_count=", live_areas.size())
     for area in live_areas:
+        print("SMOKE_STAGE: area_cleanup_node=", area.get_path(), " monitoring=", area.get("monitoring"), " monitorable=", area.get("monitorable"))
         area.set("monitoring", false)
         area.set("monitorable", false)
         area.set("collision_layer", 0)
