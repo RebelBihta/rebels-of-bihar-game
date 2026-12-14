@@ -34,7 +34,7 @@ func _run() -> void:
 
     var deploy_button: Button
     for button in lobby.find_children("*", "Button", true, false):
-        if str(button.text).begins_with("DEPLOY"):
+        if str(button.text).contains("DEPLOY"):
             deploy_button = button
             break
     _check(deploy_button != null and not deploy_button.disabled, "Deploy button is available")
