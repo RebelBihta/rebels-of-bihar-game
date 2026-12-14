@@ -15,6 +15,7 @@ const MatchFlowScript := preload("res://scripts/battle_royale/match_flow.gd")
 const MatchRulesScript := preload("res://scripts/battle_royale/match_rules.gd")
 const VehicleControllerScript := preload("res://scripts/vehicles/vehicle_controller.gd")
 const CombatReticleScript := preload("res://scripts/ui/combat_reticle.gd")
+const EnemyDirectionIndicatorScript := preload("res://scripts/ui/enemy_direction_indicator.gd")
 const BattleMapScript := preload("res://scripts/ui/battle_map.gd")
 const BiharTerrainScript := preload("res://scripts/world/bihar_heightmap_terrain.gd")
 const MENU_SCENE := "res://scenes/boot/main_menu.tscn"
@@ -1647,6 +1648,11 @@ func _build_hud() -> void:
     reticle.name = "CombatReticle"
     reticle.setup(player.weapon_system)
     hud.add_child(reticle)
+
+    var enemy_direction_indicator := EnemyDirectionIndicatorScript.new()
+    enemy_direction_indicator.name = "EnemyFootstepDirection"
+    enemy_direction_indicator.setup(player)
+    hud.add_child(enemy_direction_indicator)
 
     drive_button = Button.new()
     drive_button.text = "ENTER VEHICLE"
