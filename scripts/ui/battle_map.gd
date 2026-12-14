@@ -350,7 +350,15 @@ func _build_regional_3d_landmarks(world_root: Node3D, terrain: Node3D) -> void:
         {"name": "NALANDA", "longitude": 85.44, "latitude": 25.135, "color": Color(0.82, 0.72, 0.48)},
         {"name": "RAJGIR HILLS", "longitude": 85.42, "latitude": 25.03, "color": Color(0.76, 0.72, 0.58)},
         {"name": "BODH GAYA", "longitude": 84.99, "latitude": 24.696, "color": Color(0.70, 0.78, 0.60)},
-        {"name": "SASARAM", "longitude": 84.03, "latitude": 24.95, "color": Color(0.86, 0.68, 0.42)}
+        {"name": "SASARAM", "longitude": 84.03, "latitude": 24.95, "color": Color(0.86, 0.68, 0.42)},
+        {"name": "GANDHI MAIDAN", "longitude": 85.1417, "latitude": 25.6205, "color": Color(0.96, 0.83, 0.48)},
+        {"name": "MAHATMA GANDHI SETU", "longitude": 85.205, "latitude": 25.625, "color": Color(0.42, 0.78, 0.94)},
+        {"name": "IIT PATNA / AMHARA", "longitude": 84.85, "latitude": 25.53, "color": Color(0.82, 0.86, 0.92)},
+        {"name": "VAISHALI ASHOKA PILLAR", "longitude": 85.13, "latitude": 25.99, "color": Color(0.94, 0.78, 0.40)},
+        {"name": "NALANDA RUINS", "longitude": 85.444, "latitude": 25.135, "color": Color(0.83, 0.69, 0.48)},
+        {"name": "RAJGIR ROPEWAY", "longitude": 85.42, "latitude": 25.015, "color": Color(0.75, 0.78, 0.62)},
+        {"name": "MAHABODHI TEMPLE", "longitude": 84.991, "latitude": 24.696, "color": Color(0.72, 0.83, 0.66)},
+        {"name": "ROHTASGARH FORT", "longitude": 83.92, "latitude": 24.615, "color": Color(0.88, 0.66, 0.40)}
     ]
     for landmark in landmarks:
         var longitude := float(landmark["longitude"])
