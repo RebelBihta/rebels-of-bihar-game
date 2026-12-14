@@ -2,6 +2,11 @@ name: Prepare Bihar playable battleground regions
 
 on:
   workflow_dispatch:
+  push:
+    branches: [rebel/physics-floor-stability]
+    paths:
+      - "tools/download_bihar_playable_regions.py"
+      - ".github/workflows/prepare-bihar-playable-regions.yml"
 
 permissions:
   contents: write
