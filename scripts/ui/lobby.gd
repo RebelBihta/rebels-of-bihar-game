@@ -42,7 +42,12 @@ func _build_lobby() -> void:
     _body.size_flags_vertical = Control.SIZE_EXPAND_FILL
     _body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     _body.add_theme_constant_override("separation", 14)
-    root.add_child(_body)
+    var body_scroll := ScrollContainer.new()
+    body_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    body_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    root.add_child(body_scroll)
+    body_scroll.add_child(_body)
 
     _profile_panel = _build_profile_panel()
     _map_panel = _build_map_panel()
