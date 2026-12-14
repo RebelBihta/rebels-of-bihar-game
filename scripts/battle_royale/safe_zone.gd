@@ -31,6 +31,7 @@ var label: Label3D
 var last_status: String = ""
 var last_mesh_radius: float = START_RADIUS
 var last_mesh_center: Vector3 = Vector3.ZERO
+var ring_ground_y: float = 0.0
 
 
 func _ready() -> void:
@@ -40,6 +41,8 @@ func _ready() -> void:
 
 func setup(target_player: Node3D) -> void:
     player = target_player
+    if is_instance_valid(player):
+        ring_ground_y = player.global_position.y
     _update_status()
 
 
@@ -64,9 +67,10 @@ func _build_visual() -> void:
     ring_instance.name = "SafeZoneBoundary"
     ring_instance.mesh = ring_mesh
     ring_instance.material_override = ring_material
-    # TorusMesh is authored in XY; rotate it onto the world XZ ground plane.
-    ring_instance.rotation.x = PI * 0.5
-    ring_instance.position = Vector3(zone_center.x, 0.18, zone_center.z)
+    # Godot TorusMesh is already aligned around the world Y axis (XZ ground
+    # plane). Rotating it 90 degrees stood the boundary upright, making a huge
+    # green fan/beam across the camera view instead of a ground ring.
+    ring_instance.position = Vector3(zone_center.x, ring_ground_y + 0.18, zone_center.z)
     add_child(ring_instance)
 
     label = Label3D.new()
@@ -91,8 +95,8 @@ func _process(delta: float) -> void:
         ring_mesh.outer_radius = current_radius
         last_mesh_radius = current_radius
     if zone_center.distance_to(last_mesh_center) >= 0.1:
-        ring_instance.position = Vector3(zone_center.x, 0.18, zone_center.z)
-        label.position = Vector3(zone_center.x, 2.2, zone_center.z)
+        ring_instance.position = Vector3(zone_center.x, ring_ground_y + 0.18, zone_center.z)
+        label.position = Vector3(zone_center.x, ring_ground_y + 2.2, zone_center.z)
         last_mesh_center = zone_center
 
     var offset := Vector2(player.global_position.x - zone_center.x, player.global_position.z - zone_center.z)
