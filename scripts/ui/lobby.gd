@@ -259,7 +259,6 @@ func _build_map_panel() -> Control:
         var ring := MeshInstance3D.new()
         ring.name = str(spec["name"])
         ring.mesh = ring_mesh
-        ring.rotation_degrees.x = 90.0
         ring.position.y = 0.052 if str(spec["name"]) == "RedHoloRing" else 0.058
         var ring_material := StandardMaterial3D.new()
         ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
