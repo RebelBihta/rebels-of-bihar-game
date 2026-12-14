@@ -558,6 +558,14 @@ func _declare_winner() -> void:
 
 func _set_phase(next_phase: String, detail: String) -> void:
     phase = next_phase
+    if next_phase == PHASE_AIRDROP or next_phase == PHASE_ACTIVE:
+        AudioManager.call("play_music", "match")
+    elif next_phase == PHASE_WON:
+        AudioManager.call("stop_music")
+        AudioManager.call("play_sfx", "victory_sting")
+    elif next_phase == PHASE_LOST:
+        AudioManager.call("stop_music")
+        AudioManager.call("play_sfx", "defeat_sting")
     phase_changed.emit(phase, detail)
 
 
