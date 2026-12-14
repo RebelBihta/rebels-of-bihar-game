@@ -72,6 +72,36 @@ func _run_tests() -> void:
     _check(slope_normals.size() > 0 and slope_normals[0].x < -0.1 and slope_normals[0].y > 0.1, "terrain normals follow DEM elevation gradients instead of chunk-local triangle lighting")
     terrain_config.free()
 
+    # Every lobby-selectable battlefield must load its own satellite albedo,
+    # DEM height raster and all sixteen matching physics collision chunks.
+    var game_settings: Node = root.get_node_or_null("GameSettings")
+    _check(game_settings != null, "regional battlefield selection settings autoload exists")
+    if game_settings != null:
+        var previous_region := str(game_settings.get("selected_map_region"))
+        var regions := ["BIHTA", "PATNA", "VAISHALI", "NALANDA", "RAJGIR", "BODH_GAYA", "SASARAM", "ROHTAS"]
+        for region in regions:
+            var region_key := region.to_lower()
+            game_settings.set("selected_map_region", region)
+            var regional_probe = terrain_script.new()
+            root.add_child(regional_probe)
+            await process_frame
+            _check(str(regional_probe.get("heightmap_path")) == "res://assets/maps/bihar/" + region_key + "_dem.png", region + " selects its own DEM raster")
+            _check(str(regional_probe.get("satellite_texture_path")) == "res://assets/maps/bihar/" + region_key + "_satellite.png", region + " selects matching satellite imagery")
+            _check(regional_probe.get_child_count() >= 48, region + " builds sixteen visual LOD and collision terrain chunks")
+            var regional_height := float(regional_probe.call("get_height_at_local_position", 0.0, 0.0))
+            _check(is_finite(regional_height) and regional_height >= 0.0 and regional_height <= float(regional_probe.get("vertical_scale_m")), region + " exposes a valid center spawn elevation")
+            var regional_collision_count := 0
+            for terrain_child in regional_probe.get_children():
+                if terrain_child is StaticBody3D and str(terrain_child.name).begins_with("BiharTerrainChunkCollision_"):
+                    var terrain_collision = terrain_child.get_node_or_null("CollisionShape3D")
+                    if terrain_collision is CollisionShape3D and terrain_collision.shape != null:
+                        regional_collision_count += 1
+            _check(regional_collision_count == 16, region + " has sixteen valid DEM collision chunks")
+            root.remove_child(regional_probe)
+            regional_probe.free()
+            await physics_frame
+        game_settings.set("selected_map_region", previous_region)
+
     print("SMOKE_STAGE: terrain_checks_complete")
     var battle_map_script = load("res://scripts/ui/battle_map.gd")
     _check(battle_map_script != null, "battle map UI script loads")
