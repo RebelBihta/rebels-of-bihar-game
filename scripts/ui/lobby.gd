@@ -23,6 +23,7 @@ var _header_status: Control
 func _ready() -> void:
     get_tree().paused = false
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    AudioManager.call("play_music", "lobby")
     _build_lobby()
     get_viewport().size_changed.connect(_refresh_layout)
     _refresh_layout()
@@ -424,7 +425,10 @@ func _build_footer() -> Control:
     left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     row.add_child(left)
     var back := _button("BACK TO TITLE", 160, 30, 11)
-    back.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/boot/main_menu.tscn"))
+    back.pressed.connect(func() -> void:
+        AudioManager.call("stop_music")
+        get_tree().change_scene_to_file("res://scenes/boot/main_menu.tscn")
+    )
     row.add_child(back)
     return footer
 
@@ -476,6 +480,7 @@ func _on_deploy() -> void:
     if _deploying:
         return
     _deploying = true
+    AudioManager.call("stop_music")
     for button in _team_buttons.values():
         button.disabled = true
     var overlay := ColorRect.new()
