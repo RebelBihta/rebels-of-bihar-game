@@ -344,5 +344,4 @@ func _animate_lobby_entry() -> void:
             continue
         panel.modulate.a = 0.0
         var tween := create_tween()
-        tween.tween_property(panel, "modulate:a", 1.0, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-        tween.set_delay(0.08 * [_profile_panel, _map_panel, _mode_panel].find(panel))
+        tween.tween_property(panel, "modulate:a", 1.0, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).set_delay(0.08 * [_profile_panel, _map_panel, _mode_panel].find(panel))
