@@ -1426,9 +1426,13 @@ func _toggle_vehicle() -> void:
             hit_label.text = "EXITED VEHICLE"
         if drive_button != null:
             drive_button.text = "ENTER VEHICLE"
+        if touch != null:
+            touch.set_vehicle_mode(false)
         return
     if vehicle.driver == null and player.global_position.distance_to(vehicle.global_position) <= 8.0:
         vehicle.enter(player)
+        if touch != null:
+            touch.set_vehicle_mode(true)
         if hit_label != null:
             hit_label.text = "DRIVING  ·  HOLD W / JOYSTICK UP"
         if drive_button != null:
@@ -1764,6 +1768,7 @@ func _build_hud() -> void:
         touch = TouchControlsScript.new()
         hud.add_child(touch)
         touch.look_delta.connect(player.apply_look_pixels)
+        touch.vehicle_exit_requested.connect(_toggle_vehicle)
 
     var menu_btn := Button.new()
     menu_btn.text = "MENU"
