@@ -23,3 +23,9 @@ Copernicus DEM: © DLR e.V. 2010–2014, Airbus Defence and Space GmbH 2014–20
 Terms: https://copernicus-dem-30m.s3.amazonaws.com/readme.html
 
 The source DEM is approximately 30 m spacing and all game textures are resampled. Neither raster is survey-grade elevation.
+
+## Unified playable world
+- `bihar_world_dem.png`: one continuous 2049x2049 terrain heightmap spanning compact gameplay bounds 83.70–87.10°E, 24.40–27.80°N.
+- `bihar_world_albedo.png`: procedural terrain albedo derived from the DEM (not satellite imagery).
+- `bihar_world_metadata.json`: one world transform and geographic POI coordinates for Bihta, Patna, Vaishali, Nalanda, Rajgir, Bodh Gaya, Sasaram and Rohtas.
+- Generate with `python tools/build_unified_bihar_map.py` after the regional overview DEM is present. GitHub Actions workflow: **Build unified Bihar world terrain**.
