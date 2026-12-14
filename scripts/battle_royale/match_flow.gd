@@ -17,8 +17,8 @@ const PHASE_WON := "WON"
 const PHASE_LOST := "LOST"
 const COUNTDOWN_SECONDS := 12.0
 const PLANE_SPEED := 30.0
-const PLANE_START_X := -130.0
-const PLANE_END_X := 130.0
+const PLANE_START_X := -55.0
+const PLANE_END_X := 55.0
 const PLANE_ALTITUDE := 84.0
 
 var phase := PHASE_WAITING
