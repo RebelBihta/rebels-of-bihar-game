@@ -299,13 +299,53 @@ func _build_model() -> void:
         weapon_socket.name = "RightHandWeaponSocket"
         # Static imported human mesh has no hand bone; keep the weapon at the
         # right-hand grip location instead of reverting to a primitive body.
-        weapon_socket.position = Vector3(0.30, 1.18, -0.28)
         if imported_soldier != null:
             imported_soldier.add_child(weapon_socket)
+            weapon_socket.position = _estimate_static_human_grip(imported_soldier)
+            weapon_socket.rotation = Vector3(deg_to_rad(-5.0), 0.0, deg_to_rad(4.0))
             weapon_socket_mode = "STATIC_HUMAN_GRIP"
+        else:
+            weapon_socket.position = Vector3(0.30, 1.18, -0.28)
+            model.add_child(weapon_socket)
+            weapon_socket_mode = "MODEL_FALLBACK"
         else:
             model.add_child(weapon_socket)
             weapon_socket_mode = "MODEL_FALLBACK"
+
+func _estimate_static_human_grip(root: Node3D) -> Vector3:
+    # Derive the socket from the imported mesh bounds instead of assuming the
+    # asset origin/scale. This keeps the rifle near the right chest/hand region
+    # if the GLB is re-exported with a different unit scale or pivot.
+    var found_bounds := false
+    var combined := AABB()
+    var pending: Array[Node] = [root]
+    var inverse_root := root.global_transform.affine_inverse()
+    while not pending.is_empty():
+        var node: Node = pending.pop_back()
+        for child in node.get_children():
+            pending.append(child)
+        if not node is MeshInstance3D:
+            continue
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            continue
+        var relative_transform := inverse_root * mesh_instance.global_transform
+        var mesh_bounds := mesh_instance.get_aabb() * relative_transform
+        if not found_bounds:
+            combined = mesh_bounds
+            found_bounds = true
+        else:
+            combined = combined.merge(mesh_bounds)
+    if not found_bounds or combined.size.length() < 0.05:
+        return Vector3(0.30, 1.18, -0.28)
+    # Rifle grip sits around lower-chest height, offset toward the right side
+    # and forward of the torso. WeaponSystem's grip offset aligns the receiver.
+    return Vector3(
+        combined.position.x + combined.size.x * 0.66,
+        combined.position.y + combined.size.y * 0.66,
+        combined.position.z + combined.size.z * 0.38
+    )
+
 
 func _apply_realistic_soldier_materials(root: Node) -> void:
     if root == null:
@@ -704,11 +744,18 @@ func _process(delta: float) -> void:
     if imported_static_soldier and imported_soldier != null:
         # Restrained body bob and weight shift keep the textured model grounded
         # without pretending the unrigged GLB has limb animation clips.
-        var gait_weight := clampf(speed / SPRINT_SPEED, 0.0, 1.0) if is_on_floor() else 0.12
-        var gait_rate := 7.0 if speed > WALK_SPEED * 1.35 else 5.2
-        var bob := absf(sin(anim_time * gait_rate)) * 0.035 * gait_weight
-        imported_soldier.position.y = bob + (sin(anim_time * 1.8) * 0.006 * (1.0 - gait_weight))
-        imported_soldier.rotation.z = lerpf(imported_soldier.rotation.z, -0.025 * gait_weight, minf(1.0, delta * 5.0))
+        var gait_weight := clampf(speed / SPRINT_SPEED, 0.0, 1.0) if is_on_floor() else 0.08
+        var gait_rate := 7.2 if speed > WALK_SPEED * 1.35 else 5.4
+        # Keep the static GLB planted: small pelvis-height pulse and lateral
+        # weight transfer, rather than the large vertical bob that reads as
+        # floating. True limb motion still requires a skinned/rigged asset.
+        var gait_phase := anim_time * gait_rate
+        var bob := absf(sin(gait_phase)) * 0.012 * gait_weight
+        imported_soldier.position.y = bob + sin(anim_time * 1.8) * 0.003 * (1.0 - gait_weight)
+        imported_soldier.position.x = sin(gait_phase) * 0.008 * gait_weight
+        var forward_lean := -0.018 * gait_weight * (1.0 if speed > WALK_SPEED * 1.35 else 0.45)
+        imported_soldier.rotation.x = lerpf(imported_soldier.rotation.x, forward_lean, minf(1.0, delta * 5.0))
+        imported_soldier.rotation.z = lerpf(imported_soldier.rotation.z, -sin(gait_phase) * 0.012 * gait_weight, minf(1.0, delta * 5.0))
     if imported_soldier != null and not imported_static_soldier:
         var animation_found := false
         if landing_recovery_timer > 0.0:
