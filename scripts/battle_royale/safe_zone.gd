@@ -18,6 +18,7 @@ const DAMAGE_PER_SECOND := 5.0
 const DAMAGE_TICK_SECONDS := 1.0
 
 var player
+var match_active: bool = false
 var elapsed: float = 0.0
 var phase_elapsed: float = 0.0
 var stage_index: int = 0
@@ -44,6 +45,12 @@ func setup(target_player: Node3D) -> void:
     if is_instance_valid(player):
         ring_ground_y = player.global_position.y
     _update_status()
+
+
+func set_match_active(active: bool) -> void:
+    match_active = active
+    if not active:
+        damage_clock = 0.0
 
 
 func _build_visual() -> void:
@@ -86,7 +93,7 @@ func _build_visual() -> void:
 
 
 func _process(delta: float) -> void:
-    if player == null:
+    if player == null or not match_active:
         return
     elapsed += delta
     _advance_zone(delta)
