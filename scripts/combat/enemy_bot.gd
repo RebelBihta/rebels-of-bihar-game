@@ -212,7 +212,6 @@ func _estimate_static_enemy_grip(root: Node3D) -> Vector3:
     var found_bounds := false
     var combined := AABB()
     var pending: Array[Node] = [root]
-    var inverse_root := root.global_transform.affine_inverse()
     while not pending.is_empty():
         var node: Node = pending.pop_back()
         for child in node.get_children():
@@ -222,7 +221,13 @@ func _estimate_static_enemy_grip(root: Node3D) -> Vector3:
         var mesh_instance := node as MeshInstance3D
         if mesh_instance.mesh == null:
             continue
-        var relative_transform := inverse_root * mesh_instance.global_transform
+        # The imported GLB is inspected before it is attached to the enemy scene.
+        # global_transform is invalid off-tree; compose local transforms up to root.
+        var relative_transform := Transform3D.IDENTITY
+        var cursor: Node = mesh_instance
+        while cursor != root and cursor is Node3D:
+            relative_transform = (cursor as Node3D).transform * relative_transform
+            cursor = cursor.get_parent()
         var mesh_bounds := mesh_instance.get_aabb() * relative_transform
         if not found_bounds:
             combined = mesh_bounds
