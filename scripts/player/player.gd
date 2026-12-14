@@ -56,6 +56,8 @@ var helmet_visual: MeshInstance3D
 var placeholder_visual: Node3D
 var imported_soldier: Node3D
 var imported_animation_player: AnimationPlayer
+var imported_skeleton: Skeleton3D
+var imported_bone_indices: Dictionary = {}
 var imported_animation_name: String = ""
 var weapon_socket: Node3D
 var weapon_socket_mode: String = "MODEL_FALLBACK"
@@ -262,6 +264,66 @@ func _build_model() -> void:
         weapon_socket.position = Vector3(0.34, 1.22, -0.32)
         model.add_child(weapon_socket)
         weapon_socket_mode = "MODEL_FALLBACK"
+
+func _cache_soldier_bones() -> void:
+    imported_bone_indices.clear()
+    if imported_skeleton == null:
+        return
+    for bone_index in range(imported_skeleton.get_bone_count()):
+        var bone_name := imported_skeleton.get_bone_name(bone_index).to_lower()
+        var normalized := bone_name.replace("mixamorig", "").replace("_", "").replace(".", "").replace(":", "").replace("-", "")
+        if normalized.contains("leftupleg") or normalized.contains("leftthigh"):
+            imported_bone_indices["left_thigh"] = bone_index
+        elif normalized.contains("rightupleg") or normalized.contains("rightthigh"):
+            imported_bone_indices["right_thigh"] = bone_index
+        elif normalized.contains("leftleg") or normalized.contains("leftcalf"):
+            imported_bone_indices["left_calf"] = bone_index
+        elif normalized.contains("rightleg") or normalized.contains("rightcalf"):
+            imported_bone_indices["right_calf"] = bone_index
+        elif normalized.contains("leftarm") and not normalized.contains("forearm"):
+            imported_bone_indices["left_arm"] = bone_index
+        elif normalized.contains("rightarm") and not normalized.contains("forearm"):
+            imported_bone_indices["right_arm"] = bone_index
+        elif normalized.contains("leftforearm"):
+            imported_bone_indices["left_forearm"] = bone_index
+        elif normalized.contains("rightforearm"):
+            imported_bone_indices["right_forearm"] = bone_index
+        elif normalized.ends_with("spine") or normalized.ends_with("spine1"):
+            imported_bone_indices["spine"] = bone_index
+        elif normalized.ends_with("hips"):
+            imported_bone_indices["hips"] = bone_index
+
+
+func _set_procedural_bone_pose(key: String, axis: Vector3, angle: float) -> void:
+    if imported_skeleton == null or not imported_bone_indices.has(key):
+        return
+    var bone_index := int(imported_bone_indices[key])
+    imported_skeleton.set_bone_pose_rotation(bone_index, Quaternion(axis, angle))
+
+
+func _apply_procedural_soldier_pose(speed: float) -> void:
+    if imported_skeleton == null:
+        return
+    imported_skeleton.reset_bone_poses()
+    var moving := is_on_floor() and speed > 0.18 and not prone
+    var sprint_weight := clampf(speed / SPRINT_SPEED, 0.0, 1.0) if moving else 0.0
+    var swing := sin(anim_time * (5.0 + sprint_weight * 4.0)) * 0.52 * sprint_weight
+    if prone:
+        swing = sin(anim_time * 3.0) * 0.10
+    _set_procedural_bone_pose("left_thigh", Vector3.RIGHT, swing)
+    _set_procedural_bone_pose("right_thigh", Vector3.RIGHT, -swing)
+    _set_procedural_bone_pose("left_calf", Vector3.RIGHT, maxf(0.0, -swing) * 0.65)
+    _set_procedural_bone_pose("right_calf", Vector3.RIGHT, maxf(0.0, swing) * 0.65)
+    # Keep both hands up around the rifle; right hand remains the weapon socket.
+    var aim_blend := 1.0 if combat_aim_pose or combat_reload_pose or combat_fire_pose_time > 0.0 else 0.72
+    _set_procedural_bone_pose("right_arm", Vector3.RIGHT, -1.05 * aim_blend)
+    _set_procedural_bone_pose("left_arm", Vector3.RIGHT, -0.82 * aim_blend)
+    _set_procedural_bone_pose("right_forearm", Vector3.RIGHT, -0.28 * aim_blend)
+    _set_procedural_bone_pose("left_forearm", Vector3.RIGHT, -0.62 * aim_blend)
+    _set_procedural_bone_pose("spine", Vector3.RIGHT, -0.07 * aim_blend)
+    if not moving and imported_bone_indices.has("hips"):
+        _set_procedural_bone_pose("hips", Vector3.RIGHT, sin(anim_time * 1.8) * 0.012)
+
 
 func _find_skeleton(node: Node) -> Skeleton3D:
     if node == null:
@@ -530,33 +592,37 @@ func _process(delta: float) -> void:
 
     var target_scale := PRONE_HEIGHT / STAND_HEIGHT if prone else (CROUCH_HEIGHT / STAND_HEIGHT if crouching else 1.0)
     model.scale.y = lerpf(model.scale.y, target_scale, minf(1.0, 12.0 * delta))
-    if imported_animation_player != null and imported_soldier != null:
+    if imported_soldier != null:
+        var animation_found := false
         if landing_recovery_timer > 0.0:
             landing_recovery_timer = maxf(0.0, landing_recovery_timer - delta)
-            if not _play_soldier_animation(["land", "landing", "stand_up", "get_up"]):
-                _play_soldier_animation(["idle", "Idle", "mixamo.com"])
+            animation_found = _play_soldier_animation(["land", "landing", "stand_up", "get_up"])
         elif drop_active and parachute_deployed:
-            if not _play_soldier_animation(["parachute", "glide", "skydiv", "fall", "air"]):
-                _play_soldier_animation(["idle", "Idle", "mixamo.com"])
+            animation_found = _play_soldier_animation(["parachute", "glide", "skydiv", "fall", "air"])
+        elif prone:
+            animation_found = _play_soldier_animation(["prone", "lying", "crawling"])
+        elif combat_reload_pose:
+            animation_found = _play_soldier_animation(["reload", "reloading", "rifle_reload"])
+        elif combat_fire_pose_time > 0.0:
+            animation_found = _play_soldier_animation(["fire", "shoot", "rifle_shoot"])
+        elif combat_aim_pose:
+            animation_found = _play_soldier_animation(["aim_rifle", "rifle_aim", "armed_idle", "aim"])
+        elif not is_on_floor():
+            animation_found = _play_soldier_animation(["jump", "fall", "air"])
+        elif speed > WALK_SPEED * 1.35:
+            animation_found = _play_soldier_animation(["run", "sprint", "jog"])
+        elif speed > 0.25:
+            animation_found = _play_soldier_animation(["walk", "locomotion"])
         else:
-            var combat_animation_playing := false
-            if prone:
-                combat_animation_playing = _play_soldier_animation(["prone", "lying", "crawling"])
-            elif combat_reload_pose:
-                combat_animation_playing = _play_soldier_animation(["reload", "reloading", "rifle_reload"])
-            elif combat_aim_pose:
-                combat_animation_playing = _play_soldier_animation(["aim", "aim_rifle", "rifle_aim", "armed_idle"])
-            elif combat_fire_pose_time > 0.0:
-                combat_animation_playing = _play_soldier_animation(["fire", "shoot", "rifle_shoot"])
-            if not combat_animation_playing:
-                if not is_on_floor():
-                    _play_soldier_animation(["jump", "fall", "air"])
-                elif speed > WALK_SPEED * 1.35:
-                    _play_soldier_animation(["run", "sprint", "jog"])
-                elif speed > 0.25:
-                    _play_soldier_animation(["walk", "locomotion"])
-                else:
-                    _play_soldier_animation(["idle", "Idle", "mixamo.com"])
+            animation_found = _play_soldier_animation(["idle_armed", "armed_idle", "idle", "Idle", "mixamo.com"])
+        # Never leave a static idle clip playing while the CharacterBody moves.
+        # If the GLB has no matching locomotion/combat clip, drive its actual
+        # skeleton bones procedurally so feet and weapon arms still animate.
+        if not animation_found:
+            if imported_animation_player != null and imported_animation_player.is_playing():
+                imported_animation_player.stop()
+                imported_animation_name = ""
+            _apply_procedural_soldier_pose(speed)
     var target_cam := 0.62 if prone else (1.1 if crouching else 1.55)
     cam_rig.position.y = lerpf(cam_rig.position.y, target_cam, minf(1.0, 10.0 * delta))
     if camera != null:
