@@ -20,6 +20,7 @@ const PLANE_SPEED := 12.0
 const PLANE_START_X := -55.0
 const PLANE_END_X := 55.0
 const PLANE_ALTITUDE := 84.0
+const PLANE_REAR_EXIT_OFFSET := Vector3(-2.0, -1.0, 0.0)
 
 var phase := PHASE_WAITING
 var countdown_remaining := 0.0
@@ -119,15 +120,16 @@ func _build_transport_plane() -> void:
     plane_material.roughness = 0.82
     _plane_box("Fuselage", Vector3(10.0, 1.0, 1.25), Vector3.ZERO)
     _plane_box("MainWing", Vector3(3.0, 0.18, 17.0), Vector3(0.0, 0.05, 0.0))
-    _plane_box("TailWing", Vector3(1.5, 0.14, 6.0), Vector3(4.1, 0.48, 0.0))
-    _plane_box("TailFin", Vector3(2.0, 1.5, 0.18), Vector3(4.1, 1.0, 0.0))
+    _plane_box("TailWing", Vector3(1.5, 0.14, 6.0), Vector3(-4.1, 0.48, 0.0))
+    _plane_box("TailFin", Vector3(2.0, 1.5, 0.18), Vector3(-4.1, 1.0, 0.0))
     var nose := MeshInstance3D.new()
     var nose_mesh := SphereMesh.new()
     nose_mesh.radius = 0.62
     nose_mesh.height = 1.2
     nose.mesh = nose_mesh
     nose.material_override = plane_material
-    nose.position = Vector3(-5.0, 0.0, 0.0)
+    nose.name = "NoseCone"
+    nose.position = Vector3(5.0, 0.0, 0.0)
     nose.scale = Vector3(1.5, 0.8, 0.8)
     plane_root.add_child(nose)
     for side in [-1.0, 1.0]:
@@ -212,7 +214,7 @@ func begin_airdrop() -> bool:
     player.set("parachute_deployed", false)
     if player.has_method("_set_parachute_visible"):
         player.call("_set_parachute_visible", false)
-    player.global_position = plane_root.global_position + Vector3(0.0, -1.0, 2.0)
+    player.global_position = plane_root.global_position + PLANE_REAR_EXIT_OFFSET
     _set_phase(PHASE_AIRDROP, "AIRCRAFT INBOUND  ·  TAP JUMP TO CHOOSE YOUR DROP POINT")
     return true
 
@@ -235,7 +237,7 @@ func _jump_from_aircraft() -> void:
     if phase != PHASE_AIRDROP or player_has_jumped or not is_instance_valid(player):
         return
     player_has_jumped = true
-    var exit_position := plane_root.global_position + Vector3(0.0, -1.0, 2.0)
+    var exit_position := plane_root.global_position + PLANE_REAR_EXIT_OFFSET
     player.set("aircraft_mode", false)
     player.start_drop(exit_position)
     _set_phase(PHASE_AIRDROP, "FREEFALL  ·  STEER TO YOUR LANDING ZONE  ·  PARACHUTE AUTO-OPENS")
