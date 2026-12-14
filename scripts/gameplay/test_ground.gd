@@ -1523,7 +1523,36 @@ func _build_enemy_bots() -> void:
         var bot = EnemyBotScript.new()
         bot.name = "BihtaEnemyBot_%02d" % index
         bot.position = Vector3(point.x, _terrain_height_at(point.x, point.y) + 0.05, point.y)
+        # Every hostile leaves a small, deterministic-style supply reward on
+        # elimination so combat feeds directly into the existing backpack/loot loop.
+        bot.eliminated.connect(_spawn_enemy_loot.bind(bot))
         add_child(bot)
+
+
+func _spawn_enemy_loot(enemy: Node3D) -> void:
+    if not is_instance_valid(enemy):
+        return
+    var roll := rng.randf()
+    var pickup = LootPickupScript.new()
+    if roll < 0.56:
+        pickup.pickup_type = 2
+        pickup.ammo_weapon_id = "carbine"
+        pickup.amount = 30
+        pickup.label_text = "CARBINE AMMO  ·  +30"
+    elif roll < 0.80:
+        pickup.pickup_type = 0
+        pickup.amount = 35
+        pickup.label_text = "MED KIT"
+    else:
+        pickup.pickup_type = 1
+        pickup.amount = 40
+        pickup.label_text = "ARMOR PLATE"
+    pickup.name = "EnemyDrop_" + str(enemy.name)
+    var drop_position := enemy.global_position
+    drop_position.y = _terrain_height_at(drop_position.x, drop_position.z)
+    pickup.global_position = drop_position
+    pickup.pickup_collected.connect(_on_pickup_collected)
+    add_child(pickup)
 
 func _start_drop_test() -> void:
     if vehicle != null and vehicle.driver == player:
