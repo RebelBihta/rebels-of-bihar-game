@@ -22,6 +22,9 @@ func _ready() -> void:
     collision_layer = 1
     collision_mask = 1
     gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+    for action in ["vehicle_accelerate", "vehicle_brake", "vehicle_handbrake"]:
+        if not InputMap.has_action(action):
+            InputMap.add_action(action)
     _build_collision()
     _build_vehicle_model()
     _build_camera()
@@ -171,8 +174,9 @@ func _physics_process(delta: float) -> void:
         speed = move_toward(speed, 0.0, COAST_FORCE * delta)
         return
 
-    var throttle := Input.get_action_strength("move_forward")
-    var brake := Input.get_action_strength("move_back")
+    var throttle := maxf(Input.get_action_strength("move_forward"), Input.get_action_strength("vehicle_accelerate"))
+    var brake := maxf(Input.get_action_strength("move_back"), Input.get_action_strength("vehicle_brake"))
+    var handbrake := Input.get_action_strength("vehicle_handbrake")
     var steer := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
 
     if throttle > 0.0:
@@ -184,6 +188,8 @@ func _physics_process(delta: float) -> void:
             speed = move_toward(speed, -REVERSE_SPEED, ACCELERATION * brake * delta)
     else:
         speed = move_toward(speed, 0.0, COAST_FORCE * delta)
+    if handbrake > 0.0:
+        speed = move_toward(speed, 0.0, BRAKE_FORCE * 1.65 * handbrake * delta)
 
     var steer_factor := clampf(absf(speed) / MAX_SPEED, 0.0, 1.0)
     rotation.y -= steer * STEER_RATE * steer_factor * delta * (1.0 if speed >= 0.0 else -1.0)
