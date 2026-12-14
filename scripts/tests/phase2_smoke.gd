@@ -947,11 +947,13 @@ func _run_tests() -> void:
         area.set("collision_mask", 0)
     await physics_frame
     root.remove_child(scene)
-    scene.queue_free()
-    await process_frame
+    # The test owns this isolated scene; free it synchronously so every
+    # dynamically-created pickup Area3D is destroyed before the tree exits.
+    scene.free()
     await physics_frame
     await process_frame
     await physics_frame
+    await process_frame
     print("SMOKE_STAGE: scene_teardown_complete")
 
     print("PHASE2_SMOKE_PASS")
