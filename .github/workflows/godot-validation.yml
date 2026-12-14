@@ -54,7 +54,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --verbose --fixed-fps 60 --path . --quit-after 180 2>&1 | tee /tmp/godot-main.log
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --verbose --fixed-fps 60 --path . --script res://scripts/tests/main_menu_smoke.gd 2>&1 | tee /tmp/godot-main.log
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|InputMap action|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-main.log; then
             exit 1
           fi
