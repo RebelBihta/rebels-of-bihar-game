@@ -46,5 +46,12 @@ func _run() -> void:
     _check(gameplay != null, "Deploy transitions from lobby into the gameplay scene")
     _check(gameplay.get("player") != null, "deployed gameplay scene creates the player")
     _check(gameplay.get("vehicle") != null, "deployed gameplay scene creates the practice vehicle")
+    var audio_manager: Node = root.get_node("AudioManager")
+    audio_manager.call("shutdown_audio")
+    gameplay.queue_free()
+    await process_frame
+    await process_frame
+    audio_manager.call("shutdown_audio")
+    await process_frame
     print("LOBBY_DEPLOY_PASS")
     quit(0)
