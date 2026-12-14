@@ -8,12 +8,21 @@ const TEST_GROUND := "res://scenes/gameplay/test_ground.tscn"
 var _selected_team := "SOLO"
 var _selected_tab := "PLAY"
 var _team_buttons: Dictionary = {}
+var _body: BoxContainer
+var _profile_panel: Control
+var _map_panel: Control
+var _mode_panel: Control
+var _mode_hint: Label
+var _layout_vertical := false
 
 
 func _ready() -> void:
     get_tree().paused = false
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     _build_lobby()
+    get_viewport().size_changed.connect(_refresh_layout)
+    _refresh_layout()
+    _animate_lobby_entry()
 
 
 func _build_lobby() -> void:
@@ -29,18 +38,18 @@ func _build_lobby() -> void:
 
     root.add_child(_build_header())
 
-    var body := HBoxContainer.new()
-    body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    body.add_theme_constant_override("separation", 14)
-    body.add_theme_constant_override("margin_left", 22)
-    body.add_theme_constant_override("margin_right", 22)
-    body.add_theme_constant_override("margin_top", 18)
-    body.add_theme_constant_override("margin_bottom", 18)
-    root.add_child(body)
+    _body = BoxContainer.new()
+    _body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    _body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _body.add_theme_constant_override("separation", 14)
+    root.add_child(_body)
 
-    body.add_child(_build_profile_panel())
-    body.add_child(_build_map_panel())
-    body.add_child(_build_mode_panel())
+    _profile_panel = _build_profile_panel()
+    _map_panel = _build_map_panel()
+    _mode_panel = _build_mode_panel()
+    _body.add_child(_profile_panel)
+    _body.add_child(_map_panel)
+    _body.add_child(_mode_panel)
 
     root.add_child(_build_footer())
 
@@ -87,6 +96,13 @@ func _build_profile_panel() -> Control:
 
     box.add_child(UIStyle.make_label("REBEL OPERATIVE", 18, Color.WHITE))
     box.add_child(UIStyle.make_label("LEVEL 01   •   ROOKIE", 12, Color(0.68, 0.73, 0.82)))
+    var xp := ProgressBar.new()
+    xp.custom_minimum_size.y = 7
+    xp.max_value = 100
+    xp.value = 18
+    xp.show_percentage = false
+    box.add_child(xp)
+    box.add_child(UIStyle.make_label("18 / 100 XP  •  NEXT LEVEL", 10, Color(0.55, 0.64, 0.76)))
     box.add_child(_thin_line())
     box.add_child(_eyebrow("MISSION STATUS"))
     box.add_child(UIStyle.make_label("Training access available", 13, Color(0.72, 0.79, 0.88)))
@@ -129,6 +145,7 @@ func _build_map_panel() -> Control:
     box.add_child(_eyebrow("OPERATION BRIEF"))
     box.add_child(UIStyle.make_label("Drop in. Gear up. Survive the island.", 14, Color(0.8, 0.85, 0.92)))
     box.add_child(UIStyle.make_label("Third-person • Ranked-only vision", 12, Color(0.58, 0.66, 0.76)))
+    box.add_child(UIStyle.make_label("40-PLAYER ISLAND  /  BIHAR", 11, Color(0.82, 0.2, 0.25)))
     return panel
 
 
@@ -149,6 +166,9 @@ func _build_mode_panel() -> Control:
         box.add_child(b)
 
     box.add_child(_thin_line())
+    _mode_hint = UIStyle.make_label("SOLO  •  YOU AGAINST THE ISLAND", 11, Color(0.68, 0.77, 0.88))
+    _mode_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    box.add_child(_mode_hint)
     box.add_child(_eyebrow("QUEUE"))
     var queue := UIStyle.make_label("OFFLINE TRAINING", 14, Color(0.86, 0.2, 0.25))
     box.add_child(queue)
@@ -215,6 +235,13 @@ func _select_team(mode: String) -> void:
     for team in _team_buttons:
         var button: Button = _team_buttons[team]
         button.button_pressed = team == _selected_team
+    if is_instance_valid(_mode_hint):
+        var descriptions := {
+            "SOLO": "SOLO  •  YOU AGAINST THE ISLAND",
+            "DUO": "DUO  •  FIGHT TOGETHER. SURVIVE TOGETHER.",
+            "SQUAD": "SQUAD  •  BUILD YOUR FOUR-PLAYER TEAM"
+        }
+        _mode_hint.text = descriptions.get(mode, "SELECT DEPLOYMENT")
 
 
 func _on_deploy() -> void:
@@ -223,3 +250,32 @@ func _on_deploy() -> void:
 
 func _on_settings() -> void:
     add_child(SettingsMenu.new())
+
+
+func _refresh_layout() -> void:
+    if not is_instance_valid(_body):
+        return
+    var narrow := get_viewport_rect().size.x < 900.0
+    if narrow == _layout_vertical and _body.get_child_count() == 3:
+        return
+    _layout_vertical = narrow
+    _body.vertical = narrow
+    for panel in [_profile_panel, _map_panel, _mode_panel]:
+        if not is_instance_valid(panel):
+            continue
+        _body.remove_child(panel)
+        _body.add_child(panel)
+        panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        panel.size_flags_vertical = Control.SIZE_EXPAND_FILL if not narrow else Control.SIZE_SHRINK_BEGIN
+        panel.custom_minimum_size.x = 0 if narrow else (235 if panel == _profile_panel else (255 if panel == _mode_panel else 0))
+    _body.add_theme_constant_override("separation", 12 if narrow else 14)
+
+
+func _animate_lobby_entry() -> void:
+    for panel in [_profile_panel, _map_panel, _mode_panel]:
+        if not is_instance_valid(panel):
+            continue
+        panel.modulate.a = 0.0
+        var tween := create_tween()
+        tween.tween_property(panel, "modulate:a", 1.0, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+        tween.set_delay(0.08 * [_profile_panel, _map_panel, _mode_panel].find(panel))
