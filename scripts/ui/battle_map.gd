@@ -419,6 +419,18 @@ func _build_regional_full_layout(world_root: Node3D, terrain: Node3D) -> void:
     _build_regional_route(world_root, terrain, "RegionalNorthRoute", [
         Vector2(84.87, 25.56), Vector2(85.13, 25.99), Vector2(85.1376, 25.5941)
     ], Color(0.72, 0.76, 0.68), 520.0)
+    _build_regional_route(world_root, terrain, "RegionalGayaRajgirRoute", [
+        Vector2(84.99, 24.696), Vector2(85.18, 24.82), Vector2(85.42, 25.03), Vector2(85.44, 25.135)
+    ], Color(0.78, 0.72, 0.52), 680.0)
+    _build_regional_route(world_root, terrain, "RegionalRohtasGayaRoute", [
+        Vector2(84.03, 24.95), Vector2(84.40, 24.82), Vector2(84.72, 24.72), Vector2(84.99, 24.696)
+    ], Color(0.76, 0.68, 0.48), 560.0)
+    _build_regional_route(world_root, terrain, "RegionalVaishaliPatnaRoute", [
+        Vector2(85.13, 25.99), Vector2(85.205, 25.80), Vector2(85.205, 25.625), Vector2(85.1376, 25.5941)
+    ], Color(0.74, 0.78, 0.70), 600.0)
+    _build_regional_route(world_root, terrain, "MahatmaGandhiSetuDeck", [
+        Vector2(85.1376, 25.625), Vector2(85.205, 25.625)
+    ], Color(0.48, 0.52, 0.55), 420.0)
     print("MAP_DIAG: full_layout_city_clusters_begin")
     _build_regional_city_cluster(world_root, terrain, "PATNA", 85.1376, 25.5941, 1.0)
     _build_regional_city_cluster(world_root, terrain, "BIHTA", 84.87, 25.56, 0.55)
