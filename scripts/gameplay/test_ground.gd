@@ -41,6 +41,7 @@ var share_medkit_button: Button
 var self_revive_button: Button
 var aim_button: Button
 var game_over_title: Label
+var game_over_tagline: Label
 var game_over_subtitle: Label
 var vehicle
 var drive_button: Button
@@ -1546,7 +1547,12 @@ func _on_queue_mode_selected(_index: int) -> void:
 func _show_match_result(won: bool) -> void:
     if game_over_layer == null:
         return
-    game_over_title.text = "CHAMPION" if won else "ELIMINATED"
+    game_over_title.text = "BIHAR KE BAADSHAAH" if won else "ELIMINATED"
+    game_over_title.add_theme_font_size_override("font_size", 32 if won else 38)
+    game_over_title.add_theme_color_override("font_color", Color(1.0, 0.78, 0.28) if won else UIStyle.RED)
+    game_over_tagline.text = "REBELS NEVER FALLS" if won else "THE BATTLE ENDS HERE"
+    game_over_tagline.visible = true
+    game_over_tagline.add_theme_color_override("font_color", Color(0.94, 0.91, 0.84) if won else Color(0.72, 0.76, 0.84))
     game_over_subtitle.text = match_flow.get_result_summary() + "  ·  OFFLINE TEST DATA"
     game_over_layer.visible = true
     if match_button != null:
@@ -1823,8 +1829,19 @@ func _build_hud() -> void:
     game_over_box.custom_minimum_size.x = 340
     game_over_center.add_child(game_over_box)
     game_over_title = UIStyle.make_label("ELIMINATED", 38, UIStyle.RED)
+    game_over_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    game_over_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     game_over_box.add_child(game_over_title)
+    game_over_tagline = UIStyle.make_label("THE BATTLE ENDS HERE", 18, Color(0.94, 0.91, 0.84))
+    game_over_tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    game_over_box.add_child(game_over_tagline)
+    var victory_rule := ColorRect.new()
+    victory_rule.custom_minimum_size = Vector2(180.0, 2.0)
+    victory_rule.color = Color(0.82, 0.56, 0.16)
+    victory_rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    game_over_box.add_child(victory_rule)
     game_over_subtitle = UIStyle.make_label("OFFLINE TEST MATCH  ·  NO ONLINE RANK AFFECTED", 12, Color(0.82, 0.84, 0.9))
+    game_over_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     game_over_box.add_child(game_over_subtitle)
     game_over_box.add_child(_pause_button("REMATCH", _retry_practice))
     game_over_box.add_child(_pause_button("MAIN MENU", _go_menu))
