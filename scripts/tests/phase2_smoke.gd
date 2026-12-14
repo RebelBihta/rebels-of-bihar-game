@@ -81,7 +81,7 @@ func _run_tests() -> void:
     root.add_child(landmark_root)
     var landmark_terrain = terrain_script.new()
     map_probe.call("_build_regional_3d_landmarks", landmark_root, landmark_terrain)
-    _check(landmark_root.get_child_count() == 32, "regional 3D overview builds sixteen landmark markers and sixteen labels")
+    _check(landmark_root.get_child_count() == 34, "regional 3D overview builds seventeen landmark markers and seventeen labels")
     _check(landmark_root.find_child("RegionalLabel_RAJGIR_HILLS", true, false) != null, "Rajgir hills receives a named 3D terrain label")
     _check(landmark_root.find_child("RegionalLabel_GANGA_RIVERFRONT", true, false) != null, "Ganga riverfront receives a named 3D terrain label")
     _check(landmark_root.find_child("RegionalLabel_PATNA_SECRETARIAT", true, false) != null, "Patna Secretariat receives a named 3D terrain label")
