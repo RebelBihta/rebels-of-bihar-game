@@ -364,7 +364,7 @@ func _build_world() -> void:
     var terrain_data_available := ResourceLoader.exists("res://assets/maps/bihar/bihta_dem.png")
     if terrain_data_available:
         var terrain := BiharTerrainScript.new()
-        terrain.name = "BihtaDEMDrivenTerrain"
+        terrain.name = "BiharUnifiedDEMDrivenTerrain"
         # Real geographic span and vertical relief are loaded from the DEM metadata.
         terrain.grid_resolution = 257
         terrain.generate_collision = true
@@ -390,21 +390,21 @@ func _build_world() -> void:
     # sampled ground and looked like detached terrain islands. The terrain
     # shader now supplies natural ground variation without extra overlay planes.
 
-    if str(GameSettings.selected_map_region) == "BIHTA":
-        _build_road()
-        _build_railway_and_station()
-        _build_village()
-        _build_bihta_market()
-        _build_canal_bridge()
-        _build_industrial_yard()
-        _build_tech_base()
-        _build_combat_cover()
-        _build_test_obstacles()
-        _build_trees()
-        _build_environment_details()
-        _build_bihta_outskirts()
-    else:
-        _build_selected_region_world()
+    # One shared battlefield: Bihta is the western deployment district;
+    # every other Bihar landmark is placed in the same connected 6 km world.
+    _build_road()
+    _build_railway_and_station()
+    _build_village()
+    _build_bihta_market()
+    _build_canal_bridge()
+    _build_industrial_yard()
+    _build_tech_base()
+    _build_combat_cover()
+    _build_test_obstacles()
+    _build_trees()
+    _build_environment_details()
+    _build_bihta_outskirts()
+    _build_bihar_connected_world()
 
 
 ## Builds a distinct local combat arena around the selected Bihar landmark.
@@ -486,6 +486,94 @@ func _build_selected_region_world() -> void:
                 _box(Vector3(side * 300.0, 0, -40), Vector3(36, 24, 36), Color(0.44, 0.41, 0.36))
         _:
             _label("BIHAR REGIONAL TRAINING ARENA", Vector3(0, 8, -240))
+
+
+
+## All Bihar districts are combat POIs inside the same terrain, connected by roads.
+## Coordinates are gameplay-compressed to fit one continuous 6 km battle-royale island.
+func _build_bihar_connected_world() -> void:
+    var asphalt := _mat(Color(0.12, 0.13, 0.14))
+    var stone := Color(0.48, 0.43, 0.36)
+    var concrete := Color(0.43, 0.45, 0.44)
+    # Connected arterial roads and cross-links; no scene/map transitions.
+    _terrain_strip_x("BiharGrandTrunkRoad", 0.0, 1050.0, 5200.0, 18.0, asphalt, 0.06, 220)
+    var north_south := _terrain_strip_x("BiharNorthSouthHighway", 0.0, 0.0, 5200.0, 16.0, asphalt, 0.06, 220)
+    north_south.rotation.y = PI * 0.5
+    var east_link := _terrain_strip_x("BiharEastConnector", 0.0, -950.0, 3600.0, 12.0, asphalt, 0.05, 160)
+    east_link.rotation.y = 0.22
+    var west_link := _terrain_strip_x("BiharWestConnector", 0.0, 2050.0, 3600.0, 12.0, asphalt, 0.05, 160)
+    west_link.rotation.y = -0.20
+
+    # PATNA: Gandhi Maidan, city blocks, Ganga and bridge.
+    _label("PATNA  /  GANDHI MAIDAN", Vector3(-1050, 10, -1050))
+    _box(Vector3(-1050, 0, -1050), Vector3(330, 1.4, 260), Color(0.24, 0.34, 0.25), Vector3.ZERO, false)
+    _box(Vector3(-1050, 0, -620), Vector3(1200, 2.0, 170), Color(0.08, 0.24, 0.34), Vector3.ZERO, false)
+    _box(Vector3(-1050, 5, -620), Vector3(760, 8, 22), concrete)
+    for row in range(3):
+        for column in range(5):
+            var px := -1350.0 + float(column) * 150.0
+            var pz := -1330.0 - float(row) * 115.0
+            _box(Vector3(px, 0, pz), Vector3(54, 18 + float((row + column) % 3) * 5, 48), concrete)
+
+    # VAISHALI: Ashoka pillar and archaeological settlement.
+    _label("VAISHALI  /  ASHOKA PILLAR", Vector3(850, 10, -2050))
+    var vaishali := Node3D.new()
+    vaishali.position = Vector3(850, _terrain_height_at(850, -2050), -2050)
+    add_child(vaishali)
+    _detail_cylinder(vaishali, Vector3.ZERO, 0.7, 15.0, Color(0.78, 0.68, 0.5), 0.15)
+    _detail_cylinder(vaishali, Vector3(0, 8.0, 0), 1.05, 1.0, Color(0.85, 0.77, 0.6), 0.1)
+    for row in range(2):
+        for column in range(4):
+            _box(Vector3(620.0 + float(column) * 115.0, 0, -2250.0 - float(row) * 105.0), Vector3(70, 13, 58), stone)
+
+    # NALANDA: monastery ruins and courtyards.
+    _label("NALANDA  /  ANCIENT UNIVERSITY", Vector3(1250, 10, -450))
+    for row in range(4):
+        for column in range(5):
+            var h := 14.0 + float((row + column) % 4) * 4.0
+            _box(Vector3(900.0 + float(column) * 105.0, 0, -650.0 - float(row) * 100.0), Vector3(68, h, 62), Color(0.52, 0.29, 0.19))
+    _box(Vector3(1110, 0, -800), Vector3(620, 1.0, 420), Color(0.31, 0.29, 0.25), Vector3.ZERO, false)
+
+    # RAJGIR: rocky hill ridge and ropeway towers.
+    _label("RAJGIR  /  HILLS & ROPEWAY", Vector3(2100, 12, 1050))
+    for index in range(5):
+        var rx := 1750.0 + float(index) * 145.0
+        var tower := Node3D.new()
+        tower.position = Vector3(rx, _terrain_height_at(rx, 1050), 1050)
+        add_child(tower)
+        _detail_cylinder(tower, Vector3.ZERO, 0.9, 24.0, Color(0.34, 0.38, 0.39), 0.4)
+        _box(Vector3(rx, 0, 1050), Vector3(18, 2, 18), Color(0.75, 0.18, 0.15))
+    for hill in range(4):
+        _box(Vector3(1950.0 + float(hill) * 170.0, 8, 1320.0 + float(hill % 2) * 90.0), Vector3(220, 20, 180), Color(0.27, 0.34, 0.23), Vector3(0.0, 0.0, 0.08), false)
+
+    # GAYA / BODH GAYA: temple complex and surrounding settlement.
+    _label("GAYA  /  BODH GAYA TEMPLE DISTRICT", Vector3(650, 10, 2150))
+    for tier in range(6):
+        var temple_width := 54.0 - float(tier) * 5.5
+        _box(Vector3(650, 4.0 + float(tier) * 8.0, 2050), Vector3(temple_width, 8.0, temple_width), Color(0.66, 0.56, 0.42))
+    _box(Vector3(650, 0, 2050), Vector3(88, 4, 88), stone)
+    for index in range(8):
+        _box(Vector3(510.0 + float(index) * 40.0, 0, 1900), Vector3(16, 8, 16), Color(0.52, 0.47, 0.37))
+
+    # SASARAM: Sher Shah Suri tomb and water tank.
+    _label("SASARAM  /  SHER SHAH SURI TOMB", Vector3(-1650, 10, 2050))
+    _box(Vector3(-1650, 0, 2050), Vector3(100, 4, 100), stone)
+    _box(Vector3(-1650, 22, 2050), Vector3(42, 40, 42), Color(0.62, 0.47, 0.34))
+    _box(Vector3(-1650, 45, 2050), Vector3(30, 8, 30), Color(0.68, 0.57, 0.43))
+    _box(Vector3(-1650, 0, 2220), Vector3(240, 3, 110), Color(0.08, 0.24, 0.34), Vector3.ZERO, false)
+
+    # ROHTAS: hill-fort walls, towers and rough approaches.
+    _label("ROHTASGARH  /  FORT DISTRICT", Vector3(-2450, 12, 700))
+    _box(Vector3(-2450, 9, 500), Vector3(620, 18, 14), stone)
+    _box(Vector3(-2450, 9, 1120), Vector3(620, 18, 14), stone)
+    _box(Vector3(-2760, 9, 810), Vector3(14, 18, 620), stone)
+    _box(Vector3(-2140, 9, 810), Vector3(14, 18, 620), stone)
+    for side in [-1.0, 1.0]:
+        _box(Vector3(-2450.0 + side * 245.0, 0, 810), Vector3(40, 28, 40), Color(0.44, 0.41, 0.36))
+
+    # Bihta stays the western industrial / rail / village deployment district.
+    _label("BIHTA  /  INDUSTRIAL & RAILWAY DISTRICT", Vector3(-2200, 12, -300))
+    _label("ONE ISLAND  •  ALL BIHAR DISTRICTS CONNECTED", Vector3(0, 24, 0))
 
 
 func _build_road() -> void:
