@@ -1,0 +1,40 @@
+name: Prepare Bihar playable battleground regions
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [rebel/physics-floor-stability]
+    paths:
+      - "tools/download_bihar_playable_regions.py"
+      - ".github/workflows/prepare-bihar-playable-regions.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prepare-bihar-playable-regions
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install geospatial dependencies
+        run: python -m pip install --upgrade pip numpy requests rasterio pillow
+      - name: Download Copernicus DEM and Sentinel-2 for every region
+        run: python tools/download_bihar_playable_regions.py
+      - name: Commit playable region terrain assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/maps/bihar/*_dem.png assets/maps/bihar/*_satellite.png assets/maps/bihar/*_dem_metadata.json
+          git commit -m "Add playable Bihar regional battleground terrain" || echo "No changes to commit."
+          git pull --rebase origin rebel/physics-floor-stability
+          git push origin HEAD:rebel/physics-floor-stability

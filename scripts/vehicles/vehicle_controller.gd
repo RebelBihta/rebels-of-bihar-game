@@ -22,6 +22,9 @@ func _ready() -> void:
     collision_layer = 1
     collision_mask = 1
     gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+    for action in ["vehicle_accelerate", "vehicle_brake", "vehicle_handbrake"]:
+        if not InputMap.has_action(action):
+            InputMap.add_action(action)
     _build_collision()
     _build_vehicle_model()
     _build_camera()
@@ -39,7 +42,7 @@ func _build_collision() -> void:
 func _material(color: Color, metallic: float = 0.1) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
     material.albedo_color = color
-    material.roughness = 0.38
+    material.roughness = 0.58
     material.metallic = metallic
     return material
 
@@ -60,16 +63,16 @@ func _build_vehicle_model() -> void:
     body.name = "VehicleVisual"
     vehicle_visual = body
     add_child(body)
-    _mesh_box(body, Vector3(2.0, 0.55, 4.2), Vector3(0, 0.72, 0), Color(0.08, 0.12, 0.17))
-    _mesh_box(body, Vector3(1.62, 0.72, 2.0), Vector3(0, 1.28, -0.25), Color(0.06, 0.16, 0.23))
-    _mesh_box(body, Vector3(1.7, 0.1, 0.12), Vector3(0, 1.62, -1.22), Color(0.18, 0.75, 0.9))
+    _mesh_box(body, Vector3(2.0, 0.55, 4.2), Vector3(0, 0.72, 0), Color(0.105, 0.125, 0.105))
+    _mesh_box(body, Vector3(1.62, 0.72, 2.0), Vector3(0, 1.28, -0.25), Color(0.07, 0.095, 0.08))
+    _mesh_box(body, Vector3(1.7, 0.1, 0.12), Vector3(0, 1.62, -1.22), Color(0.035, 0.055, 0.05))
     _mesh_box(body, Vector3(1.7, 0.1, 0.12), Vector3(0, 1.62, 0.75), Color(0.18, 0.75, 0.9))
     _mesh_box(body, Vector3(2.02, 0.14, 0.3), Vector3(0, 0.95, -2.1), Color(0.12, 0.14, 0.18))
     _mesh_box(body, Vector3(2.02, 0.14, 0.3), Vector3(0, 0.95, 2.1), Color(0.12, 0.14, 0.18))
 
     # Detailed original armored utility SUV bodywork.
-    _mesh_box(body, Vector3(1.52, 0.58, 1.82), Vector3(0, 1.30, -0.22), Color(0.08, 0.13, 0.16))
-    _mesh_box(body, Vector3(1.36, 0.08, 1.55), Vector3(0, 1.70, -0.20), Color(0.12, 0.16, 0.18))
+    _mesh_box(body, Vector3(1.52, 0.58, 1.82), Vector3(0, 1.30, -0.22), Color(0.11, 0.14, 0.11))
+    _mesh_box(body, Vector3(1.36, 0.08, 1.55), Vector3(0, 1.70, -0.20), Color(0.16, 0.18, 0.14))
     for side in [-1.0, 1.0]:
         _mesh_box(body, Vector3(0.08, 0.42, 1.42), Vector3(side * 0.83, 1.30, -0.20), Color(0.035, 0.07, 0.09))
         _mesh_box(body, Vector3(0.12, 0.12, 0.65), Vector3(side * 1.03, 1.12, -0.25), Color(0.16, 0.18, 0.20))
@@ -83,7 +86,7 @@ func _build_vehicle_model() -> void:
     _mesh_box(body, Vector3(0.08, 0.28, 0.08), Vector3(0.72, 1.55, -1.0), Color(0.12, 0.14, 0.16))
     _mesh_box(body, Vector3(0.08, 0.28, 0.08), Vector3(-0.72, 1.55, -1.0), Color(0.12, 0.14, 0.16))
     # REBEL red identification strip is deliberately subtle.
-    _mesh_box(body, Vector3(1.2, 0.045, 0.035), Vector3(0, 1.02, -2.22), Color(0.75, 0.08, 0.12))
+    _mesh_box(body, Vector3(1.2, 0.045, 0.035), Vector3(0, 1.02, -2.22), Color(0.48, 0.055, 0.065))
 
     var tire_material := _material(Color(0.025, 0.03, 0.04), 0.0)
     var hub_material := _material(Color(0.5, 0.56, 0.62), 0.8)
@@ -171,8 +174,9 @@ func _physics_process(delta: float) -> void:
         speed = move_toward(speed, 0.0, COAST_FORCE * delta)
         return
 
-    var throttle := Input.get_action_strength("move_forward")
-    var brake := Input.get_action_strength("move_back")
+    var throttle := maxf(Input.get_action_strength("move_forward"), Input.get_action_strength("vehicle_accelerate"))
+    var brake := maxf(Input.get_action_strength("move_back"), Input.get_action_strength("vehicle_brake"))
+    var handbrake := Input.get_action_strength("vehicle_handbrake")
     var steer := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
 
     if throttle > 0.0:
@@ -184,6 +188,8 @@ func _physics_process(delta: float) -> void:
             speed = move_toward(speed, -REVERSE_SPEED, ACCELERATION * brake * delta)
     else:
         speed = move_toward(speed, 0.0, COAST_FORCE * delta)
+    if handbrake > 0.0:
+        speed = move_toward(speed, 0.0, BRAKE_FORCE * 1.65 * handbrake * delta)
 
     var steer_factor := clampf(absf(speed) / MAX_SPEED, 0.0, 1.0)
     rotation.y -= steer * STEER_RATE * steer_factor * delta * (1.0 if speed >= 0.0 else -1.0)

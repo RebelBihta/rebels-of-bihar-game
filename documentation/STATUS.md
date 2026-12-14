@@ -497,3 +497,301 @@
 - Prone and crouch are mutually exclusive. Returning to a taller stance checks overhead clearance before changing the collider.
 - Imported animation clips are selected by runtime name discovery when prone/lying/crawling clips exist; otherwise the existing animation fallback remains.
 - This is a functional stance/controller foundation, not a final authored prone locomotion or weapon-crawl animation. Real Android/Windows input, collision and visual QA remain required.
+
+## 2026-12-13 — Bihar regional 3D landmark pass
+- Added terrain-following 3D marker meshes and billboard labels to the regional DEM overview for Patna, Gandhi Maidan, Ganga riverfront, Bihta/Amhara, Vaishali, Nalanda, Rajgir hills, Bodh Gaya and Sasaram.
+- Landmark coordinates are approximate geographic orientation references projected into the current 83–88°E / 24–28°N regional DEM extent; they are not surveyed building footprints or completed city environments.
+- Added Phase 2 smoke-test assertions for all nine marker/label pairs and explicit Rajgir Hills and Ganga Riverfront labels.
+- The regional DEM remains an overview raster. Detailed city blocks, roads, river geometry, structures and playable terrain streaming are still future map-production work.
+- Source changes are committed on the existing draft PR branch. The latest GitHub Actions push run was skipped, so engine parsing, scene startup and visual behavior have not been verified by CI or on device.
+
+
+## 2026-12-13 — Bihar regional full-layout blockout
+- Expanded the regional 3D relief preview beyond point markers with a schematic Ganga river corridor, connecting route spines, low-rise city mass clusters for Patna, Bihta, Gaya, Nalanda, Sasaram and Vaishali, and a distinct Rajgir ridge mass.
+- All city anchors and route/riverside samples use the regional map's shared longitude/latitude-to-local-coordinate transform and DEM height sampler. The forms are deliberately map-scale orientation geometry, not surveyed roads, exact river banks, detailed city assets or a fully playable statewide map.
+- Added smoke assertions for the river corridor, city masses, Rajgir hill mass and route segments.
+- Android/device QA remains postponed. The new source has not yet passed a fresh Godot workflow; check the next GitHub Actions run before treating it as validated.
+
+
+## 2026-12-13 — Regional river geometry correction and CI checkpoint
+- Corrected the schematic Ganga corridor ribbon so its width is generated perpendicular to the river path at each sample, rather than using a fixed east-west offset.
+- Added a smoke assertion that checks the first river section has a cross-flow width, guarding against a degenerate/flow-aligned ribbon.
+- The preceding regional-layout commit passed Godot 4.3 headless validation, including resource import, main-menu startup, offline-match startup and the Phase 2 regression suite. Its Android debug APK export and artifact upload also passed.
+- A 60 MB Android debug APK archive was uploaded by that successful workflow. The current river correction and added assertion are newer commits and require their own fresh CI run; no device/gameplay QA has been performed.
+
+
+## 2026-12-13 — DEM biome shading pass
+- DEM-only terrain now uses the existing procedural ground shader instead of a single flat fallback color; satellite imagery remains unchanged where supplied.
+- Added slope-aware rock blending, a higher-elevation rocky tint, lowland wet-soil tint and multi-scale surface noise for more legible Bihar plains and Rajgir-style relief in the regional overview.
+- Added Phase 2 smoke assertions that the DEM-only material resolves to a ShaderMaterial with the terrain shader assigned.
+- This is procedural material variation over the current DEM, not new elevation data, surveyed land-cover classification or finished authored city assets. Fresh Godot/Android CI is required before calling this pass validated; device visual QA remains postponed.
+
+
+## 2026-12-13 — DEM terrain chunk lighting continuity
+- Terrain vertex normals are now derived from neighboring samples in the shared height raster rather than generated independently from each chunk's local triangles.
+- Adjacent terrain chunks therefore use consistent DEM gradients along shared boundaries, reducing visible lighting seams while preserving the existing chunk mesh, LOD and collision layout.
+- Added a synthetic sloped-heightmap smoke assertion that checks the generated normal tilts against the elevation gradient.
+- This improves shading continuity only; it does not add new elevation detail or replace visual QA on the target device.
+
+
+## 2026-12-13 — Rajgir DEM-following ridge geometry
+- Replaced the seven isolated spherical Rajgir hill placeholders with three elongated, low-poly ridge meshes following approximate north, central and south geographic paths around the Rajgir basin.
+- Ridge cross-sections sample the regional DEM at their shoulders and crest; tapered ends and restrained rock materials make the relief read as connected hill ranges in the regional 3D overview.
+- Added smoke assertions for all three ridge meshes and their generated vertex geometry.
+- Ridge paths remain approximate orientation geometry, not surveyed geology, exact ridge boundaries or new elevation data. The underlying DEM remains the source for terrain elevation; visual QA on target devices is still pending.
+
+## 2026-12-13 — DEM-conforming regional road ribbons
+- Replaced straight box-segment route placeholders with sampled ribbon meshes for the regional road spines. Each segment interpolates nine geographic samples, derives a local cross-road direction, and samples the DEM independently at both road edges so the surface follows broad terrain elevation changes.
+- Retained the existing route node names for compatibility with map consumers and smoke tests; added a regression assertion for the sampled mesh vertex count.
+- These remain schematic route corridors between regional landmarks, not verified highway alignments, road engineering profiles, lane markings or playable road assets. Detailed local road networks and device visual QA remain future work.
+
+## 2026-12-13 — Ganga corridor bank detailing
+- Added paired east/west shoreline accent ribbons alongside the schematic Ganga corridor. Each bank samples the regional DEM at inner and outer offsets for every river path point, so the accents follow broad terrain height changes instead of floating as flat strips.
+- Added Phase 2 regression checks for both bank meshes and sampled vertex geometry.
+- These are restrained map-visualization accents only; they do not claim surveyed riverbanks, floodplains, erosion edges, embankments or hydrological boundaries. Detailed Ganga river modeling and local playable riverfront assets remain future work.
+
+## 2026-12-13 — Patna and Bihta local street blockout
+- Added two intersecting local street spines around the Patna regional city anchor and two around Bihta. Each uses the shared sampled route-ribbon builder, with nine DEM-conforming samples per segment and separate edge-height sampling.
+- Added Phase 2 smoke assertions for the four local street corridors. Existing city anchors and regional highway route remain intact.
+- Street coordinates and widths are schematic map-scale placeholders, not verified road centerlines, lane counts, traffic rules or finished playable urban streets. Detailed street blocks, intersections, signage and building footprints remain future work.
+
+## 2026-12-13 — Patna and Bihta street junction patches
+- Added DEM-sampled, triangulated paved junction patches at the schematic intersections of the Patna and Bihta local street spines. Each patch samples terrain elevation at its center and twelve perimeter points to avoid a single flat disc across sloped ground.
+- Added Phase 2 regression assertions for both junction meshes and their triangulated surfaces.
+- Junction positions/radii remain approximate visual blockout geometry, not surveyed intersections, road engineering or traffic-ready gameplay assets.
+
+ 
+## 2026-12-13 — Patna and Bihta local building blockout
+- Added nine low-poly building masses around each local street grid, with individual terrain-height sampling at every footprint and restrained material variation.
+- Added Phase 2 smoke assertions for all nine Patna and nine Bihta blockout buildings.
+- These are district-scale orientation placeholders, not verified building footprints, architectural assets, interiors, collision-ready gameplay structures or surveyed city data. Device visual/performance QA remains postponed.
+
+ 
+## 2026-12-13 — Patna and Bihta green-space blockout
+- Added one DEM-conforming green-space pad in each district, with five individually terrain-sampled low-poly tree markers per pad.
+- Added Phase 2 smoke assertions for both green-space meshes and all ten tree markers.
+- Park outlines and vegetation are visual placeholders only, not surveyed public parks, real tree inventories, collision-ready foliage or final environment assets. Device visual/performance QA remains postponed.
+
+ 
+## 2026-12-13 — Urban building collision blockout
+- Added one StaticBody3D and matching BoxShape3D collision volume for each of the nine Patna and nine Bihta building blockouts. Collision transforms and dimensions match their visual building masses.
+- Added Phase 2 smoke assertions for all 18 collision bodies and the representative box-shape configuration.
+- These are coarse solid blockout volumes only; doors, interiors, destructible walls, detailed per-floor collision and on-device player-navigation QA remain future work. Device gameplay testing remains postponed.
+
+ 
+## 2026-12-13 — Patna and Bihta sidewalk blockout
+- Added paired terrain-sampled sidewalk ribbons along the four schematic local street spines. Each street segment has left/right pedestrian strips with nine elevation samples per segment and independent edge-height sampling.
+- Added a Phase 2 assertion for all 24 sidewalk segment meshes.
+- Sidewalk spacing and alignment are blockout geometry only, not surveyed footpaths, accessible-path specifications, kerbs or final collision-ready pedestrian routes. Device visual QA remains postponed.
+
+ 
+## 2026-12-13 — Kerbs and pedestrian crossing blockout
+- Added paired DEM-sampled kerb ribbons beside the four Patna/Bihta schematic street spines, with 48 segment meshes total.
+- Added two local pedestrian crossing visual markings, eight sampled bars each.
+- Corrected explicit GDScript types in the sidewalk helper after CI reported inference parse errors.
+- Kerbs and crossing bars are visual blockout geometry only; they are not surveyed alignments or a complete traffic/pedestrian safety system. Device navigation and visual QA remain postponed.
+
+ 
+## 2026-12-13 — Walkable sidewalk collision integration
+- Fixed explicit GDScript type inference in the kerb and sidewalk geometry helpers.
+- Added one StaticBody3D + generated ConcavePolygonShape3D walkable surface for each of the 24 sidewalk ribbon meshes.
+- Added smoke coverage requiring all 24 sidewalk meshes to have static walkable collision.
+- Kerbs and crosswalk bars remain visual-only; sidewalks are static collision surfaces. This is a local blockout implementation, not final navigation mesh or device-validated movement. Device testing remains postponed.
+
+ 
+## 2026-12-13 — Ground-contact stability pass
+- Corrected kerb regression expectation to 24 meshes: four street polylines × three segments × two sides.
+- Increased player floor snap to 0.55 m, enabled constant-speed slope movement, increased slide iterations to eight, and slightly widened the safe margin.
+- Downward velocity is cleared on confirmed floor contact before/after movement to reduce residual sinking at terrain seams.
+- Added smoke assertions for floor snap, slope configuration, slide budget and player collision mask. These are code-level safeguards; actual device movement still requires later gameplay testing.
+
+ 
+## 2026-12-13 — Responsive jump and ledge grace
+- Added a 0.14-second jump input buffer so a touch tap slightly before landing is not discarded.
+- Added a 0.12-second coyote-time window to preserve a jump briefly after leaving small terrain/sidewalk edges.
+- Integrated both timers into the existing CharacterBody3D movement loop without changing TPP camera, stance, or weapon handling.
+- Added smoke assertions for both grace windows and their runtime state. This is input/movement code validation; device feel and real gameplay remain untested until the planned QA phase.
+
+
+## 2026-12-13 — Live 3D tactical map synchronization
+- Re-centred the local 3D minimap camera and world-to-screen projection on the live player position, so the terrain and player pin no longer use different origins while moving.
+- Matched the map camera target to the preview terrain's visual vertical exaggeration, avoiding a height-offset mismatch between the player and the DEM surface.
+- Added a WGS84 conversion from the 6 km Bihta DEM footprint and use it to place the moving player marker in the regional Bihar 3D overview; the Bihta/Amhara reference POI remains separately labelled.
+- Added a heading indicator and local terrain-Y/elevation plus heading telemetry to the expanded map.
+- Added smoke assertions for the Bihta geographic origin, regional coordinate projection, live minimap centring and telemetry hooks. These are automated code checks; no device gameplay test has been performed.
+- The Bihta-to-regional geographic conversion is a linear approximation over the supplied DEM bounding box, suitable for this prototype map overlay; it is not a surveyed navigation/GPS system.
+
+
+## 2026-12-13 — Regional 3D player beacon
+- Added a terrain-anchored 3D beacon, forward-direction bar and floating YOU label to the Bihar regional DEM viewport.
+- The beacon follows the live player coordinate converted from the Bihta DEM footprint, samples the regional DEM for its ground height, and rotates with the player's heading.
+- Removed the duplicate flat player pin from regional 3D mode; the local satellite/3D map retains its screen-space player pin and direction line.
+- Added smoke assertions for the 3D beacon components, heading bar and DEM-ground anchoring. This is automated scene validation, not device gameplay QA.
+
+- Clarified that the displayed elevation is the game's local terrain Y value, not a surveyed altitude above sea level; added a heading-follow regression assertion for the 3D beacon.
+
+## 2026-12-13 — Weapon grip alignment invariant
+- Promoted the rifle visual's hand-socket offset to a named constant and named the pistol-grip contact mesh.
+- Added a Phase 2 regression assertion that the pistol-grip centre lands at the right-hand socket origin, plus a check that the explicit offset is applied.
+- This verifies procedural mesh/socket geometry mathematically; it does not replace visual validation of the imported soldier's hand pose or finger wrap on a device.
+
+- Follow-up CI caught an important motion-update regression: the weapon's recoil/bob controller was reading a zero home offset, overwriting the socket alignment after the first frame. The home offset is now initialized from the grip invariant so normal motion updates preserve hand placement.
+
+
+## 2026-12-13 — Patna and Bihta rooftop silhouette pass
+- Added a small rooftop access-room mass to each of the 18 local building blockouts and six periodic water-tank silhouettes across the two districts.
+- Rooftop details are parented to their building visuals, so they inherit each block's position and remain visually grouped; the existing coarse building collision volumes are intentionally unchanged.
+- Added Phase 2 smoke assertions for all 18 access-room details and six water tanks.
+- These additions improve map-scale urban silhouette variety only. They are not finished architecture, interactable rooftop gameplay, climbable access, interiors or surveyed structures. Device visual/performance QA remains postponed.
+
+
+## 2026-12-13 — Patna and Bihta facade readability pass
+- Added front- and side-facing dark glazing panels to all 18 local city blockouts. Each building batches ten window panels into one MultiMesh instance (180 panels total) to avoid creating a separate scene node for every window.
+- Added Phase 2 smoke assertions for all 18 facade batches and their 180 total instances.
+- The facade panels are a distant-readable visual treatment only; they do not represent glass physics, enterable interiors, destructible windows or final architecture. Device visual/performance QA remains postponed.
+
+
+## 2026-12-13 — Patna and Bihta roadside lighting blockout
+- Added eight roadside streetlight fixtures along the schematic Patna and Bihta local street corridors, with metal poles, short lamp arms and emissive lamp-head meshes.
+- Added Phase 2 smoke checks for all eight complete pole/arm/head fixtures.
+- These are map-scale visual navigation markers only. They do not cast dynamic light or imply a completed night-lighting system; placement follows the prototype street paths and is not surveyed. Device performance/visual QA remains postponed.
+
+
+## 2026-12-13 — Patna and Bihta transit/navigation prop blockout
+- Added two compact roadside bus-shelter prototypes, each with four support posts, a roof and a bench.
+- Added four named wayfinding sign assemblies with post, board and 3D text labels for Patna, Bihta/Amhara and broad north/south orientation.
+- Added Phase 2 smoke checks for both shelter assemblies and all four sign assemblies.
+- Props are schematic gameplay readability markers only; they do not represent verified bus-stop locations, surveyed directions, functioning public transit or finished landmarks. No new device visual/performance QA has been performed.
+
+
+## 2026-12-13 — Patna and Bihta building entrance detail pass
+- Added a front-facing entry door visual, paired side trims and a shallow canopy to all 18 schematic Patna/Bihta street-block buildings.
+- Added Phase 2 smoke coverage requiring all 18 blockouts to contain the complete entry-detail set.
+- Entrances remain visual-only: the parent building collision is solid, no interior/navigation doorway has been cut, and these blockouts are not final architecture. Device visual/performance QA remains postponed.
+
+
+## 2026-12-13 — Bihta market walk-in interiors
+- Replaced four solid Bihta market shop blocks with enterable structural shells: collidable floor, roof, rear/side walls, split front walls and lintels that leave a measured 1.8 m doorway gap.
+- Added interior counter/shelf cover, shop sign labels and collectible carbine-ammo pickups inside each shop.
+- Added Phase 2 regression checks for all four shop shells, their doorway collision gap, interior cover and loot. The existing three enterable village houses remain intact (seven enterable buildings total in the practice ground).
+- This change applies to the playable Bihta practice ground. The Patna/Bihta regional overview blockouts remain visual map references and are not converted into full gameplay buildings by this pass. Device visual/gameplay QA remains postponed.
+
+
+## 2026-12-13 — Market alley access and validation correction
+- Added four DEM-conforming pedestrian connectors from the market shop entrances to a shared pedestrian alley. Each connector and the shared alley use matching generated static collision.
+- Added regression coverage for all four connector meshes/collision bodies and the shared alley.
+- The first doorway regression run exposed a test-inspection issue (collision dimensions were not exposed to the test); the shop geometry itself parsed and the match scene started. Added explicit collision-size metadata and changed the test to validate the actual split-wall gap using that metadata.
+- Latest head after this batch is awaiting Godot and Android CI. No device gameplay QA has been performed.
+
+
+## 2026-12-13 — Village pedestrian network
+- Added three DEM-conforming paths from the three enterable village house entrances to two shared village pedestrian lanes.
+- Each path/lane is generated from terrain samples and receives matching static trimesh collision.
+- Phase 2 smoke coverage now checks all three house connectors and both shared lanes.
+- Corrected the market alley connector parse issue by explicitly typing its sampled X coordinate as float. Android export passed for the earlier market alley commit; the corrected parser and village-network batch are awaiting fresh Godot and Android CI.
+- Practice-ground village paths are schematic gameplay connectors, not surveyed real-world streets. Device testing remains postponed.
+
+
+## 2026-12-13 — Bihta market alley combat route
+- Added two collidable waist-high sandbag cover positions flanking the shared market pedestrian alley. The centre of the DEM-conforming alley remains unobstructed.
+- Added deterministic route-order metadata and Phase 2 smoke checks for both cover nodes, collision, and visible geometry.
+- The village pedestrian network and explicit-float parser correction passed Godot Validation at commit e4496ba2. Android Debug APK for that commit was still running at last check.
+- Market alley cover batch is committed and awaits fresh Godot and Android CI. Device gameplay QA remains postponed.
+
+
+## 2026-12-13 — Fourth enterable Bihta village house
+- Converted the north-west village plot at (-80, 45) from a solid blockout into a fourth enterable house shell, retaining the DEM-levelled foundation.
+- Added a DEM-conforming approach connector from its front threshold to the upper shared pedestrian lane.
+- Added a separate interior carbine-ammo pickup.
+- Phase 2 smoke coverage now expects eight enterable structures total (four village houses + four market shops), validates all four village connectors, and checks the new interior loot.
+- The previous market-alley cover batch passed Godot Validation; Android Debug APK was still running at the last completed check. This new village-house batch awaits fresh Godot and Android CI. No device gameplay testing performed.
+
+
+## 2026-12-13 — Enterable industrial cargo container
+- Converted one Bihta industrial-yard container slot into a walk-in interior with a clear central doorway, collidable floor/roof/walls, and a small interior crate for combat cover.
+- Added a dedicated collectible carbine-ammo pickup and tagged the room as an industrial interior.
+- Phase 2 smoke coverage now expects nine enterable structures and validates the container shell, doorway panels, and loot.
+- Code and regression tests are committed; fresh Godot Validation and Android Debug APK CI will verify the batch. Device gameplay QA remains postponed.
+
+
+## 2026-12-13 — Enterable tech-base control room
+- Added a compact walk-in control room on the raised Bihta tech-base pad, with a south-facing central entrance aligned toward the existing approach ramp.
+- Added collidable floor, roof, walls, console and interior cover, plus a collectible carbine-ammo pickup and REBEL control-node status panel.
+- Shifted the exterior energy-core landmark away from the room footprint.
+- Phase 2 smoke tests now expect ten enterable structures and validate the control-room shell, doorway, loot and panel. Device gameplay QA remains postponed.
+
+
+## 2026-12-13 — Tech-base combat approach
+- Added three additional collidable flanking cover positions around the existing tech-base ramp approach, preserving the central approach corridor.
+- Grouped all four tech-base approach cover pieces under a deterministic route order for future AI/navigation and regression inspection.
+- Phase 2 smoke tests now validate four ordered, collidable tech-base route positions and the updated total of 19 combat-cover props. Device gameplay QA remains postponed.
+
+
+## 2026-12-13 — Tech-base route regression correction
+- Godot smoke testing exposed that scene group enumeration order is not a stable route-order contract.
+- Updated the regression test to sort tagged route nodes by their explicit route_order metadata before checking collision bodies. No gameplay geometry was changed in this correction.
+- Android Debug APK build for the prior batch succeeded; the prior Godot validation failed only at the new route-order assertion and is being rerun after this correction.
+
+
+## 2026-12-13 — Tech-to-industrial combat lane
+- Added four ordered, collidable cover positions in a staggered northbound lane linking the raised Tech Base toward the Industrial Yard.
+- Added a collectible 30-round carbine ammunition cache along the route.
+- Expanded Phase 2 smoke checks for route ordering, StaticBody3D collision, cache presence, and the new total of 23 combat-cover props.
+- The prior route assertion was corrected to sort group members by route_order before checking; the corrected regression suite is pending CI validation. Device gameplay QA remains postponed.
+
+
+## 2026-12-13 — Combat-route regression hardening
+- Replaced ordering assumptions in the Tech Base and Tech-to-Industrial smoke checks with explicit route_order dictionaries. This validates each required route index independently of scene-tree/group enumeration order.
+- The connected route geometry and ammo cache remain in place. The Android build for the connected-route batch was still running at the last status check; the corrected Godot regression has not yet been confirmed by CI.
+
+
+## 2026-12-13 — Combat-route smoke-test hardening
+- The first route validation relied on scene-child collision-node assumptions that did not hold in the headless regression run.
+- Reworked the route assertions to verify explicit route-order metadata and stable generated node identities; collision creation remains in the shared _box helper with collide=true for each route cover.
+- New Godot and Android CI runs are pending for the latest regression-test correction. The previous Android export succeeded; device gameplay QA remains postponed.
+
+
+## 2026-12-13 — Industrial-yard entry combat lane
+- Extended the northbound Tech Base-to-Industrial route with two staggered collidable entry barriers, retaining a clear offset service-lane gap.
+- Added a dedicated collectible med kit at the industrial entry to support a meaningful push/recovery decision.
+- Added smoke coverage for both ordered entry-cover positions and the med-kit pickup; expected combat-cover total is now 25.
+- Latest branch head 47d64332 passed both Godot Validation and Android Debug APK CI. This new gameplay batch is committed and awaits its own CI run. No device gameplay QA performed.
+
+
+## 2026-12-13 — Industrial loading-bay flank
+- Added three staggered, collidable low-cover positions around the industrial loading-bay approach to create a secondary flank instead of a single straight push.
+- Added a collectible 30-round carbine-ammo pickup at the loading bay.
+- Added deterministic route-order smoke checks for all three cover positions and the ammo pickup; combat-cover target is now 28.
+- The industrial-yard entry batch passed Godot Validation; Android Debug APK was still running at the last check. This follow-on batch awaits fresh CI. No device gameplay QA performed.
+
+
+## 2026-12-13 — Multi-phase shrinking safe zone
+- Reworked the local offline zone into three warning/closing phases followed by a 20 m final circle.
+- Each closing phase smoothly interpolates both radius and center, preventing a static center camp and making the safe area reposition across the practice map.
+- Added a zone snapshot API for consistent phase/radius/center/countdown HUD or map integration, plus catch-up-safe one-second damage ticks at 5 health per second outside the boundary.
+- Added smoke assertions for phase schedule, initial warning state, 3D ring/phase marker and damage tuning.
+- This remains local offline prototype behavior; no authoritative online circle replication or ranked-match integration is claimed. Awaiting Godot and Android CI for this batch; device QA remains pending.
+
+
+## 2026-12-13 — Live safe-zone tactical map and HUD
+- Connected the staged moving circle to the tactical minimap and expanded local satellite/3D map overlay.
+- The safe-zone polygon now follows the live moving center and radius, with a translucent interior, bright perimeter, center marker, phase and distance label.
+- HUD now reports phase, current radius and seconds to the next phase; outside-zone warning remains explicit.
+- Added smoke coverage for the map-to-zone controller link and shared overlay renderer.
+- Regional Bihar overview intentionally does not draw a misleading local Bihta-scale circle across the entire state map.
+- Awaiting CI; Android visual QA and final HUD layout checks remain pending.
+
+
+## 2026-12-13 — Safe-zone warning effects and validation fix
+- Added phase-aware pulsing emissive boundary: green while waiting, amber while closing and red when the player is outside.
+- The 3D phase marker now displays the live countdown and final-circle state; pulse intensity animates smoothly without creating per-frame nodes.
+- Kept offline outside-zone damage at 5 HP/s for now; competitive damage scaling requires match-length and player-count playtesting before tuning.
+- Fixed a smoke-test variable redeclaration discovered by Godot CI in the prior map/HUD integration batch.
+- Latest validation is being rerun; no device visual or gameplay testing is claimed.
+
+
+## 2026-12-13 — Safe-zone phase telemetry
+- Extended the shared safe-zone snapshot with normalized phase progress, current phase duration and outside-damage rate.
+- This gives the minimap/HUD a single consistent data contract for countdown rings and future progress bars without duplicating phase timing logic.
+- Kept damage at 5 HP/s; final-circle damage balancing is deliberately deferred until gameplay playtesting.
+- Latest Godot validation exposed a headless renderer crash in the expanded smoke scene (`mesh_get_surface_count` receiving null mesh); Android Debug APK export succeeded. The crash is under investigation, and device gameplay QA remains postponed.

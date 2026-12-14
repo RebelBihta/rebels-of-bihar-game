@@ -11,13 +11,14 @@ const SquadmateScript = preload("res://scripts/battle_royale/squadmate.gd")
 const PHASE_WAITING := "WAITING"
 const PHASE_COUNTDOWN := "COUNTDOWN"
 const PHASE_AIRDROP := "AIRDROP"
+const PHASE_SPAWN_ISLAND := "SPAWN_ISLAND"
 const PHASE_ACTIVE := "ACTIVE"
 const PHASE_WON := "WON"
 const PHASE_LOST := "LOST"
-const COUNTDOWN_SECONDS := 5.0
-const PLANE_SPEED := 30.0
-const PLANE_START_X := -130.0
-const PLANE_END_X := 130.0
+const COUNTDOWN_SECONDS := 12.0
+const PLANE_SPEED := 12.0
+const PLANE_START_X := -55.0
+const PLANE_END_X := 55.0
 const PLANE_ALTITUDE := 84.0
 
 var phase := PHASE_WAITING
@@ -26,6 +27,8 @@ var player: Node3D
 var remaining_bots := 0
 var total_bots := 0
 var plane_root: Node3D
+var spawn_island_root: Node3D
+var player_has_jumped := false
 var plane_progress := 0.0
 var plane_duration := (PLANE_END_X - PLANE_START_X) / PLANE_SPEED
 var plane_material: StandardMaterial3D
@@ -58,6 +61,53 @@ func _ready() -> void:
     process_mode = Node.PROCESS_MODE_PAUSABLE
     _build_transport_plane()
     plane_root.visible = false
+    _build_spawn_island()
+
+
+func _build_spawn_island() -> void:
+    spawn_island_root = Node3D.new()
+    spawn_island_root.name = "PreMatchSpawnIsland"
+    spawn_island_root.position = Vector3(PLANE_START_X, PLANE_ALTITUDE - 1.2, 0.0)
+    add_child(spawn_island_root)
+
+    var platform := MeshInstance3D.new()
+    platform.name = "SpawnIslandDeck"
+    var deck_mesh := BoxMesh.new()
+    deck_mesh.size = Vector3(34.0, 2.4, 28.0)
+    platform.mesh = deck_mesh
+    var deck_material := StandardMaterial3D.new()
+    deck_material.albedo_color = Color(0.075, 0.105, 0.14)
+    deck_material.metallic = 0.35
+    deck_material.roughness = 0.68
+    platform.material_override = deck_material
+    spawn_island_root.add_child(platform)
+
+    var border_material := StandardMaterial3D.new()
+    border_material.albedo_color = Color(0.85, 0.12, 0.18)
+    border_material.emission_enabled = true
+    border_material.emission = Color(0.8, 0.035, 0.08)
+    border_material.emission_energy_multiplier = 1.6
+    for side in [-1.0, 1.0]:
+        for end in [-1.0, 1.0]:
+            var beacon := MeshInstance3D.new()
+            beacon.name = "SpawnBeacon"
+            var beacon_mesh := CylinderMesh.new()
+            beacon_mesh.top_radius = 0.22
+            beacon_mesh.bottom_radius = 0.3
+            beacon_mesh.height = 3.0
+            beacon.mesh = beacon_mesh
+            beacon.material_override = border_material
+            beacon.position = Vector3(side * 15.2, 1.8, end * 12.2)
+            spawn_island_root.add_child(beacon)
+
+    var collision := StaticBody3D.new()
+    collision.name = "SpawnIslandCollision"
+    var shape := CollisionShape3D.new()
+    var box := BoxShape3D.new()
+    box.size = deck_mesh.size
+    shape.shape = box
+    collision.add_child(shape)
+    spawn_island_root.add_child(collision)
 
 
 func _build_transport_plane() -> void:
@@ -118,6 +168,10 @@ func start_match(target_player: Node3D, bots: Array, selected_queue: String = "S
         if bot.has_signal("eliminated"):
             bot.eliminated.connect(_on_bot_eliminated)
     _spawn_squadmates()
+    player_has_jumped = false
+    player.set("aircraft_mode", true)
+    player.global_position = Vector3(PLANE_START_X, PLANE_ALTITUDE + 0.2, 0.0)
+    player.set("velocity", Vector3.ZERO)
     if player.has_signal("drop_landed"):
         player.connect("drop_landed", _on_player_landed)
     var player_stats = player.get("combat_stats")
@@ -148,10 +202,18 @@ func begin_airdrop() -> bool:
     if phase != PHASE_COUNTDOWN or not is_instance_valid(player):
         return false
     plane_progress = 0.0
+    player_has_jumped = false
     plane_root.position = Vector3(PLANE_START_X, PLANE_ALTITUDE, 0.0)
     plane_root.visible = true
-    player.start_drop()
-    _set_phase(PHASE_AIRDROP, "AIRCRAFT INBOUND  ·  JUMP AND DEPLOY PARACHUTE")
+    spawn_island_root.visible = false
+    player.set("aircraft_mode", true)
+    # A fresh match must not inherit the previous practice drop/parachute state.
+    player.set("drop_active", false)
+    player.set("parachute_deployed", false)
+    if player.has_method("_set_parachute_visible"):
+        player.call("_set_parachute_visible", false)
+    player.global_position = plane_root.global_position + Vector3(0.0, -1.0, 2.0)
+    _set_phase(PHASE_AIRDROP, "AIRCRAFT INBOUND  ·  TAP JUMP TO CHOOSE YOUR DROP POINT")
     return true
 
 
@@ -160,8 +222,23 @@ func _update_plane(delta: float) -> void:
     var x := lerpf(PLANE_START_X, PLANE_END_X, plane_progress)
     plane_root.position = Vector3(x, PLANE_ALTITUDE + sin(plane_progress * PI) * 1.2, 0.0)
     plane_root.rotation.z = sin(plane_progress * TAU) * 0.008
-    if plane_progress >= 1.0:
-        plane_root.visible = false
+    if not player_has_jumped and is_instance_valid(player):
+        player.global_position = plane_root.global_position + Vector3(0.0, -1.0, 2.0)
+        player.velocity = Vector3.ZERO
+        if Input.is_action_just_pressed("jump"):
+            _jump_from_aircraft()
+    if plane_progress >= 1.0 and not player_has_jumped:
+        _jump_from_aircraft()
+
+
+func _jump_from_aircraft() -> void:
+    if phase != PHASE_AIRDROP or player_has_jumped or not is_instance_valid(player):
+        return
+    player_has_jumped = true
+    var exit_position := plane_root.global_position + Vector3(0.0, -1.0, 2.0)
+    player.set("aircraft_mode", false)
+    player.start_drop(exit_position)
+    _set_phase(PHASE_AIRDROP, "FREEFALL  ·  STEER TO YOUR LANDING ZONE  ·  PARACHUTE AUTO-OPENS")
 
 
 func _on_player_landed() -> void:
@@ -172,6 +249,11 @@ func _on_player_landed() -> void:
         if is_instance_valid(teammate):
             teammate.set_combat_active(true)
     _set_phase(PHASE_ACTIVE, "MATCH LIVE  ·  SQUAD SUPPORT ACTIVE")
+    # Enemy AI remains dormant through lobby/countdown/airdrop and joins combat
+    # only after the player lands, preventing pre-match spawn damage.
+    for enemy in get_tree().get_nodes_in_group("enemy_bot"):
+        if is_instance_valid(enemy) and enemy.has_method("set_combat_active"):
+            enemy.call("set_combat_active", true)
     if remaining_bots <= 0:
         _declare_winner()
 
@@ -476,6 +558,14 @@ func _declare_winner() -> void:
 
 func _set_phase(next_phase: String, detail: String) -> void:
     phase = next_phase
+    if next_phase == PHASE_AIRDROP or next_phase == PHASE_ACTIVE:
+        AudioManager.call("play_music", "match")
+    elif next_phase == PHASE_WON:
+        AudioManager.call("stop_music")
+        AudioManager.call("play_sfx", "victory_sting")
+    elif next_phase == PHASE_LOST:
+        AudioManager.call("stop_music")
+        AudioManager.call("play_sfx", "defeat_sting")
     phase_changed.emit(phase, detail)
 
 
@@ -488,9 +578,9 @@ func get_status_text() -> String:
         PHASE_WAITING:
             return "READY  ·  START MATCH"
         PHASE_COUNTDOWN:
-            return "MATCH STARTS IN %02d" % int(ceil(countdown_remaining))
+            return "SPAWN ISLAND  ·  MATCH STARTS IN %02d" % int(ceil(countdown_remaining))
         PHASE_AIRDROP:
-            return "AIRBORNE  ·  DEPLOY PARACHUTE"
+            return "AIRCRAFT  ·  JUMP TO DROP" if not player_has_jumped else ("PARACHUTE  ·  STEER TO LAND" if bool(player.get("parachute_deployed")) else "FREEFALL  ·  PARACHUTE AUTO-OPENS")
         PHASE_ACTIVE:
             return "%s  ·  HOSTILES %02d / %02d" % [queue_mode, remaining_bots, total_bots]
         PHASE_WON:

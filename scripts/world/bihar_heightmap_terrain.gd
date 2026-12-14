@@ -4,11 +4,11 @@ extends Node3D
 ## Import data offline and place files under res://assets/maps/bihar/.
 ## Heightmap: black=lowest, white=highest. Keep matching geographic bounds for both images.
 
-@export_file("*.png") var heightmap_path := "res://assets/maps/bihar/bihta_dem.png"
-@export_file("*.png", "*.jpg", "*.jpeg", "*.webp") var satellite_texture_path := "res://assets/maps/bihar/bihta_satellite.png"
-@export_file("*.json") var metadata_path := "res://assets/maps/bihar/bihta_dem_metadata.json"
-@export_range(256.0, 12000.0, 64.0) var world_size_m := 4096.0
-@export_range(10.0, 1200.0, 5.0) var vertical_scale_m := 260.0
+@export_file("*.png") var heightmap_path := "res://assets/maps/bihar/bihar_world_dem.png"
+@export_file("*.png", "*.jpg", "*.jpeg", "*.webp") var satellite_texture_path := "res://assets/maps/bihar/bihar_world_albedo.png"
+@export_file("*.json") var metadata_path := "res://assets/maps/bihar/bihar_world_metadata.json"
+@export_range(256.0, 12000.0, 64.0) var world_size_m := 6000.0
+@export_range(10.0, 1200.0, 5.0) var vertical_scale_m := 280.0
 @export_range(33, 513, 2) var grid_resolution := 257
 @export_range(1, 8, 1) var chunks_per_axis := 4
 @export var generate_collision := true
@@ -19,10 +19,12 @@ var _terrain_ready := false
 
 
 func _ready() -> void:
+    # MAP 01 is a single continuous Bihar world. Never swap terrain by district.
     if FileAccess.file_exists(metadata_path):
         var parsed = JSON.parse_string(FileAccess.get_file_as_string(metadata_path))
         if parsed is Dictionary:
             world_size_m = float(parsed.get("world_size_m", world_size_m))
+            vertical_scale_m = float(parsed.get("vertical_scale_m", vertical_scale_m))
             var dem_info = parsed.get("dem", {})
             if dem_info is Dictionary:
                 vertical_scale_m = float(dem_info.get("vertical_scale_m", vertical_scale_m))
@@ -96,16 +98,35 @@ func _build_terrain_chunk(chunk_x: int, chunk_z: int, x_start: int, x_end: int, 
         add_child(low_visual)
 
     if generate_collision:
-        # Use the half-resolution LOD mesh for distant terrain collision too.
-        # This reduces triangle count substantially while retaining the full-detail
-        # visual surface; gameplay structures keep their own precise collisions.
-        var collision_mesh: ArrayMesh = low_mesh if low_mesh != null else high_mesh
+        # Gameplay collision must match the visible high-detail DEM exactly.
+        # The half-resolution LOD mesh can leave broad gaps on steep or irregular
+        # terrain, so it is visual-only; use the full-resolution mesh for physics.
         var body := StaticBody3D.new()
         body.name = "BiharTerrainChunkCollision_%d_%d" % [chunk_x, chunk_z]
         body.position = Vector3(center_x, 0.0, center_z)
-        body.set_meta("collision_sample_step", 2 if low_mesh != null else 1)
+        body.collision_layer = 1
+        body.collision_mask = 2
+        body.set_meta("collision_sample_step", 1)
         var collision := CollisionShape3D.new()
-        collision.shape = collision_mesh.create_trimesh_shape()
+        collision.name = "CollisionShape3D"
+        var terrain_shape := high_mesh.create_trimesh_shape()
+        # Some imported/driver combinations return null from create_trimesh_shape()
+        # even when the ArrayMesh contains indexed triangles. Build the concave
+        # static-body shape directly from the mesh faces as a deterministic fallback.
+        if terrain_shape == null:
+            var terrain_faces := high_mesh.get_faces()
+            if terrain_faces.size() >= 3 and terrain_faces.size() % 3 == 0:
+                var concave_shape := ConcavePolygonShape3D.new()
+                concave_shape.set_faces(terrain_faces)
+                if concave_shape.get_faces().size() >= 3:
+                    terrain_shape = concave_shape
+        # DEM triangle winding and imported raster orientation can differ. Static
+        # concave terrain must answer raycasts from either side while spawn settles.
+        if terrain_shape is ConcavePolygonShape3D:
+            terrain_shape.backface_collision = true
+        collision.shape = terrain_shape
+        if terrain_shape == null:
+            push_error("Failed to create Bihar terrain collision shape for chunk %d,%d" % [chunk_x, chunk_z])
         body.add_child(collision)
         add_child(body)
 
@@ -137,6 +158,26 @@ func _create_chunk_mesh(x_start: int, x_end: int, z_start: int, z_end: int, half
             var u := float(grid_x) / float(grid_resolution - 1)
             var image_x := int(round(u * float(_height_image.get_width() - 1)))
             var elevation := _height_image.get_pixel(image_x, image_y).r * vertical_scale_m
+            # Derive normals from the shared height raster, not only this chunk's
+            # triangles. Adjacent chunks therefore calculate identical edge
+            # normals and avoid visible lighting seams at chunk boundaries.
+            var left_x := maxi(grid_x - 1, 0)
+            var right_x := mini(grid_x + 1, grid_resolution - 1)
+            var up_z := maxi(grid_z - 1, 0)
+            var down_z := mini(grid_z + 1, grid_resolution - 1)
+            var left_height := _height_at_grid(left_x, grid_z)
+            var right_height := _height_at_grid(right_x, grid_z)
+            var up_height := _height_at_grid(grid_x, up_z)
+            var down_height := _height_at_grid(grid_x, down_z)
+            var grid_spacing := world_size_m / float(grid_resolution - 1)
+            var dx_world := grid_spacing * float(right_x - left_x)
+            var dz_world := grid_spacing * float(down_z - up_z)
+            var terrain_normal := Vector3(
+                -(right_height - left_height) / maxf(dx_world, 0.001),
+                1.0,
+                -(down_height - up_height) / maxf(dz_world, 0.001)
+            ).normalized()
+            surface.set_normal(terrain_normal)
             surface.set_uv(Vector2(u, v))
             surface.add_vertex(Vector3(u * world_size_m - half - center_x, elevation, v * world_size_m - half - center_z))
 
@@ -153,8 +194,17 @@ func _create_chunk_mesh(x_start: int, x_end: int, z_start: int, z_end: int, half
             surface.add_index(d)
             surface.add_index(e)
 
-    surface.generate_normals()
     return surface.commit()
+
+
+func _height_at_grid(grid_x: int, grid_z: int) -> float:
+    if _height_image == null or _height_image.is_empty():
+        return 0.0
+    var u := float(clampi(grid_x, 0, grid_resolution - 1)) / float(grid_resolution - 1)
+    var v := float(clampi(grid_z, 0, grid_resolution - 1)) / float(grid_resolution - 1)
+    var image_x := int(round(u * float(_height_image.get_width() - 1)))
+    var image_y := int(round(v * float(_height_image.get_height() - 1)))
+    return _height_image.get_pixel(image_x, image_y).r * vertical_scale_m
 
 
 ## Returns the sampled terrain surface height for a point in this node's local X/Z space.
@@ -178,9 +228,20 @@ func get_height_at_local_position(local_x: float, local_z: float) -> float:
     return lerpf(top, bottom, fy) * vertical_scale_m
 
 
-func _make_material(albedo: Texture2D) -> StandardMaterial3D:
+func _make_material(albedo: Texture2D) -> Material:
+    # Keep satellite/albedo colour, but add a low-cost world-space detail layer
+    # for soil grain, slope rock breakup and natural roughness at every quality.
+    var terrain_shader := load("res://shaders/bihta_ground.gdshader") as Shader
+    if terrain_shader != null:
+        var shader_material := ShaderMaterial.new()
+        shader_material.shader = terrain_shader
+        shader_material.set_shader_parameter("fallback_tint", fallback_ground_color)
+        shader_material.set_shader_parameter("use_terrain_albedo", albedo != null)
+        if albedo != null:
+            shader_material.set_shader_parameter("terrain_albedo", albedo)
+        return shader_material
     var material := StandardMaterial3D.new()
-    material.roughness = 1.0
+    material.roughness = 0.96
     material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     if albedo != null:
         material.albedo_texture = albedo

@@ -5,6 +5,8 @@ extends Node
 signal state_changed(text: String)
 signal hit_confirmed(target_name: String)
 signal shot_fired
+# The weapon origin is offset so the modelled pistol-grip centre lands on the hand socket.
+const WEAPON_GRIP_SOCKET_OFFSET := Vector3(0.0, 0.24, -0.23)
 
 const WEAPONS: Dictionary = {
     "carbine": {
@@ -106,6 +108,7 @@ var previous_weapon_slot: int = 0
 var ejected_casings: Array[Node3D] = []
 var muzzle_light: OmniLight3D
 var weapon_detail_nodes: Dictionary = {}
+var active_tracers: Array[Node] = []
 
 
 func _ready() -> void:
@@ -118,7 +121,9 @@ func setup(owner_player: CharacterBody3D, camera: Camera3D) -> void:
     default_camera_fov = camera.fov
     _build_weapon_visual()
     shot_fired.connect(_on_shot_fired_visual)
-    shot_fired.connect(func() -> void: AudioManager.play_sfx("gunfire"))
+    shot_fired.connect(func() -> void:
+        if is_instance_valid(player):
+            AudioManager.play_sfx_3d("gunfire", player.global_position + Vector3.UP * 1.25, 58.0))
     _emit_state()
 
 
@@ -127,7 +132,7 @@ func _process(delta: float) -> void:
         return
     cooldown = maxf(0.0, cooldown - delta)
     spread_bloom = move_toward(spread_bloom, 0.0, delta * (5.5 if aiming else 3.2))
-    set_aiming(Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or touch_aim_enabled)
+    set_aiming(Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or touch_aim_enabled or (InputMap.has_action("aim_hold") and Input.is_action_pressed("aim_hold")))
     _update_weapon_motion(delta)
     if player.has_method("set_combat_pose"):
         player.set_combat_pose(aiming, reloading)
@@ -439,10 +444,10 @@ func _shoot_ray(damage: float, spread: float) -> void:
     query.collision_mask = 1
     query.exclude = [player.get_rid()]
     var result: Dictionary = view_camera.get_world_3d().direct_space_state.intersect_ray(query)
+    var hit_position: Vector3 = result.get("position", origin + direction * 240.0)
+    _spawn_bullet_tracer(origin, hit_position)
     if result.is_empty():
         return
-
-    var hit_position: Vector3 = result.get("position", origin + direction * 240.0)
     var hit_normal: Vector3 = result.get("normal", Vector3.UP)
     _spawn_hit_spark(hit_position, hit_normal)
 
@@ -452,7 +457,45 @@ func _shoot_ray(damage: float, spread: float) -> void:
         if target.has_method("apply_damage"):
             target.call("apply_damage", damage)
             hit_confirmed.emit(target.name)
-            AudioManager.play_sfx("impact")
+            AudioManager.play_sfx_3d("impact", hit_position, 22.0)
+
+
+
+func _spawn_bullet_tracer(start: Vector3, finish: Vector3) -> void:
+    while active_tracers.size() >= 5:
+        var oldest: Node = active_tracers.pop_front()
+        if is_instance_valid(oldest):
+            oldest.queue_free()
+    var line_mesh := ImmediateMesh.new()
+    var material := StandardMaterial3D.new()
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.albedo_color = Color(1.0, 0.72, 0.30, 0.92)
+    material.emission_enabled = true
+    material.emission = Color(1.0, 0.24, 0.045)
+    material.emission_energy_multiplier = 2.4
+    line_mesh.surface_begin(Mesh.PRIMITIVE_LINES, material)
+    line_mesh.surface_add_vertex(start)
+    line_mesh.surface_add_vertex(finish)
+    line_mesh.surface_end()
+    var tracer := MeshInstance3D.new()
+    tracer.name = "ShotDirectionTracer"
+    tracer.mesh = line_mesh
+    tracer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    var world := get_tree().current_scene
+    if world == null:
+        return
+    world.add_child(tracer)
+    active_tracers.append(tracer)
+    var timer := Timer.new()
+    timer.one_shot = true
+    timer.wait_time = 0.075
+    tracer.add_child(timer)
+    timer.timeout.connect(func() -> void:
+        active_tracers.erase(tracer)
+        if is_instance_valid(tracer):
+            tracer.queue_free()
+    )
+    timer.start()
 
 
 func _spawn_hit_spark(hit_position: Vector3, hit_normal: Vector3) -> void:
@@ -523,7 +566,11 @@ func _build_weapon_visual() -> void:
     weapon_visual.name = "WeaponVisual"
     var socket: Node3D = player.get_weapon_socket() if player.has_method("get_weapon_socket") else player.model
     socket.add_child(weapon_visual)
-    weapon_visual.position = Vector3.ZERO
+    # Place the trigger/grip area at the discovered right-hand socket rather
+    # than leaving the weapon origin (the receiver centre) inside the palm.
+    # The weapon points along local -Z; its pistol grip is centred near +Z/-Y.
+    weapon_home_position = WEAPON_GRIP_SOCKET_OFFSET
+    weapon_visual.position = weapon_home_position
 
     var receiver := MeshInstance3D.new()
     var receiver_mesh := BoxMesh.new()
@@ -631,6 +678,7 @@ func _build_weapon_visual() -> void:
     weapon_visual.add_child(trigger)
 
     var pistol_grip := MeshInstance3D.new()
+    pistol_grip.name = "PistolGrip"
     var grip_detail_mesh := BoxMesh.new()
     grip_detail_mesh.size = Vector3(0.105, 0.23, 0.13)
     pistol_grip.mesh = grip_detail_mesh
@@ -687,11 +735,13 @@ func _build_weapon_visual() -> void:
     weapon_visual.add_child(muzzle)
 
     muzzle_flash = MeshInstance3D.new()
-    var flash_mesh := SphereMesh.new()
-    flash_mesh.radius = 0.12
-    flash_mesh.height = 0.28
+    var flash_mesh := CylinderMesh.new()
+    flash_mesh.top_radius = 0.012
+    flash_mesh.bottom_radius = 0.105
+    flash_mesh.height = 0.34
     muzzle_flash.mesh = flash_mesh
-    muzzle_flash.position = Vector3(0.0, 0.0, -0.82)
+    muzzle_flash.rotation.x = PI * 0.5
+    muzzle_flash.position = Vector3(0.0, 0.0, -0.86)
     var flash_material := _weapon_material(Color(1.0, 0.48, 0.12), true)
     flash_material.emission_enabled = true
     flash_material.emission = Color(1.0, 0.25, 0.035)
@@ -721,10 +771,10 @@ func _show_muzzle_flash() -> void:
     if muzzle_flash == null or not is_instance_valid(muzzle_flash):
         return
     muzzle_flash.visible = true
-    muzzle_flash.scale = Vector3.ONE * randf_range(0.8, 1.25)
+    muzzle_flash.scale = Vector3(randf_range(0.72, 1.08), randf_range(0.72, 1.08), randf_range(0.82, 1.35))
     if muzzle_light != null:
         muzzle_light.visible = true
-        muzzle_light.light_energy = randf_range(1.1, 2.0)
+        muzzle_light.light_energy = randf_range(0.8, 1.45)
     muzzle_flash_timer.start()
 
 

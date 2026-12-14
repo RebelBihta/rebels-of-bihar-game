@@ -15,10 +15,11 @@ const MatchFlowScript := preload("res://scripts/battle_royale/match_flow.gd")
 const MatchRulesScript := preload("res://scripts/battle_royale/match_rules.gd")
 const VehicleControllerScript := preload("res://scripts/vehicles/vehicle_controller.gd")
 const CombatReticleScript := preload("res://scripts/ui/combat_reticle.gd")
+const EnemyDirectionIndicatorScript := preload("res://scripts/ui/enemy_direction_indicator.gd")
 const BattleMapScript := preload("res://scripts/ui/battle_map.gd")
 const BiharTerrainScript := preload("res://scripts/world/bihar_heightmap_terrain.gd")
 const MENU_SCENE := "res://scenes/boot/main_menu.tscn"
-const SPAWN := Vector3(0.0, 1.0, 12.0)
+const SPAWN := Vector3(-935.3, 1.0, 958.2)
 
 var player
 var touch
@@ -39,7 +40,9 @@ var squad_command_option: OptionButton
 var share_medkit_button: Button
 var self_revive_button: Button
 var aim_button: Button
+var game_over_crown: Label
 var game_over_title: Label
+var game_over_tagline: Label
 var game_over_subtitle: Label
 var vehicle
 var drive_button: Button
@@ -81,48 +84,56 @@ func _ready() -> void:
 # ---------------------------------------------------------------- environment
 
 func _build_environment() -> void:
-    var q: int = GameSettings.graphics_quality
+    var q: int = clampi(GameSettings.graphics_quality, 0, 2)
 
+    # Natural outdoor lighting: restrained Bihar daylight, filmic response and
+    # distance haze. Keep the setup compatible with the Android renderer.
     var sky_mat := ProceduralSkyMaterial.new()
-    sky_mat.sky_top_color = Color(0.22, 0.42, 0.72)
-    sky_mat.sky_horizon_color = Color(0.78, 0.82, 0.86)
-    sky_mat.ground_horizon_color = Color(0.7, 0.72, 0.7)
-    sky_mat.ground_bottom_color = Color(0.3, 0.33, 0.28)
+    sky_mat.sky_top_color = Color(0.105, 0.235, 0.42)
+    sky_mat.sky_horizon_color = Color(0.67, 0.73, 0.76)
+    sky_mat.ground_horizon_color = Color(0.34, 0.37, 0.31)
+    sky_mat.ground_bottom_color = Color(0.12, 0.15, 0.12)
+    sky_mat.sun_angle_max = 18.0
+    sky_mat.sun_curve = 0.12
     var sky := Sky.new()
     sky.sky_material = sky_mat
+    sky.radiance_size = Sky.RADIANCE_SIZE_256 if q == 0 else Sky.RADIANCE_SIZE_512
 
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    env.ambient_light_energy = [0.65, 0.85, 1.0][q]
+    env.ambient_light_energy = [0.72, 0.88, 1.0][q]
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-    # Compatibility-renderer friendly atmosphere; avoid Forward+-only effects.
+    env.tonemap_exposure = 1.0
+    env.tonemap_white = 1.1
     env.adjustment_enabled = true
-    env.adjustment_brightness = [0.96, 1.0, 1.02][q]
-    env.adjustment_contrast = [1.04, 1.08, 1.1][q]
-    env.adjustment_saturation = [0.92, 1.0, 1.05][q]
-    env.glow_enabled = q >= 1
-    env.glow_intensity = 0.35 if q == 1 else 0.55
-    env.glow_strength = 0.65
-    env.glow_bloom = 0.08
-    if q >= 1:
-        env.fog_enabled = true
-        env.fog_light_color = Color(0.68, 0.76, 0.84)
-        env.fog_density = 0.0018 if q == 1 else 0.0022
+    env.adjustment_brightness = [0.98, 1.0, 1.0][q]
+    env.adjustment_contrast = [1.08, 1.12, 1.15][q]
+    env.adjustment_saturation = [0.88, 0.94, 0.98][q]
+    env.glow_enabled = q >= 2
+    env.glow_intensity = 0.22
+    env.glow_strength = 0.55
+    env.glow_bloom = 0.035
+    env.fog_enabled = true
+    env.fog_light_color = Color(0.58, 0.67, 0.72)
+    env.fog_density = [0.0007, 0.0010, 0.00125][q]
+    env.fog_sun_scatter = 0.12
+    env.fog_aerial_perspective = 0.18
     var we := WorldEnvironment.new()
     we.environment = env
     add_child(we)
 
     var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
-    sun.light_color = Color(1.0, 0.96, 0.88)
-    sun.light_energy = [1.0, 1.2, 1.35][q]
+    sun.rotation_degrees = Vector3(-42.0, -32.0, 0.0)
+    sun.light_color = Color(1.0, 0.91, 0.78)
+    sun.light_energy = [1.0, 1.12, 1.22][q]
     sun.shadow_enabled = q > 0
-    sun.directional_shadow_max_distance = [45.0, 85.0, 120.0][q]
+    sun.directional_shadow_max_distance = [55.0, 95.0, 135.0][q]
     sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 else DirectionalLight3D.SHADOW_ORTHOGONAL
-    sun.shadow_bias = 0.06
-    sun.shadow_normal_bias = 1.5
+    sun.shadow_bias = 0.045
+    sun.shadow_normal_bias = 1.0
+    sun.light_angular_distance = 0.35
     add_child(sun)
 
 
@@ -358,7 +369,7 @@ func _build_world() -> void:
     # Ground (200 x 200 m) + invisible boundary walls.
     # World-space procedural shader adds layered grass/soil variation without texture downloads.
     var ground
-    var terrain_data_available := ResourceLoader.exists("res://assets/maps/bihar/bihta_dem.png")
+    var terrain_data_available := ResourceLoader.exists("res://assets/maps/bihar/bihar_world_dem.png")
     if terrain_data_available:
         var terrain := BiharTerrainScript.new()
         terrain.name = "BihtaDEMDrivenTerrain"
@@ -383,13 +394,13 @@ func _build_world() -> void:
         var wall_z := _box(Vector3(0, 12, world_edge * s), Vector3(6000, 24, 20), invisible)
         wall_z.get_child(1).visible = false
 
-    # Field patches (cosmetic)
-    var field_colors := [Color(0.42, 0.5, 0.2), Color(0.5, 0.52, 0.22), Color(0.33, 0.42, 0.18), Color(0.55, 0.5, 0.25)]
-    for i in 10:
-        var p := Vector3(rng.randf_range(-85, 85), 0.011 + i * 0.002, rng.randf_range(-85, 85))
-        var sz := Vector3(rng.randf_range(12, 26), 0.02, rng.randf_range(12, 26))
-        _box(p, sz, field_colors[i % field_colors.size()], Vector3.ZERO, false)
+    # Removed flat cosmetic field slabs: on DEM slopes they floated above the
+    # sampled ground and looked like detached terrain islands. The terrain
+    # shader now supplies natural ground variation without extra overlay planes.
 
+    # One shared battlefield: Bihta is the western deployment district;
+    # every other Bihar landmark is placed in the same connected 6 km world.
+    var bihta_build_start := get_child_count()
     _build_road()
     _build_railway_and_station()
     _build_village()
@@ -402,6 +413,120 @@ func _build_world() -> void:
     _build_trees()
     _build_environment_details()
     _build_bihta_outskirts()
+    _shift_world_children(bihta_build_start, Vector3(-935.3, 0.0, 958.2))
+    _build_bihar_connected_world()
+
+
+## All Bihar districts are combat POIs inside the same terrain, connected by roads.
+## Coordinates are gameplay-compressed to fit one continuous 6 km battle-royale island.
+func _build_bihar_connected_world() -> void:
+    var asphalt := _mat(Color(0.12, 0.13, 0.14))
+    var stone := Color(0.48, 0.43, 0.36)
+    var concrete := Color(0.43, 0.45, 0.44)
+    # Connected arterial roads and cross-links; no scene/map transitions.
+    _terrain_strip_x("BiharGrandTrunkRoad", 0.0, 1050.0, 5200.0, 18.0, asphalt, 0.06, 220)
+    var north_south := _terrain_strip_x("BiharNorthSouthHighway", 0.0, 0.0, 5200.0, 16.0, asphalt, 0.06, 220)
+    north_south.rotation.y = PI * 0.5
+    var east_link := _terrain_strip_x("BiharEastConnector", 0.0, -950.0, 3600.0, 12.0, asphalt, 0.05, 160)
+    east_link.rotation.y = 0.22
+    var west_link := _terrain_strip_x("BiharWestConnector", 0.0, 2050.0, 3600.0, 12.0, asphalt, 0.05, 160)
+    west_link.rotation.y = -0.20
+
+    # PATNA: Gandhi Maidan, city blocks, Ganga and bridge.
+    var district_start := get_child_count()
+    _label("PATNA  /  GANDHI MAIDAN", Vector3(-1050, 10, -1050))
+    _box(Vector3(-1050, 0, -1050), Vector3(330, 1.4, 260), Color(0.24, 0.34, 0.25), Vector3.ZERO, false)
+    _box(Vector3(-1050, 0, -620), Vector3(1200, 2.0, 170), Color(0.08, 0.24, 0.34), Vector3.ZERO, false)
+    _box(Vector3(-1050, 5, -620), Vector3(760, 8, 22), concrete)
+    for row in range(3):
+        for column in range(5):
+            var px := -1350.0 + float(column) * 150.0
+            var pz := -1330.0 - float(row) * 115.0
+            _box(Vector3(px, 0, pz), Vector3(54, 18 + float((row + column) % 3) * 5, 48), concrete)
+
+    _shift_world_children(district_start, Vector3(586.9, 0.0, 1942.8))
+    # VAISHALI: Ashoka pillar and archaeological settlement.
+    district_start = get_child_count()
+    _label("VAISHALI  /  ASHOKA PILLAR", Vector3(850, 10, -2050))
+    var vaishali := Node3D.new()
+    vaishali.position = Vector3(850, _terrain_height_at(850, -2050), -2050)
+    add_child(vaishali)
+    _detail_cylinder(vaishali, Vector3.ZERO, 0.7, 15.0, Color(0.78, 0.68, 0.5), 0.15)
+    _detail_cylinder(vaishali, Vector3(0, 8.0, 0), 1.05, 1.0, Color(0.85, 0.77, 0.6), 0.1)
+    for row in range(2):
+        for column in range(4):
+            _box(Vector3(620.0 + float(column) * 115.0, 0, -2250.0 - float(row) * 105.0), Vector3(70, 13, 58), stone)
+
+    _shift_world_children(district_start, Vector3(-1326.5, 0.0, 2244.1))
+    # NALANDA: monastery ruins and courtyards.
+    district_start = get_child_count()
+    _label("NALANDA  /  ANCIENT UNIVERSITY", Vector3(1250, 10, -450))
+    for row in range(4):
+        for column in range(5):
+            var h := 14.0 + float((row + column) % 4) * 4.0
+            _box(Vector3(900.0 + float(column) * 105.0, 0, -650.0 - float(row) * 100.0), Vector3(68, h, 62), Color(0.52, 0.29, 0.19))
+    _box(Vector3(1110, 0, -800), Vector3(620, 1.0, 420), Color(0.31, 0.29, 0.25), Vector3.ZERO, false)
+
+    _shift_world_children(district_start, Vector3(-1032.4, 0.0, 2502.9))
+    # RAJGIR: rocky hill ridge and ropeway towers.
+    district_start = get_child_count()
+    _label("RAJGIR  /  HILLS & ROPEWAY", Vector3(2100, 12, 1050))
+    for index in range(5):
+        var rx := 1750.0 + float(index) * 145.0
+        var tower := Node3D.new()
+        tower.position = Vector3(rx, _terrain_height_at(rx, 1050), 1050)
+        add_child(tower)
+        _detail_cylinder(tower, Vector3.ZERO, 0.9, 24.0, Color(0.34, 0.38, 0.39), 0.4)
+        _box(Vector3(rx, 0, 1050), Vector3(18, 2, 18), Color(0.75, 0.18, 0.15))
+    for hill in range(4):
+        _box(Vector3(1950.0 + float(hill) * 170.0, 8, 1320.0 + float(hill % 2) * 90.0), Vector3(220, 20, 180), Color(0.27, 0.34, 0.23), Vector3(0.0, 0.0, 0.08), false)
+
+    _shift_world_children(district_start, Vector3(-2064.7, 0.0, 802.9))
+    # GAYA / BODH GAYA: temple complex and surrounding settlement.
+    district_start = get_child_count()
+    _label("GAYA  /  BODH GAYA TEMPLE DISTRICT", Vector3(650, 10, 2150))
+    for tier in range(6):
+        var temple_width := 54.0 - float(tier) * 5.5
+        _box(Vector3(650, 4.0 + float(tier) * 8.0, 2050), Vector3(temple_width, 8.0, temple_width), Color(0.66, 0.56, 0.42))
+    _box(Vector3(650, 0, 2050), Vector3(88, 4, 88), stone)
+    for index in range(8):
+        _box(Vector3(510.0 + float(index) * 40.0, 0, 1900), Vector3(16, 8, 16), Color(0.52, 0.47, 0.37))
+
+    _shift_world_children(district_start, Vector3(-1371.8, 0.0, 427.6))
+    # SASARAM: Sher Shah Suri tomb and water tank.
+    district_start = get_child_count()
+    _label("SASARAM  /  SHER SHAH SURI TOMB", Vector3(-1650, 10, 2050))
+    _box(Vector3(-1650, 0, 2050), Vector3(100, 4, 100), stone)
+    _box(Vector3(-1650, 22, 2050), Vector3(42, 40, 42), Color(0.62, 0.47, 0.34))
+    _box(Vector3(-1650, 45, 2050), Vector3(30, 8, 30), Color(0.68, 0.57, 0.43))
+    _box(Vector3(-1650, 0, 2220), Vector3(240, 3, 110), Color(0.08, 0.24, 0.34), Vector3.ZERO, false)
+
+    _shift_world_children(district_start, Vector3(-767.6, 0.0, -20.6))
+    # ROHTAS: hill-fort walls, towers and rough approaches.
+    district_start = get_child_count()
+    _label("ROHTASGARH  /  FORT DISTRICT", Vector3(-2450, 12, 700))
+    _box(Vector3(-2450, 9, 500), Vector3(620, 18, 14), stone)
+    _box(Vector3(-2450, 9, 1120), Vector3(620, 18, 14), stone)
+    _box(Vector3(-2760, 9, 810), Vector3(14, 18, 620), stone)
+    _box(Vector3(-2140, 9, 810), Vector3(14, 18, 620), stone)
+    for side in [-1.0, 1.0]:
+        _box(Vector3(-2450.0 + side * 245.0, 0, 810), Vector3(40, 28, 40), Color(0.44, 0.41, 0.36))
+
+    _shift_world_children(district_start, Vector3(-161.8, 0.0, 1810.6))
+    # Bihta stays the western industrial / rail / village deployment district.
+    _label("BIHTA  /  INDUSTRIAL & RAILWAY DISTRICT", Vector3(-2200, 12, -300))
+    _label("ONE ISLAND  •  ALL BIHAR DISTRICTS CONNECTED", Vector3(0, 24, 0))
+
+
+func _shift_world_children(start_index: int, offset: Vector3) -> void:
+    for index in range(start_index, get_child_count()):
+        var node := get_child(index) as Node3D
+        if node == null:
+            continue
+        var old_position := node.position
+        var new_position := old_position + offset
+        new_position.y += _terrain_height_at(new_position.x, new_position.z) - _terrain_height_at(old_position.x, old_position.z)
+        node.position = new_position
 
 
 func _build_road() -> void:
@@ -448,12 +573,41 @@ func _build_village() -> void:
             _terrain_foundation("VillageHouseFoundation_%d_%d" % [cx, cz], float(cx), float(cz), 6.4, 6.4)
             var house_base_y := _terrain_foundation_base_y(float(cx), float(cz), 6.4, 6.4)
             var c: Color = palette[i % palette.size()]
-            if (cx == -80 and cz == 25) or (cx == -66 and cz == 45) or (cx == -52 and cz == 25):
+            if (cx == -80 and cz == 25) or (cx == -80 and cz == 45) or (cx == -66 and cz == 45) or (cx == -52 and cz == 25):
                 _build_enterable_village_house(float(cx), float(cz), house_base_y, c)
             else:
                 _box_at_foundation_base(Vector3(cx, 1.6, cz), Vector3(6, 3.2, 6), c, house_base_y, Vector3.ZERO, true, true)
                 _box_at_foundation_base(Vector3(cx, 3.35, cz), Vector3(7, 0.3, 7), Color(0.4, 0.2, 0.15), house_base_y)
             i += 1
+    # Walkable, DEM-conforming paths connect the three enterable houses to two shared village lanes.
+    var village_connectors := [
+        {"id": "VillageHouseAlleyConnector_West", "x": -80.0, "z": 31.5, "length": 7.0},
+        {"id": "VillageHouseAlleyConnector_NorthWest", "x": -80.0, "z": 51.5, "length": 7.0},
+        {"id": "VillageHouseAlleyConnector_Central", "x": -66.0, "z": 51.5, "length": 7.0},
+        {"id": "VillageHouseAlleyConnector_East", "x": -52.0, "z": 31.5, "length": 7.0}
+    ]
+    for connector_data in village_connectors:
+        var connector := _terrain_patch_xz(
+            connector_data.id,
+            connector_data.x, connector_data.z, 2.2, connector_data.length,
+            _mat(Color(0.43, 0.42, 0.38)), 0.065, 4, 12
+        )
+        if connector != null:
+            connector.add_to_group("village_walkway")
+    var lower_village_lane := _terrain_patch_xz(
+        "VillageSharedPedestrianLane_Lower",
+        -66.0, 35.5, 36.0, 2.6,
+        _mat(Color(0.39, 0.39, 0.36)), 0.07, 24, 4
+    )
+    if lower_village_lane != null:
+        lower_village_lane.add_to_group("village_walkway")
+    var upper_village_lane := _terrain_patch_xz(
+        "VillageSharedPedestrianLane_Upper",
+        -66.0, 55.5, 36.0, 2.6,
+        _mat(Color(0.39, 0.39, 0.36)), 0.07, 24, 4
+    )
+    if upper_village_lane != null:
+        upper_village_lane.add_to_group("village_walkway")
     _label("VILLAGE (placeholder)", Vector3(-66, 7, 35))
 
 
@@ -540,14 +694,114 @@ func _build_bihta_market() -> void:
         _terrain_foundation("MarketShopFoundation_%d" % x, float(x), 68.0, 8.6, 6.6)
         var shop_base_y := _terrain_foundation_base_y(float(x), 68.0, 8.6, 6.6)
         var base_color: Color = shop_colors[index % shop_colors.size()]
-        _box_at_foundation_base(Vector3(x, 1.45, 68), Vector3(8, 2.9, 6), base_color, shop_base_y, Vector3.ZERO, true, true)
-        _box_at_foundation_base(Vector3(x, 3.05, 68), Vector3(8.6, 0.28, 6.6), Color(0.16, 0.17, 0.2), shop_base_y, Vector3.ZERO, true)
+        _build_enterable_market_shop(x, shop_base_y, index, base_color)
         _box(Vector3(x, 2.35, 64.8), Vector3(7.2, 0.55, 0.18), Color(0.88, 0.72, 0.38), Vector3.ZERO, false, false, true)
         _box(Vector3(x, 1.1, 64.2), Vector3(7.4, 0.18, 1.2), base_color.lightened(0.2), Vector3.ZERO, false)
         _box(Vector3(x - 2.4, 0.45, 63.8), Vector3(0.8, 0.9, 0.8), Color(0.45, 0.28, 0.14), Vector3.ZERO, true)
         _box(Vector3(x + 2.4, 0.45, 63.8), Vector3(0.8, 0.9, 0.8), Color(0.45, 0.28, 0.14), Vector3.ZERO, true)
         index += 1
-    _label("BIHTA MARKET  ·  PLACEHOLDER", Vector3(-60, 7.5, 78))
+    # DEM-conforming walkable connectors link every shop threshold to one shared market alley.
+    for shop_index in range(4):
+        var shop_x: float = [-78.0, -66.0, -54.0, -42.0][shop_index]
+        var connector := _terrain_patch_xz(
+            "MarketShopAlleyConnector_%02d" % shop_index,
+            shop_x, 74.5, 2.2, 7.0,
+            _mat(Color(0.43, 0.42, 0.38)), 0.065, 4, 10
+        )
+        if connector != null:
+            connector.add_to_group("market_walkway")
+    var shared_alley := _terrain_patch_xz(
+        "BihtaMarketSharedPedestrianAlley",
+        -60.0, 79.0, 50.0, 2.6,
+        _mat(Color(0.39, 0.39, 0.36)), 0.07, 32, 4
+    )
+    if shared_alley != null:
+        shared_alley.add_to_group("market_walkway")
+    # Low-profile cover positions flank the shared alley without narrowing its walkable centre.
+    var alley_cover_points: Array[Vector3] = [
+        Vector3(-72.0, 0.52, 82.0),
+        Vector3(-48.0, 0.52, 82.0)
+    ]
+    for cover_index in alley_cover_points.size():
+        var cover_position := alley_cover_points[cover_index]
+        var alley_cover := _box(cover_position, Vector3(4.4, 1.0, 0.75), Color(0.53, 0.48, 0.36), Vector3.ZERO, true, true)
+        alley_cover.name = "MarketAlleyCombatCover_%02d" % cover_index
+        alley_cover.add_to_group("combat_cover")
+        alley_cover.add_to_group("market_alley_combat_route")
+        alley_cover.set_meta("route_order", cover_index)
+    _label("BIHTA MARKET  ·  PLACEHOLDER", Vector3(-60, 7.5, 83))
+
+
+## Four market stalls use walk-in shells with a clear 1.8 m front doorway.
+## The shell has real wall/floor/roof collision; the interior counter remains cover.
+func _build_enterable_market_shop(cx: float, base_y: float, shop_index: int, wall_color: Color) -> void:
+    var shop := Node3D.new()
+    shop.name = "EnterableMarketShop_%02d" % shop_index
+    shop.position = Vector3(cx, base_y, 68.0)
+    shop.add_to_group("enterable_building")
+    shop.add_to_group("market_shop")
+    add_child(shop)
+
+    _add_market_shop_piece(shop, "InteriorFloor", Vector3(0.0, 0.12, 0.0), Vector3(8.0, 0.22, 6.0), Color(0.48, 0.45, 0.39))
+    _add_market_shop_piece(shop, "Roof", Vector3(0.0, 3.05, 0.0), Vector3(8.6, 0.28, 6.6), Color(0.16, 0.17, 0.2))
+    _add_market_shop_piece(shop, "BackWall", Vector3(0.0, 1.5, -2.9), Vector3(8.0, 2.8, 0.22), wall_color.darkened(0.08))
+    _add_market_shop_piece(shop, "LeftWall", Vector3(-3.9, 1.5, 0.0), Vector3(0.22, 2.8, 6.0), wall_color)
+    _add_market_shop_piece(shop, "RightWall", Vector3(3.9, 1.5, 0.0), Vector3(0.22, 2.8, 6.0), wall_color)
+    # Two front wall sections and a lintel leave the central entrance unobstructed.
+    _add_market_shop_piece(shop, "FrontLeftWall", Vector3(-2.45, 1.5, 2.9), Vector3(3.1, 2.8, 0.22), wall_color)
+    _add_market_shop_piece(shop, "FrontRightWall", Vector3(2.45, 1.5, 2.9), Vector3(3.1, 2.8, 0.22), wall_color)
+    _add_market_shop_piece(shop, "FrontDoorLintel", Vector3(0.0, 2.68, 2.9), Vector3(1.8, 0.44, 0.22), wall_color)
+    _add_market_shop_piece(shop, "InteriorCounter", Vector3(0.0, 0.62, -1.65), Vector3(5.2, 0.9, 0.75), wall_color.darkened(0.2))
+    _add_market_shop_piece(shop, "InteriorShelf", Vector3(-2.55, 1.45, -1.5), Vector3(0.65, 1.8, 1.5), Color(0.34, 0.24, 0.16))
+    _add_market_shop_piece(shop, "EntranceThreshold", Vector3(0.0, 0.08, 3.02), Vector3(1.65, 0.16, 0.48), Color(0.38, 0.36, 0.32))
+    _add_market_shop_piece(shop, "ShopSignBacking", Vector3(0.0, 2.36, 3.05), Vector3(6.8, 0.48, 0.12), Color(0.88, 0.72, 0.38), false)
+
+    var sign_label := Label3D.new()
+    sign_label.name = "ShopSignText"
+    sign_label.text = "BIHTA MARKET  /  SHOP %02d" % (shop_index + 1)
+    sign_label.position = Vector3(0.0, 2.36, 3.12)
+    sign_label.font_size = 42
+    sign_label.pixel_size = 0.008
+    sign_label.modulate = Color(0.08, 0.08, 0.07)
+    sign_label.outline_size = 3
+    shop.add_child(sign_label)
+
+    var loot = LootPickupScript.new()
+    loot.name = "MarketShopLoot_%02d" % shop_index
+    loot.pickup_type = 2
+    loot.amount = 24
+    loot.ammo_weapon_id = "carbine"
+    loot.label_text = "MARKET AMMO"
+    loot.position = Vector3(0.0, 0.28, -0.55)
+    shop.add_child(loot)
+
+
+func _add_market_shop_piece(parent: Node3D, piece_name: String, local_position: Vector3, piece_size: Vector3, color: Color, collide: bool = true) -> Node3D:
+    var mesh := BoxMesh.new()
+    mesh.size = piece_size
+    if collide:
+        var body := StaticBody3D.new()
+        body.name = piece_name
+        body.position = local_position
+        body.set_meta("collision_size", piece_size)
+        var visual := MeshInstance3D.new()
+        visual.mesh = mesh
+        visual.material_override = _mat(color)
+        body.add_child(visual)
+        var shape := CollisionShape3D.new()
+        var box_shape := BoxShape3D.new()
+        box_shape.size = piece_size
+        shape.shape = box_shape
+        body.add_child(shape)
+        parent.add_child(body)
+        return body
+    var visual_only := MeshInstance3D.new()
+    visual_only.name = piece_name
+    visual_only.mesh = mesh
+    visual_only.material_override = _mat(color, true)
+    visual_only.position = local_position
+    parent.add_child(visual_only)
+    return visual_only
 
 
 func _build_canal_bridge() -> void:
@@ -578,11 +832,42 @@ func _build_industrial_yard() -> void:
             var container_base_y := _terrain_foundation_base_y(float(x), float(z), 6.8, 3.0)
             var rot := Vector3(0, 90 if n % 2 == 0 else 0, 0)
             var c: Color = colors[n % colors.size()]
-            _box_at_foundation_base(Vector3(x, 1.3, z), Vector3(6, 2.6, 2.4), c, container_base_y, rot, true, true)
-            if n % 3 == 0:
+            if x == 58 and z == -48:
+                _build_enterable_industrial_container(float(x), float(z), container_base_y)
+            else:
+                _box_at_foundation_base(Vector3(x, 1.3, z), Vector3(6, 2.6, 2.4), c, container_base_y, rot, true, true)
+            if n % 3 == 0 and not (x == 58 and z == -48):
                 _box_at_foundation_base(Vector3(x, 3.9, z), Vector3(6, 2.6, 2.4), colors[(n + 1) % colors.size()], container_base_y, rot, true)
             n += 1
     _label("INDUSTRIAL YARD (placeholder)", Vector3(48, 8, -56))
+
+
+## One cargo container is a walk-in loot room; its doorway stays open for traversal.
+func _build_enterable_industrial_container(cx: float, cz: float, base_y: float) -> void:
+    var shell := Node3D.new()
+    shell.name = "EnterableIndustrialContainer"
+    shell.position = Vector3(cx, base_y, cz)
+    shell.add_to_group("enterable_building")
+    shell.add_to_group("industrial_interior")
+    add_child(shell)
+
+    _add_market_shop_piece(shell, "ContainerFloor", Vector3.ZERO + Vector3(0.0, 0.12, 0.0), Vector3(5.8, 0.22, 2.2), Color(0.28, 0.30, 0.32))
+    _add_market_shop_piece(shell, "ContainerRoof", Vector3(0.0, 2.65, 0.0), Vector3(6.0, 0.22, 2.4), Color(0.18, 0.21, 0.24))
+    _add_market_shop_piece(shell, "ContainerLeftWall", Vector3(0.0, 1.35, -1.12), Vector3(6.0, 2.5, 0.16), Color(0.36, 0.39, 0.42))
+    _add_market_shop_piece(shell, "ContainerRightWall", Vector3(0.0, 1.35, 1.12), Vector3(6.0, 2.5, 0.16), Color(0.36, 0.39, 0.42))
+    _add_market_shop_piece(shell, "ContainerBackWall", Vector3(-2.92, 1.35, 0.0), Vector3(0.16, 2.5, 2.4), Color(0.32, 0.35, 0.38))
+    _add_market_shop_piece(shell, "ContainerDoorLeft", Vector3(2.92, 1.35, -0.82), Vector3(0.16, 2.5, 0.76), Color(0.32, 0.35, 0.38))
+    _add_market_shop_piece(shell, "ContainerDoorRight", Vector3(2.92, 1.35, 0.82), Vector3(0.16, 2.5, 0.76), Color(0.32, 0.35, 0.38))
+    _add_market_shop_piece(shell, "InteriorCrateCover", Vector3(-1.0, 0.48, 0.0), Vector3(1.25, 0.85, 0.9), Color(0.38, 0.28, 0.18))
+
+    var loot = LootPickupScript.new()
+    loot.name = "IndustrialContainerLoot"
+    loot.pickup_type = 2
+    loot.amount = 30
+    loot.ammo_weapon_id = "carbine"
+    loot.label_text = "INDUSTRIAL CARBINE AMMO"
+    loot.position = Vector3(0.95, 0.28, 0.0)
+    shell.add_child(loot)
 
 
 func _build_tech_base() -> void:
@@ -598,9 +883,51 @@ func _build_tech_base() -> void:
     for px in [51, 69]:
         for pz in [27, 45]:
             _box(Vector3(px, 5.8, pz), Vector3(1.5, 6, 1.5), Color(0.25, 0.27, 0.33), Vector3.ZERO, true)
-    # Energy core
-    _box(Vector3(60, 4.8, 36), Vector3(3, 4, 3), neon, Vector3.ZERO, true, true, true)
+    # Energy core stays outside the control-room footprint as a visible landmark.
+    _box(Vector3(69, 4.8, 36), Vector3(2.2, 4, 2.2), neon, Vector3.ZERO, true, true, true)
+    _build_enterable_tech_control_room(60.0, 36.0, _terrain_height_at(60.0, 36.0) + 2.8)
     _label("TECH BASE (fictional, placeholder)", Vector3(60, 12, 36))
+
+
+## Compact control room on the raised pad; south-facing entry meets the ramp approach.
+func _build_enterable_tech_control_room(cx: float, cz: float, floor_y: float) -> void:
+    var room := Node3D.new()
+    room.name = "EnterableTechControlRoom"
+    room.position = Vector3(cx, floor_y, cz)
+    room.add_to_group("enterable_building")
+    room.add_to_group("tech_base_interior")
+    add_child(room)
+
+    _add_market_shop_piece(room, "TechRoomFloor", Vector3(0.0, 0.12, 0.0), Vector3(8.4, 0.22, 7.4), Color(0.16, 0.19, 0.23))
+    _add_market_shop_piece(room, "TechRoomRoof", Vector3(0.0, 3.55, 0.0), Vector3(8.6, 0.24, 7.6), Color(0.10, 0.13, 0.18))
+    _add_market_shop_piece(room, "TechRoomBackWall", Vector3(0.0, 1.8, -3.65), Vector3(8.4, 3.4, 0.2), Color(0.22, 0.26, 0.32))
+    _add_market_shop_piece(room, "TechRoomLeftWall", Vector3(-4.1, 1.8, 0.0), Vector3(0.2, 3.4, 7.4), Color(0.22, 0.26, 0.32))
+    _add_market_shop_piece(room, "TechRoomRightWall", Vector3(4.1, 1.8, 0.0), Vector3(0.2, 3.4, 7.4), Color(0.22, 0.26, 0.32))
+    # Front wall leaves a 2.2 m central opening facing the approach ramp.
+    _add_market_shop_piece(room, "TechRoomFrontLeft", Vector3(-2.55, 1.8, 3.65), Vector3(3.1, 3.4, 0.2), Color(0.22, 0.26, 0.32))
+    _add_market_shop_piece(room, "TechRoomFrontRight", Vector3(2.55, 1.8, 3.65), Vector3(3.1, 3.4, 0.2), Color(0.22, 0.26, 0.32))
+    _add_market_shop_piece(room, "TechRoomDoorLintel", Vector3(0.0, 3.12, 3.65), Vector3(2.0, 0.36, 0.2), Color(0.22, 0.26, 0.32))
+    _add_market_shop_piece(room, "TechRoomConsole", Vector3(-2.2, 0.85, -2.25), Vector3(2.2, 1.5, 0.8), Color(0.14, 0.2, 0.28))
+    _add_market_shop_piece(room, "TechRoomCoverCrate", Vector3(2.1, 0.48, -1.6), Vector3(1.25, 0.85, 1.1), Color(0.25, 0.29, 0.34))
+    _add_market_shop_piece(room, "TechRoomExitThreshold", Vector3(0.0, 0.08, 3.82), Vector3(1.9, 0.16, 0.5), Color(0.25, 0.28, 0.32))
+
+    var loot = LootPickupScript.new()
+    loot.name = "TechControlRoomLoot"
+    loot.pickup_type = 2
+    loot.amount = 30
+    loot.ammo_weapon_id = "carbine"
+    loot.label_text = "TECH BASE CARBINE AMMO"
+    loot.position = Vector3(0.9, 0.28, -2.2)
+    room.add_child(loot)
+
+    var status_panel := Label3D.new()
+    status_panel.name = "TechRoomStatusPanel"
+    status_panel.text = "REBEL // CONTROL NODE"
+    status_panel.position = Vector3(0.0, 2.65, -3.48)
+    status_panel.font_size = 32
+    status_panel.pixel_size = 0.008
+    status_panel.modulate = Color(0.95, 0.2, 0.22)
+    room.add_child(status_panel)
 
 
 
@@ -642,6 +969,89 @@ func _build_combat_cover() -> void:
     var tech_cover := _box(Vector3(48.0, 0.65, 52.0), Vector3(7.0, 1.2, 0.7), concrete, Vector3.ZERO, true, true)
     tech_cover.name = "TechBaseApproachCover"
     tech_cover.add_to_group("combat_cover")
+    tech_cover.add_to_group("tech_base_route")
+    tech_cover.set_meta("route_order", 0)
+    # Flanking cover creates two readable approaches without blocking the ramp center.
+    var tech_route_points: Array[Vector3] = [
+        Vector3(72.0, 0.68, 52.0),
+        Vector3(48.0, 0.68, 43.0),
+        Vector3(72.0, 0.68, 43.0)
+    ]
+    for tech_route_index in tech_route_points.size():
+        var tech_route_position := tech_route_points[tech_route_index]
+        var tech_route_cover := _box(tech_route_position, Vector3(3.8, 1.25, 0.75), steel, Vector3.ZERO, true, true)
+        tech_route_cover.name = "TechBaseRouteCover_%02d" % (tech_route_index + 1)
+        tech_route_cover.add_to_group("combat_cover")
+        tech_route_cover.add_to_group("tech_base_route")
+        tech_route_cover.set_meta("route_order", tech_route_index + 1)
+
+    # Connected northbound combat lane from the raised tech base toward the industrial yard.
+    var industrial_link_points: Array[Vector3] = [
+        Vector3(52.0, 0.68, 16.0),
+        Vector3(68.0, 0.68, 2.0),
+        Vector3(52.0, 0.68, -12.0),
+        Vector3(68.0, 0.68, -27.0)
+    ]
+    for link_index in industrial_link_points.size():
+        var link_cover := _box(industrial_link_points[link_index], Vector3(3.8, 1.25, 0.8), steel, Vector3(0.0, 90.0, 0.0), true, true)
+        link_cover.name = "TechIndustrialLinkCover_%02d" % (link_index + 1)
+        link_cover.add_to_group("combat_cover")
+        link_cover.add_to_group("industrial_tech_link")
+        link_cover.set_meta("route_order", link_index)
+
+    var link_loot := LootPickupScript.new()
+    link_loot.name = "TechIndustrialLinkAmmoLoot"
+    link_loot.pickup_type = 2
+    link_loot.amount = 30
+    link_loot.ammo_weapon_id = "carbine"
+    link_loot.label_text = "INDUSTRIAL LINK CARBINE AMMO"
+    link_loot.position = Vector3(60.0, 0.3, -5.0)
+    add_child(link_loot)
+
+    # Industrial-yard entry: two staggered barriers guide the final approach
+    # without sealing the vehicle/service-lane gap.
+    var yard_entry_points: Array[Vector3] = [
+        Vector3(52.0, 0.72, -40.0),
+        Vector3(84.0, 0.72, -53.0)
+    ]
+    for yard_index in yard_entry_points.size():
+        var yard_cover := _box(yard_entry_points[yard_index], Vector3(4.0, 1.35, 0.85), concrete, Vector3(0.0, 90.0, 0.0), true, true)
+        yard_cover.name = "IndustrialYardEntryCover_%02d" % yard_index
+        yard_cover.add_to_group("combat_cover")
+        yard_cover.add_to_group("industrial_yard_entry")
+        yard_cover.set_meta("route_order", yard_index)
+
+    var yard_medkit := LootPickupScript.new()
+    yard_medkit.name = "IndustrialYardEntryMedkit"
+    yard_medkit.pickup_type = 0
+    yard_medkit.amount = 35
+    yard_medkit.label_text = "INDUSTRIAL ENTRY MED KIT"
+    yard_medkit.position = Vector3(76.0, 0.3, -65.0)
+    add_child(yard_medkit)
+
+    # Side loading-bay flank: three low pieces give attackers and defenders
+    # alternating hard-cover choices around the container approach.
+    var loading_bay_points: Array[Vector3] = [
+        Vector3(94.0, 0.62, -70.0),
+        Vector3(78.0, 0.62, -88.0),
+        Vector3(58.0, 0.62, -76.0)
+    ]
+    for bay_index in loading_bay_points.size():
+        var bay_cover := _box(loading_bay_points[bay_index], Vector3(3.6, 1.15, 0.8), steel, Vector3(0.0, 90.0, 0.0), true, true)
+        bay_cover.name = "IndustrialLoadingBayCover_%02d" % bay_index
+        bay_cover.add_to_group("combat_cover")
+        bay_cover.add_to_group("industrial_loading_bay")
+        bay_cover.set_meta("route_order", bay_index)
+
+    var bay_ammo := LootPickupScript.new()
+    bay_ammo.name = "IndustrialLoadingBayAmmo"
+    bay_ammo.pickup_type = 2
+    bay_ammo.amount = 30
+    bay_ammo.ammo_weapon_id = "carbine"
+    bay_ammo.label_text = "LOADING BAY CARBINE AMMO"
+    bay_ammo.position = Vector3(72.0, 0.3, -79.0)
+    add_child(bay_ammo)
+
     # Staggered cover-to-cover route around the three enterable village houses.
     var village_route_points: Array[Vector3] = [
         Vector3(-91.0, 0.55, 42.0),
@@ -748,14 +1158,17 @@ func _add_tree(x: float, z: float) -> void:
     ]
     for crown_index in 5:
         var crown_mesh := SphereMesh.new()
+        crown_mesh.radial_segments = 12
+        crown_mesh.rings = 6
         crown_mesh.radius = rng.randf_range(1.0, 1.45) * s
         crown_mesh.height = rng.randf_range(2.0, 2.8) * s
         var crown := MeshInstance3D.new()
         crown.mesh = crown_mesh
         crown.material_override = _mat(leaf_colors[rng.randi_range(0, leaf_colors.size() - 1)])
-        crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if GameSettings.graphics_quality >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         crown.visibility_range_end = 110.0
         crown.position = Vector3(rng.randf_range(-0.85, 0.85) * s, rng.randf_range(3.1, 4.3) * s, rng.randf_range(-0.85, 0.85) * s)
+        crown.scale = Vector3(rng.randf_range(0.88, 1.18), rng.randf_range(0.82, 1.16), rng.randf_range(0.88, 1.18))
         body.add_child(crown)
 
     add_child(body)
@@ -1093,16 +1506,53 @@ func _spawn_player() -> void:
 ## Adds a small offline hostile patrol for local combat iteration.
 ## Positions are sampled from the Bihta DEM; this is not ranked matchmaking.
 func _build_enemy_bots() -> void:
+    # Eight local hostiles create a short but complete first offline match.
+    # They stay dormant until the airdrop landing activates the combat phase.
     var patrol_points: Array[Vector2] = [
         Vector2(-12.0, -8.0),
-        Vector2(12.0, -8.0)
+        Vector2(12.0, -8.0),
+        Vector2(-36.0, -34.0),
+        Vector2(36.0, -34.0),
+        Vector2(-52.0, 8.0),
+        Vector2(52.0, 8.0),
+        Vector2(-32.0, 42.0),
+        Vector2(32.0, 42.0)
     ]
     for index in patrol_points.size():
         var point := patrol_points[index]
         var bot = EnemyBotScript.new()
         bot.name = "BihtaEnemyBot_%02d" % index
         bot.position = Vector3(point.x, _terrain_height_at(point.x, point.y) + 0.05, point.y)
+        # Every hostile leaves a small, deterministic-style supply reward on
+        # elimination so combat feeds directly into the existing backpack/loot loop.
+        bot.eliminated.connect(_spawn_enemy_loot.bind(bot))
         add_child(bot)
+
+
+func _spawn_enemy_loot(enemy: Node3D) -> void:
+    if not is_instance_valid(enemy):
+        return
+    var roll := rng.randf()
+    var pickup = LootPickupScript.new()
+    if roll < 0.56:
+        pickup.pickup_type = 2
+        pickup.ammo_weapon_id = "carbine"
+        pickup.amount = 30
+        pickup.label_text = "CARBINE AMMO  ·  +30"
+    elif roll < 0.80:
+        pickup.pickup_type = 0
+        pickup.amount = 35
+        pickup.label_text = "MED KIT"
+    else:
+        pickup.pickup_type = 1
+        pickup.amount = 40
+        pickup.label_text = "ARMOR PLATE"
+    pickup.name = "EnemyDrop_" + str(enemy.name)
+    var drop_position := enemy.global_position
+    drop_position.y = _terrain_height_at(drop_position.x, drop_position.z)
+    pickup.position = drop_position
+    pickup.pickup_collected.connect(_on_pickup_collected)
+    add_child(pickup)
 
 func _start_drop_test() -> void:
     if vehicle != null and vehicle.driver == player:
@@ -1141,9 +1591,13 @@ func _toggle_vehicle() -> void:
             hit_label.text = "EXITED VEHICLE"
         if drive_button != null:
             drive_button.text = "ENTER VEHICLE"
+        if touch != null:
+            touch.set_vehicle_mode(false)
         return
     if vehicle.driver == null and player.global_position.distance_to(vehicle.global_position) <= 8.0:
         vehicle.enter(player)
+        if touch != null:
+            touch.set_vehicle_mode(true)
         if hit_label != null:
             hit_label.text = "DRIVING  ·  HOLD W / JOYSTICK UP"
         if drive_button != null:
@@ -1178,6 +1632,8 @@ func _start_offline_match() -> void:
 
 
 func _on_match_phase_changed(_phase: String, detail: String) -> void:
+    if is_instance_valid(safe_zone):
+        safe_zone.call("set_match_active", _phase == MatchFlowScript.PHASE_ACTIVE)
     if match_status_label != null:
         match_status_label.text = detail
     if hit_label != null and _phase in [MatchFlowScript.PHASE_AIRDROP, MatchFlowScript.PHASE_ACTIVE]:
@@ -1249,9 +1705,22 @@ func _on_queue_mode_selected(_index: int) -> void:
 func _show_match_result(won: bool) -> void:
     if game_over_layer == null:
         return
-    game_over_title.text = "CHAMPION" if won else "ELIMINATED"
+    game_over_crown.visible = won
+    game_over_crown.scale = Vector2(0.25, 0.25) if won else Vector2.ONE
+    game_over_title.text = "BIHAR KE BAADSHAAH" if won else "ELIMINATED"
+    game_over_title.scale = Vector2(0.92, 0.92)
+    game_over_title.add_theme_font_size_override("font_size", 32 if won else 38)
+    game_over_title.add_theme_color_override("font_color", Color(1.0, 0.78, 0.28) if won else UIStyle.RED)
+    game_over_tagline.text = "REBELS NEVER FALLS" if won else "THE BATTLE ENDS HERE"
+    game_over_tagline.visible = true
+    game_over_tagline.add_theme_color_override("font_color", Color(0.94, 0.91, 0.84) if won else Color(0.72, 0.76, 0.84))
     game_over_subtitle.text = match_flow.get_result_summary() + "  ·  OFFLINE TEST DATA"
     game_over_layer.visible = true
+    if won:
+        var victory_tween := create_tween()
+        victory_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+        victory_tween.tween_property(game_over_crown, "scale", Vector2.ONE, 0.62).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+        victory_tween.parallel().tween_property(game_over_title, "scale", Vector2.ONE, 0.48).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     if match_button != null:
         match_button.disabled = true
     get_tree().paused = true
@@ -1361,6 +1830,11 @@ func _build_hud() -> void:
     reticle.name = "CombatReticle"
     reticle.setup(player.weapon_system)
     hud.add_child(reticle)
+
+    var enemy_direction_indicator := EnemyDirectionIndicatorScript.new()
+    enemy_direction_indicator.name = "EnemyFootstepDirection"
+    hud.add_child(enemy_direction_indicator)
+    enemy_direction_indicator.setup(player)
 
     drive_button = Button.new()
     drive_button.text = "ENTER VEHICLE"
@@ -1479,6 +1953,7 @@ func _build_hud() -> void:
         touch = TouchControlsScript.new()
         hud.add_child(touch)
         touch.look_delta.connect(player.apply_look_pixels)
+        touch.vehicle_exit_requested.connect(_toggle_vehicle)
 
     var menu_btn := Button.new()
     menu_btn.text = "MENU"
@@ -1519,11 +1994,26 @@ func _build_hud() -> void:
     game_over_box.add_theme_constant_override("separation", 12)
     game_over_box.custom_minimum_size.x = 340
     game_over_center.add_child(game_over_box)
+    game_over_crown = UIStyle.make_label("♛", 52, Color(1.0, 0.76, 0.20))
+    game_over_crown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    game_over_crown.add_theme_color_override("font_color", Color(1.0, 0.76, 0.20))
+    game_over_box.add_child(game_over_crown)
     game_over_title = UIStyle.make_label("ELIMINATED", 38, UIStyle.RED)
+    game_over_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    game_over_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     game_over_box.add_child(game_over_title)
+    game_over_tagline = UIStyle.make_label("THE BATTLE ENDS HERE", 18, Color(0.94, 0.91, 0.84))
+    game_over_tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    game_over_box.add_child(game_over_tagline)
+    var victory_rule := ColorRect.new()
+    victory_rule.custom_minimum_size = Vector2(180.0, 2.0)
+    victory_rule.color = Color(0.82, 0.56, 0.16)
+    victory_rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    game_over_box.add_child(victory_rule)
     game_over_subtitle = UIStyle.make_label("OFFLINE TEST MATCH  ·  NO ONLINE RANK AFFECTED", 12, Color(0.82, 0.84, 0.9))
+    game_over_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     game_over_box.add_child(game_over_subtitle)
-    game_over_box.add_child(_pause_button("RETRY MATCH", _retry_practice))
+    game_over_box.add_child(_pause_button("REMATCH", _retry_practice))
     game_over_box.add_child(_pause_button("MAIN MENU", _go_menu))
 
 
@@ -1705,7 +2195,18 @@ func _on_zone_status_changed(text: String) -> void:
     if text.begins_with("OUTSIDE SAFE ZONE"):
         AudioManager.play_sfx("zone_warning")
     if zone_label != null:
-        zone_label.text = text
+        var snapshot: Dictionary = safe_zone.call("get_zone_snapshot") if is_instance_valid(safe_zone) else {}
+        if not snapshot.is_empty():
+            var phase_text := "FINAL" if bool(snapshot["final"]) else "PHASE %d" % int(snapshot["phase"])
+            var timer_text := "FINAL CIRCLE" if bool(snapshot["final"]) else "%02dS TO NEXT" % int(ceil(float(snapshot["seconds_to_next"])))
+            zone_label.text = "%s  ·  %dM  ·  %s%s" % [
+                phase_text,
+                int(round(float(snapshot["radius"]))),
+                timer_text,
+                "  ·  OUTSIDE!" if text.begins_with("OUTSIDE SAFE ZONE") else ""
+            ]
+        else:
+            zone_label.text = text
 
 
 func _on_map_expanded(expanded: bool) -> void:

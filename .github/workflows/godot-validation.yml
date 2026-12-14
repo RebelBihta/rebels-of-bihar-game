@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/**", "rebel/physics-floor-stability"]
     paths:
       - "scripts/**"
       - "scenes/**"
@@ -31,9 +31,11 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Install Godot 4.3
+      - name: Install Godot 4.3 and software-rendered test display
         shell: bash
         run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
           curl -fsSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
           sudo install /tmp/godot/Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
@@ -44,7 +46,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-editor.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-editor.log; then
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-editor.log; then
             exit 1
           fi
 
@@ -52,17 +54,28 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          godot --headless --path . --quit-after 3 2>&1 | tee /tmp/godot-main.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|InputMap action" /tmp/godot-main.log; then
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --verbose --fixed-fps 60 --path . --script res://scripts/tests/main_menu_smoke.gd 2>&1 | tee /tmp/godot-main.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|InputMap action|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-main.log; then
             exit 1
           fi
 
-      - name: Offline match scene startup
+      - name: Lobby selection and Deploy transition
         shell: bash
         run: |
           set -o pipefail
-          godot --headless --path . --quit-after 3 res://scenes/gameplay/test_ground.tscn 2>&1 | tee /tmp/godot-match.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|InputMap action" /tmp/godot-match.log; then
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --verbose --path . --script res://scripts/tests/lobby_deploy_smoke.gd 2>&1 | tee /tmp/godot-lobby.log
+          if grep -E "ERROR:|LOBBY_DEPLOY_FAIL|SCRIPT ERROR|Parse Error|Failed to load script|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-lobby.log; then
+            exit 1
+          fi
+
+      - name: Offline match scene startup and graceful shutdown
+        shell: bash
+        run: |
+          set -o pipefail
+          # Run the 3D scene with Mesa/llvmpipe under Xvfb, then explicitly stop
+          # procedural audio and free the scene before quitting Godot 4.3.
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --verbose --path . --script res://scripts/tests/match_startup_smoke.gd 2>&1 | tee /tmp/godot-match.log
+          if grep -E "ERROR:|MATCH_STARTUP_FAIL|SCRIPT ERROR|Parse Error|Failed to load script|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-match.log; then
             exit 1
           fi
 
@@ -70,7 +83,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          godot --headless --path . --script res://scripts/tests/phase2_smoke.gd 2>&1 | tee /tmp/godot-phase2.log
-          if grep -E "PHASE2_SMOKE_FAIL|SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-phase2.log; then
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --verbose --path . --script res://scripts/tests/phase2_smoke.gd 2>&1 | tee /tmp/godot-phase2.log
+          if grep -E "ERROR:|PHASE2_SMOKE_FAIL|SCRIPT ERROR|Parse Error|Failed to load script|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-match.log /tmp/godot-phase2.log; then
             exit 1
           fi

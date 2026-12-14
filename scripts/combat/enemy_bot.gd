@@ -4,6 +4,7 @@ extends CharacterBody3D
 
 signal health_changed(current: float, maximum: float)
 signal eliminated
+signal footsteps_emitted(world_position: Vector3)
 
 const MAX_HEALTH := 100.0
 const WALK_SPEED := 2.8
@@ -39,13 +40,30 @@ var cover_target := Vector3.ZERO
 var flank_side := 1.0
 var body_visual: Node3D
 var imported_soldier: Node3D
+var enemy_weapon_socket: Node3D
+var enemy_rifle_muzzle_light: OmniLight3D
 var imported_animation_player: AnimationPlayer
 var imported_animation_name := ""
+var imported_skeleton: Skeleton3D
+var fallback_leg_pivots: Array[Node3D] = []
+var fallback_arm_pivots: Array[Node3D] = []
+var locomotion_clock := 0.0
 var squad_role := "ASSAULT"
 var last_known_target_position := Vector3.ZERO
 var target_memory_timer := 0.0
 var damage_reaction_timer := 0.0
+var attack_animation_timer := 0.0
 var status_label: Label3D
+var footstep_cooldown := 0.0
+var combat_enabled := false
+
+
+func set_combat_active(enabled: bool) -> void:
+    combat_enabled = enabled
+    if enabled and not is_instance_valid(target):
+        var players := get_tree().get_nodes_in_group("player")
+        if not players.is_empty():
+            target = players[0] as Node3D
 
 
 func _ready() -> void:
@@ -91,24 +109,57 @@ func _build_visual() -> void:
     _add_box(body_visual, Vector3(0.48, 0.58, 0.28), Vector3(0, 1.28, 0), armor)
     _add_sphere(body_visual, 0.17, Vector3(0, 1.68, 0), dark)
     _add_box(body_visual, Vector3(0.38, 0.18, 0.22), Vector3(0, 1.04, -0.19), dark)
-    _add_box(body_visual, Vector3(0.10, 0.50, 0.10), Vector3(-0.31, 1.27, -0.02), fabric)
-    _add_box(body_visual, Vector3(0.10, 0.50, 0.10), Vector3(0.31, 1.27, -0.02), fabric)
-    _add_box(body_visual, Vector3(0.14, 0.68, 0.14), Vector3(-0.13, 0.38, 0), dark)
-    _add_box(body_visual, Vector3(0.14, 0.68, 0.14), Vector3(0.13, 0.38, 0), dark)
+    for side in [-1.0, 1.0]:
+        var arm_pivot := Node3D.new()
+        arm_pivot.position = Vector3(0.31 * side, 1.48, -0.015)
+        body_visual.add_child(arm_pivot)
+        _add_box(arm_pivot, Vector3(0.10, 0.50, 0.10), Vector3(0.0, -0.25, 0.0), fabric)
+        fallback_arm_pivots.append(arm_pivot)
+        var leg_pivot := Node3D.new()
+        leg_pivot.position = Vector3(0.13 * side, 0.72, 0.0)
+        body_visual.add_child(leg_pivot)
+        _add_box(leg_pivot, Vector3(0.14, 0.68, 0.14), Vector3(0.0, -0.34, 0.0), dark)
+        _add_box(leg_pivot, Vector3(0.16, 0.12, 0.22), Vector3(0.0, -0.64, -0.045), dark)
+        fallback_leg_pivots.append(leg_pivot)
     _add_box(body_visual, Vector3(0.12, 0.08, 0.42), Vector3(0.18, 1.25, -0.32), dark)
 
     var soldier_resource := load("res://soldier_human.glb")
     if soldier_resource is PackedScene:
         var soldier_instance := (soldier_resource as PackedScene).instantiate()
         if soldier_instance is Node3D:
-            imported_soldier = soldier_instance as Node3D
-            imported_soldier.name = "EnemyRealisticSoldier"
-            body_visual.add_child(imported_soldier)
-            for child in body_visual.get_children():
-                if child != imported_soldier and child is MeshInstance3D:
-                    child.visible = false
-            imported_animation_player = _find_animation_player(imported_soldier)
-            _play_enemy_animation(["idle", "Idle", "armed"])
+            var candidate := soldier_instance as Node3D
+            var candidate_skeleton := _find_skeleton(candidate)
+            var candidate_player := _find_animation_player(candidate)
+            var has_locomotion := false
+            if candidate_player != null:
+                for clip_name in candidate_player.get_animation_list():
+                    var clip_lower := str(clip_name).to_lower()
+                    if clip_lower.contains("idle") or clip_lower.contains("walk") or clip_lower.contains("run") or clip_lower.contains("locomotion"):
+                        has_locomotion = true
+                        break
+            if candidate_skeleton != null and candidate_player != null and has_locomotion:
+                imported_soldier = candidate
+                imported_soldier.name = "EnemyAnimatedSoldier"
+                body_visual.add_child(imported_soldier)
+                imported_skeleton = candidate_skeleton
+                imported_animation_player = candidate_player
+                for child in body_visual.get_children():
+                    if child != imported_soldier:
+                        child.visible = false
+                _play_enemy_animation(["idle", "idle_armed", "mixamo.com"])
+            else:
+                # Keep the repository's textured human GLB for offline enemies too.
+                # The asset is static, so do not pretend it has limb animation;
+                # retain the existing movement/AI while avoiding the cartoon proxy.
+                imported_soldier = candidate
+                imported_soldier.name = "EnemyStaticHumanSoldier"
+                body_visual.add_child(imported_soldier)
+                for visual_child in body_visual.get_children():
+                    if visual_child != imported_soldier:
+                        visual_child.visible = false
+                _apply_enemy_soldier_materials(imported_soldier)
+                _attach_static_enemy_rifle(imported_soldier)
+                push_warning("Enemy soldier GLB has no animated locomotion rig; showing textured human mesh.")
 
     status_label = Label3D.new()
     status_label.name = "EnemyStateLabel"
@@ -119,6 +170,111 @@ func _build_visual() -> void:
     status_label.modulate = Color(1.0, 0.28, 0.2)
     status_label.position = Vector3(0, 2.05, 0)
     add_child(status_label)
+
+
+func _attach_static_enemy_rifle(root: Node3D) -> void:
+    # The repository GLB is currently unrigged. Attach the rifle at an estimated
+    # right-hand grip point instead of drawing a floating weapon across the chest.
+    enemy_weapon_socket = Node3D.new()
+    enemy_weapon_socket.name = "StaticRightHandWeaponSocket"
+    root.add_child(enemy_weapon_socket)
+    enemy_weapon_socket.position = _estimate_static_enemy_grip(root)
+    enemy_weapon_socket.rotation = Vector3(deg_to_rad(-5.0), 0.0, deg_to_rad(4.0))
+
+    var rifle := Node3D.new()
+    rifle.name = "EnemyRifle"
+    enemy_weapon_socket.add_child(rifle)
+    var receiver := BoxMesh.new()
+    receiver.size = Vector3(0.12, 0.13, 0.58)
+    _add_rifle_part(rifle, receiver, Vector3(0.0, 0.0, 0.0), Color(0.045, 0.055, 0.065))
+    var barrel := CylinderMesh.new()
+    barrel.top_radius = 0.022
+    barrel.bottom_radius = 0.028
+    barrel.height = 0.42
+    _add_rifle_part(rifle, barrel, Vector3(0.0, 0.015, -0.48), Color(0.10, 0.12, 0.13), Vector3(PI * 0.5, 0.0, 0.0))
+    var stock := BoxMesh.new()
+    stock.size = Vector3(0.10, 0.11, 0.22)
+    _add_rifle_part(rifle, stock, Vector3(0.0, -0.005, 0.36), Color(0.07, 0.08, 0.075))
+    var grip := BoxMesh.new()
+    grip.size = Vector3(0.09, 0.19, 0.11)
+    _add_rifle_part(rifle, grip, Vector3(0.0, -0.16, 0.16), Color(0.035, 0.042, 0.045))
+    enemy_rifle_muzzle_light = OmniLight3D.new()
+    enemy_rifle_muzzle_light.name = "EnemyMuzzleFlash"
+    enemy_rifle_muzzle_light.position = Vector3(0.0, 0.015, -0.70)
+    enemy_rifle_muzzle_light.light_color = Color(1.0, 0.58, 0.22)
+    enemy_rifle_muzzle_light.light_energy = 2.8
+    enemy_rifle_muzzle_light.omni_range = 3.2
+    enemy_rifle_muzzle_light.visible = false
+    rifle.add_child(enemy_rifle_muzzle_light)
+
+
+func _estimate_static_enemy_grip(root: Node3D) -> Vector3:
+    var found_bounds := false
+    var combined := AABB()
+    var pending: Array[Node] = [root]
+    while not pending.is_empty():
+        var node: Node = pending.pop_back()
+        for child in node.get_children():
+            pending.append(child)
+        if not node is MeshInstance3D:
+            continue
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            continue
+        # The imported GLB is inspected before it is attached to the enemy scene.
+        # global_transform is invalid off-tree; compose local transforms up to root.
+        var relative_transform := Transform3D.IDENTITY
+        var cursor: Node = mesh_instance
+        while cursor != root and cursor is Node3D:
+            relative_transform = (cursor as Node3D).transform * relative_transform
+            cursor = cursor.get_parent()
+        var mesh_bounds := mesh_instance.get_aabb() * relative_transform
+        if not found_bounds:
+            combined = mesh_bounds
+            found_bounds = true
+        else:
+            combined = combined.merge(mesh_bounds)
+    if not found_bounds or combined.size.length() < 0.05:
+        return Vector3(0.30, 1.18, -0.28)
+    return Vector3(
+        combined.position.x + combined.size.x * 0.66,
+        combined.position.y + combined.size.y * 0.66,
+        combined.position.z + combined.size.z * 0.38
+    )
+
+
+func _add_rifle_part(parent: Node3D, mesh: Mesh, at: Vector3, color: Color, rotation: Vector3 = Vector3.ZERO) -> void:
+    var part := MeshInstance3D.new()
+    part.mesh = mesh
+    part.position = at
+    part.rotation = rotation
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.72
+    material.metallic = 0.18
+    part.material_override = material
+    parent.add_child(part)
+
+
+func _apply_enemy_soldier_materials(root: Node3D) -> void:
+    var pending: Array[Node] = [root]
+    while not pending.is_empty():
+        var node: Node = pending.pop_back()
+        for child in node.get_children():
+            pending.append(child)
+        if not node is MeshInstance3D:
+            continue
+        var mesh_instance := node as MeshInstance3D
+        mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+        if mesh_instance.mesh == null:
+            continue
+        for surface_index in range(mesh_instance.mesh.get_surface_count()):
+            var source := mesh_instance.get_active_material(surface_index)
+            if source is StandardMaterial3D:
+                var material := (source as StandardMaterial3D).duplicate() as StandardMaterial3D
+                material.roughness = maxf(material.roughness, 0.72)
+                material.metallic = minf(material.metallic, 0.18)
+                mesh_instance.set_surface_override_material(surface_index, material)
 
 
 func _add_box(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> void:
@@ -151,6 +307,16 @@ func _add_sphere(parent: Node3D, radius: float, at: Vector3, material: Material)
     part.material_override = material
     part.position = at
     parent.add_child(part)
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+    if node is Skeleton3D:
+        return node as Skeleton3D
+    for child in node.get_children():
+        var found := _find_skeleton(child)
+        if found != null:
+            return found
+    return null
 
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
@@ -278,6 +444,9 @@ func _find_cover_position() -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+    if not combat_enabled:
+        velocity = Vector3.ZERO
+        return
     if not is_instance_valid(target):
         var players := get_tree().get_nodes_in_group("player")
         if players.is_empty():
@@ -286,6 +455,7 @@ func _physics_process(delta: float) -> void:
 
     fire_cooldown = maxf(0.0, fire_cooldown - delta)
     damage_reaction_timer = maxf(0.0, damage_reaction_timer - delta)
+    attack_animation_timer = maxf(0.0, attack_animation_timer - delta)
     if body_visual != null:
         var reaction_scale := 1.0 + 0.07 * (damage_reaction_timer / 0.14)
         body_visual.scale = Vector3(reaction_scale, 1.0 - (reaction_scale - 1.0) * 0.5, reaction_scale)
@@ -354,8 +524,11 @@ func _physics_process(delta: float) -> void:
             state = "ENGAGE"
             if distance > STOP_RANGE:
                 move_direction = Vector3(to_target.x, 0.0, to_target.z).normalized()
-            if distance <= FIRE_RANGE and fire_cooldown <= 0.0 and not is_reloading and magazine_ammo > 0:
-                _fire_at_target()
+        # Keep firing independent from the movement/tactical branch. Previously
+        # FLANK and SUPPORT movement could suppress shots until bots were within
+        # 9 metres, despite the intended 22 metre weapon range.
+        if distance <= FIRE_RANGE and fire_cooldown <= 0.0 and not is_reloading and magazine_ammo > 0:
+            _fire_at_target()
         if not is_reloading and magazine_ammo <= 0 and reserve_ammo > 0:
             _begin_reload()
     else:
@@ -384,20 +557,47 @@ func _physics_process(delta: float) -> void:
         body_visual.rotation.y = lerp_angle(body_visual.rotation.y, face_target, minf(1.0, 8.0 * delta))
 
     move_and_slide()
-    body_visual.position.y = 0.025 * sin(Time.get_ticks_msec() * 0.004 + float(get_instance_id() % 17))
+    # The imported soldier mesh is static, but its weapon still tracks the
+    # target's vertical angle so shots do not look like a level-floating rifle.
+    if enemy_weapon_socket != null and is_instance_valid(target):
+        var aim_delta := target.global_position + Vector3.UP * 0.95 - (global_position + Vector3.UP * 1.48)
+        var flat_distance := Vector2(aim_delta.x, aim_delta.z).length()
+        var desired_pitch := clampf(atan2(aim_delta.y, maxf(flat_distance, 0.05)), deg_to_rad(-24.0), deg_to_rad(28.0))
+        enemy_weapon_socket.rotation.x = lerpf(enemy_weapon_socket.rotation.x, desired_pitch, minf(1.0, delta * 9.0))
+    if enemy_rifle_muzzle_light != null:
+        enemy_rifle_muzzle_light.visible = attack_animation_timer > 0.12
+    footstep_cooldown = maxf(0.0, footstep_cooldown - delta)
+    var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+    if is_on_floor() and horizontal_speed > 0.65 and footstep_cooldown <= 0.0:
+        footstep_cooldown = 0.48 if horizontal_speed > 3.2 else 0.68
+        footsteps_emitted.emit(global_position)
+        AudioManager.play_sfx_3d("footstep", global_position, 24.0)
+    # Keep the collision root planted. Animate articulated limbs instead of
+    # bobbing the entire visual body, which made bots appear to hover.
+    locomotion_clock += delta * (6.0 if horizontal_speed > 3.2 else 4.0)
     if imported_animation_player != null:
         if is_reloading:
             _play_enemy_animation(["reload", "reloading"])
+        elif attack_animation_timer > 0.0:
+            _play_enemy_animation(["attack", "fire", "shoot", "rifle_shoot"])
         elif not is_on_floor():
             _play_enemy_animation(["jump", "fall", "air"])
-        elif Vector2(velocity.x, velocity.z).length() > 3.2:
+        elif horizontal_speed > 3.2:
             _play_enemy_animation(["run", "sprint", "jog"])
-        elif Vector2(velocity.x, velocity.z).length() > 0.25:
+        elif horizontal_speed > 0.25:
             _play_enemy_animation(["walk", "locomotion"])
         elif state == "ENGAGE" or state == "FLANK":
             _play_enemy_animation(["aim", "rifle", "combat", "idle"])
         else:
             _play_enemy_animation(["idle", "Idle"])
+    else:
+        var stride := sin(locomotion_clock) * clampf(horizontal_speed / CHASE_SPEED, 0.0, 1.0) * 0.62 if is_on_floor() else 0.0
+        for i in range(fallback_leg_pivots.size()):
+            fallback_leg_pivots[i].rotation.x = stride if i == 0 else -stride
+        for i in range(fallback_arm_pivots.size()):
+            var arm_swing := -stride * 0.55 if i == 0 else stride * 0.55
+            var rifle_ready := state in ["ENGAGE", "FLANK", "SUPPORT", "RELOAD"]
+            fallback_arm_pivots[i].rotation.x = lerpf(arm_swing, -0.92 if i == 0 else -1.08, 0.82 if rifle_ready else 0.0)
     if status_label != null:
         status_label.text = "%s · %s · %02d/%02d" % [squad_role, state, magazine_ammo, reserve_ammo]
 
@@ -417,6 +617,7 @@ func _fire_at_target() -> void:
     if not is_instance_valid(target):
         return
     fire_cooldown = fire_interval
+    attack_animation_timer = 0.24
     magazine_ammo = maxi(0, magazine_ammo - 1)
     var origin := global_position + Vector3.UP * 1.48
     var destination := target.global_position + Vector3.UP * 0.95

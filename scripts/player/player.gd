@@ -15,6 +15,8 @@ const STAND_HEIGHT := 1.8
 const CROUCH_HEIGHT := 1.2
 const PRONE_HEIGHT := 0.72
 const PRONE_SPEED := 1.15
+const COYOTE_TIME := 0.12
+const JUMP_BUFFER_TIME := 0.14
 const RADIUS := 0.35
 const CAM_DISTANCE := 3.4
 const WeaponSystemScript := preload("res://scripts/combat/weapon_system.gd")
@@ -29,6 +31,8 @@ var crouching: bool = false
 var prone: bool = false
 var anim_time: float = 0.0
 var footstep_timer: float = 0.0
+var coyote_timer: float = 0.0
+var jump_buffer_timer: float = 0.0
 
 var model: Node3D
 var collider: CollisionShape3D
@@ -41,15 +45,23 @@ var weapon_system
 var combat_stats
 var inventory
 var drop_active: bool = false
+var aircraft_mode: bool = false
 var parachute_deployed: bool = false
+var landing_recovery_timer: float = 0.0
 var parachute_visual: Node3D
 var legs: Array[Node3D] = []
+var knees: Array[Node3D] = []
 var arms: Array[Node3D] = []
+var elbows: Array[Node3D] = []
+var hand_nodes: Array[Node3D] = []
 var torso_visual: MeshInstance3D
 var helmet_visual: MeshInstance3D
 var placeholder_visual: Node3D
 var imported_soldier: Node3D
 var imported_animation_player: AnimationPlayer
+var imported_skeleton: Skeleton3D
+var imported_static_soldier: bool = false
+var imported_bone_indices: Dictionary = {}
 var imported_animation_name: String = ""
 var weapon_socket: Node3D
 var weapon_socket_mode: String = "MODEL_FALLBACK"
@@ -67,6 +79,13 @@ func _ready() -> void:
     _ensure_prone_input_action()
     collision_layer = 2
     collision_mask = 1
+    # Stabilize CharacterBody3D grounding on uneven DEM terrain and small seams.
+    floor_snap_length = 0.55
+    floor_max_angle = deg_to_rad(55.0)
+    floor_stop_on_slope = true
+    floor_constant_speed = true
+    max_slides = 8
+    safe_margin = 0.05
     _build_collider()
     _build_model()
     _build_camera()
@@ -103,7 +122,7 @@ func _mat(color: Color, emissive: bool = false) -> StandardMaterial3D:
     if emissive:
         m.emission_enabled = true
         m.emission = color
-        m.emission_energy_multiplier = 2.0
+        m.emission_energy_multiplier = 0.45
     return m
 
 
@@ -143,17 +162,26 @@ func _build_model() -> void:
     placeholder_visual = Node3D.new()
     placeholder_visual.name = "FallbackSoldier"
     model.add_child(placeholder_visual)
-    var armor := Color(0.16, 0.18, 0.22)
-    var dark := Color(0.09, 0.1, 0.12)
-    var neon := Color(1.0, 0.1, 0.15)
+    var armor := Color(0.12, 0.16, 0.13)
+    var dark := Color(0.055, 0.065, 0.055)
+    var neon := Color(0.22, 0.29, 0.19)
 
     # Legs (pivot at the hip so they can swing)
     for side in [-1, 1]:
         var hip := Node3D.new()
         hip.position = Vector3(0.14 * side, 0.85, 0.0)
         placeholder_visual.add_child(hip)
-        _part(hip, _capsule(0.12, 0.85), Vector3(0, -0.42, 0), dark)
+        _part(hip, _capsule(0.115, 0.52), Vector3(0, -0.26, 0), dark)
+        var knee := Node3D.new()
+        knee.position = Vector3(0.0, -0.50, 0.0)
+        hip.add_child(knee)
+        # Lower leg and boot terminate at the visual ground plane (y=0).
+        # The previous shin length pushed the boot below the terrain and made
+        # the soldier silhouette look detached from its floor contact.
+        _part(knee, _capsule(0.105, 0.36), Vector3(0.0, -0.18, 0.0), dark)
+        _part(knee, _box(Vector3(0.17, 0.10, 0.24)), Vector3(0.0, -0.30, -0.055), dark)
         legs.append(hip)
+        knees.append(knee)
 
     # Torso, belt, chest neon strip
     torso_visual = _part(placeholder_visual, _box(Vector3(0.52, 0.62, 0.3)), Vector3(0, 1.2, 0), armor)
@@ -173,8 +201,18 @@ func _build_model() -> void:
         var shoulder := Node3D.new()
         shoulder.position = Vector3(0.34 * side, 1.45, 0.0)
         placeholder_visual.add_child(shoulder)
-        _part(shoulder, _box(Vector3(0.11, 0.55, 0.11)), Vector3(0, -0.25, 0), armor)
+        _part(shoulder, _capsule(0.075, 0.52), Vector3(0.0, -0.25, 0.0), armor)
+        var elbow := Node3D.new()
+        elbow.position = Vector3(0.0, -0.29, -0.015)
+        shoulder.add_child(elbow)
+        _part(elbow, _capsule(0.065, 0.40), Vector3(0.0, -0.19, -0.015), armor)
+        var hand := Node3D.new()
+        hand.position = Vector3(0.0, -0.28, -0.035)
+        elbow.add_child(hand)
+        _part(hand, _sphere(0.065), Vector3.ZERO, dark)
         arms.append(shoulder)
+        elbows.append(elbow)
+        hand_nodes.append(hand)
     # Original tactical silhouette: plate carrier, pouches, knee pads, boots and helmet details.
     var fabric := Color(0.24, 0.27, 0.22)
     var trim := Color(0.38, 0.40, 0.32)
@@ -193,25 +231,52 @@ func _build_model() -> void:
     _part(placeholder_visual, _box(Vector3(0.12, 0.05, 0.03)), Vector3(0.0, 1.34, -0.22), neon, true)
 
 
-    # Load the repository's real human soldier asset. Keep the procedural rig as
-    # a fallback for missing/import-failed assets and as a safe test reference.
+    # Use the imported soldier only if it has a real skeletal locomotion rig.
+    # The current soldier_human.glb is a static mesh without a skin or animation
+    # clips; showing it hides the moving fallback and creates a floating walk.
     var soldier_resource := load("res://soldier_human.glb")
     if soldier_resource is PackedScene:
-        var soldier_instance := (soldier_resource as PackedScene).instantiate()
-        if soldier_instance is Node3D:
-            imported_soldier = soldier_instance as Node3D
-            imported_soldier.name = "RealisticHumanSoldier"
-            model.add_child(imported_soldier)
-            placeholder_visual.visible = false
-            imported_animation_player = _find_animation_player(imported_soldier)
-            _play_soldier_animation(["idle", "Idle", "Idle_Armed", "mixamo.com"])
+        var candidate := (soldier_resource as PackedScene).instantiate()
+        if candidate is Node3D:
+            model.add_child(candidate)
+            var candidate_skeleton := _find_skeleton(candidate)
+            var candidate_player := _find_animation_player(candidate)
+            var has_locomotion := false
+            if candidate_player != null:
+                for clip_name in candidate_player.get_animation_list():
+                    var clip_lower := str(clip_name).to_lower()
+                    if clip_lower.contains("idle") or clip_lower.contains("walk") or clip_lower.contains("run") or clip_lower.contains("locomotion"):
+                        has_locomotion = true
+                        break
+            if has_locomotion or candidate_skeleton != null:
+                imported_soldier = candidate as Node3D
+                imported_soldier.name = "HumanSoldier"
+                imported_animation_player = candidate_player
+                imported_skeleton = candidate_skeleton
+                placeholder_visual.visible = false
+                _apply_realistic_soldier_materials(imported_soldier)
+                if imported_animation_player != null and has_locomotion:
+                    _play_soldier_animation(["idle", "idle_armed", "mixamo.com"])
+                elif imported_skeleton != null:
+                    _cache_soldier_bones()
+                    push_warning("Soldier rig found without locomotion clips; using procedural bone posing.")
+            else:
+                # Prefer the actual textured human mesh over the capsule/box
+                # mannequin. This asset is static, so root motion adds a subtle
+                # grounded gait until a fully animated rigged soldier is added.
+                imported_soldier = candidate as Node3D
+                imported_soldier.name = "StaticHumanSoldier"
+                imported_static_soldier = true
+                placeholder_visual.visible = false
+                _apply_realistic_soldier_materials(imported_soldier)
+                push_warning("soldier_human.glb has no skin rig; showing textured human mesh with restrained root-motion gait.")
         else:
+            candidate.queue_free()
             push_warning("soldier_human.glb root is not Node3D; using fallback soldier.")
     else:
         push_warning("soldier_human.glb unavailable; using fallback soldier.")
 
-    # Prefer a real right-hand bone when the imported GLB exposes one. Bone
-    # names are discovered at runtime instead of assuming a particular rig.
+    # Rifle socket follows the real right-hand bone, or the procedural right arm.
     var soldier_skeleton := _find_skeleton(imported_soldier) if imported_soldier != null else null
     var right_hand_index := _find_right_hand_bone(soldier_skeleton) if soldier_skeleton != null else -1
     if right_hand_index >= 0:
@@ -223,13 +288,173 @@ func _build_model() -> void:
         hand_attachment.position = Vector3(0.02, 0.0, -0.06)
         weapon_socket = hand_attachment
         weapon_socket_mode = "SKELETON_RIGHT_HAND"
-    else:
-        # Safe fallback for rigs without a discoverable right-hand bone.
+    elif imported_soldier == null and hand_nodes.size() >= 2:
         weapon_socket = Node3D.new()
         weapon_socket.name = "RightHandWeaponSocket"
-        weapon_socket.position = Vector3(0.34, 1.22, -0.32)
-        model.add_child(weapon_socket)
-        weapon_socket_mode = "MODEL_FALLBACK"
+        hand_nodes[1].add_child(weapon_socket)
+        weapon_socket.position = Vector3(0.0, 0.0, -0.035)
+        weapon_socket_mode = "PROCEDURAL_RIGHT_HAND"
+    else:
+        weapon_socket = Node3D.new()
+        weapon_socket.name = "RightHandWeaponSocket"
+        # Static imported human mesh has no hand bone; keep the weapon at the
+        # right-hand grip location instead of reverting to a primitive body.
+        if imported_soldier != null:
+            imported_soldier.add_child(weapon_socket)
+            weapon_socket.position = _estimate_static_human_grip(imported_soldier)
+            weapon_socket.rotation = Vector3(deg_to_rad(-5.0), 0.0, deg_to_rad(4.0))
+            weapon_socket_mode = "STATIC_HUMAN_GRIP"
+        else:
+            weapon_socket.position = Vector3(0.30, 1.18, -0.28)
+            model.add_child(weapon_socket)
+            weapon_socket_mode = "MODEL_FALLBACK"
+
+func _estimate_static_human_grip(root: Node3D) -> Vector3:
+    # Derive the socket from the imported mesh bounds instead of assuming the
+    # asset origin/scale. This keeps the rifle near the right chest/hand region
+    # if the GLB is re-exported with a different unit scale or pivot.
+    var found_bounds := false
+    var combined := AABB()
+    var pending: Array[Node] = [root]
+    var inverse_root := root.global_transform.affine_inverse()
+    while not pending.is_empty():
+        var node: Node = pending.pop_back()
+        for child in node.get_children():
+            pending.append(child)
+        if not node is MeshInstance3D:
+            continue
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            continue
+        var relative_transform := inverse_root * mesh_instance.global_transform
+        var mesh_bounds := mesh_instance.get_aabb() * relative_transform
+        if not found_bounds:
+            combined = mesh_bounds
+            found_bounds = true
+        else:
+            combined = combined.merge(mesh_bounds)
+    if not found_bounds or combined.size.length() < 0.05:
+        return Vector3(0.30, 1.18, -0.28)
+    # Rifle grip sits around lower-chest height, offset toward the right side
+    # and forward of the torso. WeaponSystem's grip offset aligns the receiver.
+    return Vector3(
+        combined.position.x + combined.size.x * 0.66,
+        combined.position.y + combined.size.y * 0.66,
+        combined.position.z + combined.size.z * 0.38
+    )
+
+
+func _apply_realistic_soldier_materials(root: Node) -> void:
+    if root == null:
+        return
+    var pending: Array[Node] = [root]
+    while not pending.is_empty():
+        var node: Node = pending.pop_back()
+        for child in node.get_children():
+            pending.append(child)
+        if not node is MeshInstance3D:
+            continue
+        var mesh_instance := node as MeshInstance3D
+        mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+        if mesh_instance.material_override is StandardMaterial3D:
+            var override_material := (mesh_instance.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+            _tune_soldier_surface_material(override_material, str(mesh_instance.name))
+            mesh_instance.material_override = override_material
+        if mesh_instance.mesh == null:
+            continue
+        for surface_index in range(mesh_instance.mesh.get_surface_count()):
+            var source_material := mesh_instance.get_active_material(surface_index)
+            if source_material is StandardMaterial3D:
+                var tuned := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+                _tune_soldier_surface_material(tuned, str(mesh_instance.mesh.surface_get_name(surface_index)))
+                mesh_instance.set_surface_override_material(surface_index, tuned)
+
+
+func _tune_soldier_surface_material(material: StandardMaterial3D, label: String) -> void:
+    var surface_name := label.to_lower()
+    # Preserve the source albedo/normal/roughness textures; only remove the
+    # overly plastic sheen that makes tactical cloth and skin look toy-like.
+    if surface_name.contains("metal") or surface_name.contains("buckle") or surface_name.contains("barrel"):
+        material.roughness = maxf(material.roughness, 0.48)
+        material.metallic = minf(material.metallic, 0.62)
+    elif surface_name.contains("skin") or surface_name.contains("face") or surface_name.contains("hand"):
+        material.roughness = maxf(material.roughness, 0.78)
+        material.metallic = 0.0
+    else:
+        material.roughness = maxf(material.roughness, 0.82)
+        material.metallic = minf(material.metallic, 0.18)
+
+
+func _cache_soldier_bones() -> void:
+    imported_bone_indices.clear()
+    if imported_skeleton == null:
+        return
+    for bone_index in range(imported_skeleton.get_bone_count()):
+        var bone_name := imported_skeleton.get_bone_name(bone_index).to_lower()
+        var normalized := bone_name.replace("mixamorig", "").replace("_", "").replace(".", "").replace(":", "").replace("-", "")
+        if normalized.contains("leftupleg") or normalized.contains("leftthigh"):
+            imported_bone_indices["left_thigh"] = bone_index
+        elif normalized.contains("rightupleg") or normalized.contains("rightthigh"):
+            imported_bone_indices["right_thigh"] = bone_index
+        elif normalized.contains("leftleg") or normalized.contains("leftcalf"):
+            imported_bone_indices["left_calf"] = bone_index
+        elif normalized.contains("rightleg") or normalized.contains("rightcalf"):
+            imported_bone_indices["right_calf"] = bone_index
+        elif normalized.contains("leftarm") and not normalized.contains("forearm"):
+            imported_bone_indices["left_arm"] = bone_index
+        elif normalized.contains("rightarm") and not normalized.contains("forearm"):
+            imported_bone_indices["right_arm"] = bone_index
+        elif normalized.contains("leftforearm"):
+            imported_bone_indices["left_forearm"] = bone_index
+        elif normalized.contains("rightforearm"):
+            imported_bone_indices["right_forearm"] = bone_index
+        elif normalized.ends_with("spine") or normalized.ends_with("spine1"):
+            imported_bone_indices["spine"] = bone_index
+        elif normalized.ends_with("hips"):
+            imported_bone_indices["hips"] = bone_index
+
+
+func _set_procedural_bone_pose(key: String, axis: Vector3, angle: float) -> void:
+    if imported_skeleton == null or not imported_bone_indices.has(key):
+        return
+    var bone_index := int(imported_bone_indices[key])
+    imported_skeleton.set_bone_pose_rotation(bone_index, Quaternion(axis, angle))
+
+
+func _apply_procedural_soldier_pose(speed: float) -> void:
+    if imported_skeleton == null:
+        return
+    imported_skeleton.reset_bone_poses()
+    var moving := is_on_floor() and speed > 0.18 and not prone
+    var sprint_weight := clampf(speed / SPRINT_SPEED, 0.0, 1.0) if moving else 0.0
+    var stride_rate := 5.0 + sprint_weight * 4.0
+    var swing := sin(anim_time * stride_rate) * 0.52 * sprint_weight
+    var opposite_swing := -swing
+    if prone:
+        swing = sin(anim_time * 3.0) * 0.10
+        opposite_swing = -swing
+    _set_procedural_bone_pose("left_thigh", Vector3.RIGHT, swing)
+    _set_procedural_bone_pose("right_thigh", Vector3.RIGHT, opposite_swing)
+    _set_procedural_bone_pose("left_calf", Vector3.RIGHT, maxf(0.0, -swing) * 0.72)
+    _set_procedural_bone_pose("right_calf", Vector3.RIGHT, maxf(0.0, swing) * 0.72)
+
+    # Maintain a two-handed rifle-ready pose while adding restrained counter-swing.
+    # This prevents the imported static/rigged soldier from looking like it glides.
+    var aim_blend := 1.0 if combat_aim_pose or combat_reload_pose or combat_fire_pose_time > 0.0 else 0.78
+    var arm_counter := swing * 0.10
+    _set_procedural_bone_pose("right_arm", Vector3.RIGHT, -1.05 * aim_blend + arm_counter)
+    _set_procedural_bone_pose("left_arm", Vector3.RIGHT, -0.82 * aim_blend - arm_counter)
+    _set_procedural_bone_pose("right_forearm", Vector3.RIGHT, -0.30 * aim_blend)
+    _set_procedural_bone_pose("left_forearm", Vector3.RIGHT, -0.64 * aim_blend)
+    _set_procedural_bone_pose("spine", Vector3.RIGHT, -0.07 * aim_blend - sprint_weight * 0.035)
+
+    # Slight shoulder recoil on a shot, decaying through the existing fire-pose timer.
+    var recoil := clampf(combat_fire_pose_time / 0.14, 0.0, 1.0)
+    if recoil > 0.0:
+        _set_procedural_bone_pose("spine", Vector3.RIGHT, -0.07 * aim_blend - sprint_weight * 0.035 - recoil * 0.035)
+        _set_procedural_bone_pose("right_arm", Vector3.RIGHT, -1.05 * aim_blend + arm_counter + recoil * 0.045)
+    if not moving and imported_bone_indices.has("hips"):
+        _set_procedural_bone_pose("hips", Vector3.RIGHT, sin(anim_time * 1.8) * 0.012)
 
 
 func _find_skeleton(node: Node) -> Skeleton3D:
@@ -359,6 +584,9 @@ func _set_prone(on: bool) -> void:
 
 
 func _physics_process(delta: float) -> void:
+    if aircraft_mode:
+        velocity = Vector3.ZERO
+        return
     if drop_active:
         _process_drop(delta)
         return
@@ -374,10 +602,27 @@ func _physics_process(delta: float) -> void:
     if not prone:
         _set_crouch(Input.is_action_pressed("crouch"))
 
-    if not is_on_floor():
+    if Input.is_action_just_pressed("jump"):
+        jump_buffer_timer = JUMP_BUFFER_TIME
+    else:
+        jump_buffer_timer = maxf(0.0, jump_buffer_timer - delta)
+
+    if is_on_floor():
+        coyote_timer = COYOTE_TIME
+        # Clear accumulated downward velocity on confirmed ground contact.
+        # CharacterBody3D then keeps floor snap active across small DEM seams.
+        if velocity.y < 0.0:
+            velocity.y = 0.0
+    else:
+        coyote_timer = maxf(0.0, coyote_timer - delta)
         velocity.y -= gravity * delta
-    elif Input.is_action_just_pressed("jump") and not crouching and not prone:
+
+    # Short input grace windows make touch controls reliable on uneven ground:
+    # buffered jump survives a slightly early tap; coyote time survives tiny ledges.
+    if jump_buffer_timer > 0.0 and coyote_timer > 0.0 and not crouching and not prone:
         velocity.y = JUMP_VELOCITY
+        jump_buffer_timer = 0.0
+        coyote_timer = 0.0
 
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     var move := Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0.0, input_dir.y)
@@ -396,11 +641,18 @@ func _physics_process(delta: float) -> void:
     velocity.x = hv.x
     velocity.z = hv.y
 
-    if hv.length() > 0.2:
+    var wants_combat_facing: bool = weapon_system != null and (weapon_system.aiming or combat_aim_pose)
+    if wants_combat_facing:
+        # When ADS/firing, turn the soldier toward the camera aim direction
+        # even while standing still; otherwise shots travel sideways from the body.
+        model.rotation.y = lerp_angle(model.rotation.y, yaw, minf(1.0, 10.0 * delta))
+    elif hv.length() > 0.2:
         var face := atan2(-hv.x, -hv.y)
         model.rotation.y = lerp_angle(model.rotation.y, face, minf(1.0, 12.0 * delta))
 
     move_and_slide()
+    if is_on_floor() and velocity.y < 0.0:
+        velocity.y = 0.0
 
     # Fell off the map: respawn.
     if global_position.y < -30.0:
@@ -430,7 +682,7 @@ func _process(delta: float) -> void:
     if is_on_floor() and speed > 1.0 and not drop_active:
         footstep_timer -= delta
         if footstep_timer <= 0.0:
-            AudioManager.play_sfx("footstep")
+            AudioManager.play_sfx_3d("footstep", global_position, 18.0)
             footstep_timer = 0.34 if speed > SPRINT_SPEED * 0.72 else (0.48 if crouching else 0.42)
     else:
         footstep_timer = minf(footstep_timer, 0.08)
@@ -439,12 +691,23 @@ func _process(delta: float) -> void:
     var swing := sin(anim_time) * 0.8 * amp
     legs[0].rotation.x = swing
     legs[1].rotation.x = -swing
+    # Knee flex lifts the trailing boot, preventing the stiff sliding gait.
+    if knees.size() == 2:
+        knees[0].rotation.x = maxf(0.0, -swing) * 0.82
+        knees[1].rotation.x = maxf(0.0, swing) * 0.82
+        # Lift the boot during the swing phase, then return it to a flat stance.
+        knees[0].rotation.x += maxf(0.0, swing) * 0.10
+        knees[1].rotation.x += maxf(0.0, -swing) * 0.10
     arms[0].rotation.x = -swing
     arms[1].rotation.x = swing
 
     # Lightweight upper-body weapon pose for the procedural fallback rig.
     combat_fire_pose_time = maxf(0.0, combat_fire_pose_time - delta)
-    var pose_target := 1.0 if combat_aim_pose or combat_reload_pose or combat_fire_pose_time > 0.0 else 0.0
+    # The rifle stays shouldered during normal movement, with a stronger pose
+    # while aiming, firing or reloading.
+    var pose_target := 0.58
+    if combat_aim_pose or combat_reload_pose or combat_fire_pose_time > 0.0:
+        pose_target = 1.0
     combat_pose_blend = move_toward(combat_pose_blend, pose_target, delta * 5.5)
     if placeholder_visual != null and placeholder_visual.visible and arms.size() >= 2:
         var left_target := 0.92 * combat_pose_blend
@@ -456,6 +719,13 @@ func _process(delta: float) -> void:
         arms[1].rotation.x = lerpf(arms[1].rotation.x, right_target + swing * 0.08, minf(1.0, delta * 9.0))
         arms[0].rotation.z = lerpf(arms[0].rotation.z, -0.10 * combat_pose_blend, minf(1.0, delta * 8.0))
         arms[1].rotation.z = lerpf(arms[1].rotation.z, 0.08 * combat_pose_blend, minf(1.0, delta * 8.0))
+        if elbows.size() == 2:
+            elbows[0].rotation.x = lerpf(elbows[0].rotation.x, -0.48 * combat_pose_blend, minf(1.0, delta * 9.0))
+            elbows[1].rotation.x = lerpf(elbows[1].rotation.x, -0.36 * combat_pose_blend, minf(1.0, delta * 9.0))
+        # Counter-rotate the rifle socket so the forearm can lift into a grip
+        # without pitching the barrel skyward; its position still follows the palm.
+        if weapon_socket != null and weapon_socket_mode == "PROCEDURAL_RIGHT_HAND":
+            weapon_socket.rotation.x = -arms[1].rotation.x
 
     # Subtle idle breathing and helmet movement; keeps the procedural soldier alive
     # without adding skeleton/animation overhead on mobile.
@@ -473,25 +743,60 @@ func _process(delta: float) -> void:
 
     var target_scale := PRONE_HEIGHT / STAND_HEIGHT if prone else (CROUCH_HEIGHT / STAND_HEIGHT if crouching else 1.0)
     model.scale.y = lerpf(model.scale.y, target_scale, minf(1.0, 12.0 * delta))
-    if imported_animation_player != null and imported_soldier != null:
-        var combat_animation_playing := false
-        if prone:
-            combat_animation_playing = _play_soldier_animation(["prone", "lying", "crawling"])
+    if imported_static_soldier and imported_soldier != null:
+        if weapon_socket != null and weapon_socket_mode == "STATIC_HUMAN_GRIP":
+            # The static GLB has no hand bone, but keep the attached rifle
+            # pitched with the over-shoulder camera so elevated/low targets
+            # do not leave the barrel visually level while aiming.
+            var pitch_target := deg_to_rad(clampf(pitch_deg, -32.0, 24.0))
+            if not combat_aim_pose:
+                pitch_target *= 0.62
+            weapon_socket.rotation.x = lerpf(weapon_socket.rotation.x, pitch_target, minf(1.0, delta * 8.0))
+        # Restrained body bob and weight shift keep the textured model grounded
+        # without pretending the unrigged GLB has limb animation clips.
+        var gait_weight := clampf(speed / SPRINT_SPEED, 0.0, 1.0) if is_on_floor() else 0.08
+        var gait_rate := 7.2 if speed > WALK_SPEED * 1.35 else 5.4
+        # Keep the static GLB planted: small pelvis-height pulse and lateral
+        # weight transfer, rather than the large vertical bob that reads as
+        # floating. True limb motion still requires a skinned/rigged asset.
+        var gait_phase := anim_time * gait_rate
+        var bob := absf(sin(gait_phase)) * 0.012 * gait_weight
+        imported_soldier.position.y = bob + sin(anim_time * 1.8) * 0.003 * (1.0 - gait_weight)
+        imported_soldier.position.x = sin(gait_phase) * 0.008 * gait_weight
+        var forward_lean := -0.018 * gait_weight * (1.0 if speed > WALK_SPEED * 1.35 else 0.45)
+        imported_soldier.rotation.x = lerpf(imported_soldier.rotation.x, forward_lean, minf(1.0, delta * 5.0))
+        imported_soldier.rotation.z = lerpf(imported_soldier.rotation.z, -sin(gait_phase) * 0.012 * gait_weight, minf(1.0, delta * 5.0))
+    if imported_soldier != null and not imported_static_soldier:
+        var animation_found := false
+        if landing_recovery_timer > 0.0:
+            landing_recovery_timer = maxf(0.0, landing_recovery_timer - delta)
+            animation_found = _play_soldier_animation(["land", "landing", "stand_up", "get_up"])
+        elif drop_active and parachute_deployed:
+            animation_found = _play_soldier_animation(["parachute", "glide", "skydiv", "fall", "air"])
+        elif prone:
+            animation_found = _play_soldier_animation(["prone", "lying", "crawling"])
         elif combat_reload_pose:
-            combat_animation_playing = _play_soldier_animation(["reload", "reloading", "rifle_reload"])
-        elif combat_aim_pose:
-            combat_animation_playing = _play_soldier_animation(["aim", "aim_rifle", "rifle_aim", "armed_idle"])
+            animation_found = _play_soldier_animation(["reload", "reloading", "rifle_reload"])
         elif combat_fire_pose_time > 0.0:
-            combat_animation_playing = _play_soldier_animation(["fire", "shoot", "rifle_shoot"])
-        if not combat_animation_playing:
-            if not is_on_floor():
-                _play_soldier_animation(["jump", "fall", "air"])
-            elif speed > WALK_SPEED * 1.35:
-                _play_soldier_animation(["run", "sprint", "jog"])
-            elif speed > 0.25:
-                _play_soldier_animation(["walk", "locomotion"])
-            else:
-                _play_soldier_animation(["idle", "Idle", "mixamo.com"])
+            animation_found = _play_soldier_animation(["fire", "shoot", "rifle_shoot", "attack", "special"])
+        elif combat_aim_pose:
+            animation_found = _play_soldier_animation(["aim_rifle", "rifle_aim", "armed_idle", "aim", "idle"])
+        elif not is_on_floor():
+            animation_found = _play_soldier_animation(["jump", "fall", "air"])
+        elif speed > WALK_SPEED * 1.35:
+            animation_found = _play_soldier_animation(["run", "sprint", "jog"])
+        elif speed > 0.25:
+            animation_found = _play_soldier_animation(["walk", "locomotion"])
+        else:
+            animation_found = _play_soldier_animation(["idle_armed", "armed_idle", "idle", "Idle", "mixamo.com"])
+        # Never leave a static idle clip playing while the CharacterBody moves.
+        # If the GLB has no matching locomotion/combat clip, drive its actual
+        # skeleton bones procedurally so feet and weapon arms still animate.
+        if not animation_found:
+            if imported_animation_player != null and imported_animation_player.is_playing():
+                imported_animation_player.stop()
+                imported_animation_name = ""
+            _apply_procedural_soldier_pose(speed)
     var target_cam := 0.62 if prone else (1.1 if crouching else 1.55)
     cam_rig.position.y = lerpf(cam_rig.position.y, target_cam, minf(1.0, 10.0 * delta))
     if camera != null:
@@ -534,10 +839,30 @@ func apply_damage(amount: float) -> void:
 
 
 
-func start_drop() -> void:
+func start_drop(aircraft_position: Vector3 = Vector3.ZERO) -> void:
+    aircraft_mode = false
     drop_active = true
     parachute_deployed = false
-    global_position = Vector3(0.0, 58.0, 0.0)
+    # The Bihar DEM contains substantial elevation changes. A fixed 58 m
+    # airdrop altitude can begin underground on elevated terrain, making the
+    # soldier appear to fall through the map before the parachute can deploy.
+    # Sample the actual collision surface directly below the drop point.
+    # Start above the player's current location, not a hard-coded map origin.
+    # This keeps the drop aligned with the selected spawn/aircraft exit point.
+    var source_position := aircraft_position if aircraft_position != Vector3.ZERO else global_position
+    var drop_xz := Vector2(source_position.x, source_position.z)
+    var ground_y := spawn_point.y - 1.0
+    var query := PhysicsRayQueryParameters3D.create(
+        Vector3(drop_xz.x, 2000.0, drop_xz.y),
+        Vector3(drop_xz.x, -2000.0, drop_xz.y),
+        1
+    )
+    query.exclude = [get_rid()]
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if not hit.is_empty():
+        ground_y = float(hit.position.y)
+    var start_height := ground_y + 140.0 if aircraft_position == Vector3.ZERO else maxf(aircraft_position.y, ground_y + 65.0)
+    global_position = Vector3(drop_xz.x, start_height, drop_xz.y)
     velocity = Vector3(0.0, -3.0, 0.0)
     _set_parachute_visible(false)
 
@@ -552,6 +877,8 @@ func deploy_parachute() -> bool:
 
 
 func _process_drop(delta: float) -> void:
+    if not parachute_deployed and _distance_to_ground_below() <= 42.0:
+        deploy_parachute()
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     var move := Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0.0, input_dir.y)
     var glide_speed := 11.0 if parachute_deployed else 8.0
@@ -561,7 +888,10 @@ func _process_drop(delta: float) -> void:
     velocity.z = horizontal.y
 
     if parachute_deployed:
-        velocity.y = move_toward(velocity.y, -5.2, 10.0 * delta)
+        # Flare near the ground to soften touchdown and avoid a harsh prone-looking impact.
+        var ground_distance := _distance_to_ground_below()
+        var target_sink_speed := -2.0 if ground_distance <= 7.0 else -5.2
+        velocity.y = move_toward(velocity.y, target_sink_speed, 10.0 * delta)
     else:
         velocity.y = maxf(velocity.y - gravity * delta, -34.0)
 
@@ -571,17 +901,49 @@ func _process_drop(delta: float) -> void:
     move_and_slide()
 
     if is_on_floor():
-        drop_active = false
-        parachute_deployed = false
-        velocity = Vector3.ZERO
-        _set_parachute_visible(false)
-        drop_landed.emit()
+        _complete_drop_landing()
     elif global_position.y < -20.0:
         drop_active = false
         parachute_deployed = false
         global_position = spawn_point
         velocity = Vector3.ZERO
         _set_parachute_visible(false)
+
+
+func _complete_drop_landing() -> void:
+    drop_active = false
+    aircraft_mode = false
+    parachute_deployed = false
+    velocity = Vector3.ZERO
+    _set_parachute_visible(false)
+    # Always restore a standing combat stance after touchdown.
+    prone = false
+    crouching = false
+    capsule.height = STAND_HEIGHT
+    collider.position.y = STAND_HEIGHT * 0.5
+    if model != null:
+        model.rotation.x = 0.0
+        model.rotation.z = 0.0
+        model.scale.y = 1.0
+    landing_recovery_timer = 0.85
+    if imported_animation_player != null:
+        imported_animation_name = ""
+        if not _play_soldier_animation(["land", "landing", "stand_up", "get_up"]):
+            _play_soldier_animation(["idle", "Idle", "mixamo.com"])
+    drop_landed.emit()
+
+
+func _distance_to_ground_below() -> float:
+    var query := PhysicsRayQueryParameters3D.create(
+        global_position,
+        global_position + Vector3.DOWN * 1200.0,
+        1
+    )
+    query.exclude = [get_rid()]
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if hit.is_empty():
+        return INF
+    return maxf(0.0, global_position.y - float(hit.position.y))
 
 
 func _build_parachute_visual() -> void:

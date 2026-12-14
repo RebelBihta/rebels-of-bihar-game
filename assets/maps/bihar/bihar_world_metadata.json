@@ -1,0 +1,77 @@
+{
+  "area_name": "Bihar unified single continuous battle royale world",
+  "crs": "EPSG:4326",
+  "bbox_wgs84_west_south_east_north": [
+    83.7,
+    24.4,
+    87.1,
+    27.8
+  ],
+  "world_size_m": 6000.0,
+  "vertical_scale_m": 280.0,
+  "heightmap": {
+    "dataset": "Copernicus DEM GLO-30 Public",
+    "source": "bihar_region_dem.png statewide overview crop",
+    "output": "bihar_world_dem.png (2049x2049 normalized grayscale)",
+    "source_resolution_note": "Strategic overview raster resampled for gameplay; not survey-grade."
+  },
+  "albedo": {
+    "output": "bihar_world_albedo.png (2049x2049 RGB)",
+    "description": "Procedural terrain color derived from DEM; not satellite imagery."
+  },
+  "district_pois": {
+    "BIHTA": {
+      "longitude": 84.87,
+      "latitude": 25.557,
+      "game_x_m": -935.3,
+      "game_z_m": 958.2
+    },
+    "PATNA": {
+      "longitude": 85.1376,
+      "latitude": 25.5941,
+      "game_x_m": -463.1,
+      "game_z_m": 892.8
+    },
+    "VAISHALI": {
+      "longitude": 85.13,
+      "latitude": 25.99,
+      "game_x_m": -476.5,
+      "game_z_m": 194.1
+    },
+    "NALANDA": {
+      "longitude": 85.444,
+      "latitude": 25.135,
+      "game_x_m": 77.6,
+      "game_z_m": 1702.9
+    },
+    "RAJGIR": {
+      "longitude": 85.42,
+      "latitude": 25.05,
+      "game_x_m": 35.3,
+      "game_z_m": 1852.9
+    },
+    "BODH_GAYA": {
+      "longitude": 84.991,
+      "latitude": 24.696,
+      "game_x_m": -721.8,
+      "game_z_m": 2477.6
+    },
+    "SASARAM": {
+      "longitude": 84.03,
+      "latitude": 24.95,
+      "game_x_m": -2417.6,
+      "game_z_m": 2029.4
+    },
+    "ROHTAS": {
+      "longitude": 83.92,
+      "latitude": 24.615,
+      "game_x_m": -2611.8,
+      "game_z_m": 2620.6
+    }
+  },
+  "source_attribution": "\u00a9 DLR e.V. 2010\u20132014, Airbus Defence and Space GmbH 2014\u20132018, provided under COPERNICUS by the European Union and ESA.",
+  "source_terms": [
+    "https://copernicus-dem-30m.s3.amazonaws.com/readme.html"
+  ],
+  "generated_by": "tools/build_unified_bihar_map.py"
+}

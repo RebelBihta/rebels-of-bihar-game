@@ -3,6 +3,14 @@ name: Android Debug APK
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: ["rebel/physics-floor-stability"]
+    paths:
+      - "scripts/**"
+      - "scenes/**"
+      - "project.godot"
+      - "export_presets.cfg"
+      - ".github/workflows/android-debug-apk.yml"
   workflow_dispatch:
 
 permissions:
