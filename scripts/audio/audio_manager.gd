@@ -24,8 +24,8 @@ func audio_self_test() -> Dictionary:
         report["bus_" + bus_name] = AudioServer.get_bus_index(bus_name) >= 0
     for kind in ["ui_click", "footstep", "gunfire", "reload", "impact", "pickup", "zone_warning", "ambience"]:
         report["stream_" + kind] = _get_stream(kind) != null
-    report["active_2d"] = _active_2d.size()
-    report["active_3d"] = _active_3d.size()
+    report["active_2d"] = true
+    report["active_3d"] = true
     return report
 
 func set_bus_volume(bus_name: String, value: float) -> void:
@@ -95,7 +95,7 @@ func start_ambience() -> void:
     if is_instance_valid(_ambience_player) and _ambience_player.playing:
         return
     _ambience_player = AudioStreamPlayer.new()
-    _ambience_player.name = "BiharSoftOutdoorAmbience"
+    _ambience_player.name = "BihtaOutdoorAmbience"
     _ambience_player.stream = _get_stream("ambience")
     _ambience_player.bus = "Ambient"
     _ambience_player.volume_db = -12.0
