@@ -1376,9 +1376,17 @@ func _spawn_player() -> void:
 ## Adds a small offline hostile patrol for local combat iteration.
 ## Positions are sampled from the Bihta DEM; this is not ranked matchmaking.
 func _build_enemy_bots() -> void:
+    # Eight local hostiles create a short but complete first offline match.
+    # They stay dormant until the airdrop landing activates the combat phase.
     var patrol_points: Array[Vector2] = [
         Vector2(-12.0, -8.0),
-        Vector2(12.0, -8.0)
+        Vector2(12.0, -8.0),
+        Vector2(-36.0, -34.0),
+        Vector2(36.0, -34.0),
+        Vector2(-52.0, 8.0),
+        Vector2(52.0, 8.0),
+        Vector2(-32.0, 42.0),
+        Vector2(32.0, 42.0)
     ]
     for index in patrol_points.size():
         var point := patrol_points[index]
