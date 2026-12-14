@@ -372,7 +372,7 @@ func _build_world() -> void:
     var terrain_data_available := ResourceLoader.exists("res://assets/maps/bihar/bihar_world_dem.png")
     if terrain_data_available:
         var terrain := BiharTerrainScript.new()
-        terrain.name = "BiharUnifiedDEMDrivenTerrain"
+        terrain.name = "BihtaDEMDrivenTerrain"
         # Real geographic span and vertical relief are loaded from the DEM metadata.
         terrain.grid_resolution = 257
         terrain.generate_collision = true
@@ -1158,14 +1158,17 @@ func _add_tree(x: float, z: float) -> void:
     ]
     for crown_index in 5:
         var crown_mesh := SphereMesh.new()
+        crown_mesh.radial_segments = 12
+        crown_mesh.rings = 6
         crown_mesh.radius = rng.randf_range(1.0, 1.45) * s
         crown_mesh.height = rng.randf_range(2.0, 2.8) * s
         var crown := MeshInstance3D.new()
         crown.mesh = crown_mesh
         crown.material_override = _mat(leaf_colors[rng.randi_range(0, leaf_colors.size() - 1)])
-        crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if GameSettings.graphics_quality >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         crown.visibility_range_end = 110.0
         crown.position = Vector3(rng.randf_range(-0.85, 0.85) * s, rng.randf_range(3.1, 4.3) * s, rng.randf_range(-0.85, 0.85) * s)
+        crown.scale = Vector3(rng.randf_range(0.88, 1.18), rng.randf_range(0.82, 1.16), rng.randf_range(0.88, 1.18))
         body.add_child(crown)
 
     add_child(body)
