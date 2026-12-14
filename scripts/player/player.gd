@@ -206,25 +206,39 @@ func _build_model() -> void:
     _part(placeholder_visual, _box(Vector3(0.12, 0.05, 0.03)), Vector3(0.0, 1.34, -0.22), neon, true)
 
 
-    # Load the repository's real human soldier asset. Keep the procedural rig as
-    # a fallback for missing/import-failed assets and as a safe test reference.
+    # Use the imported soldier only if it has a real skeletal locomotion rig.
+    # The current soldier_human.glb is a static mesh without a skin or animation
+    # clips; showing it hides the moving fallback and creates a floating walk.
     var soldier_resource := load("res://soldier_human.glb")
     if soldier_resource is PackedScene:
-        var soldier_instance := (soldier_resource as PackedScene).instantiate()
-        if soldier_instance is Node3D:
-            imported_soldier = soldier_instance as Node3D
-            imported_soldier.name = "RealisticHumanSoldier"
-            model.add_child(imported_soldier)
-            placeholder_visual.visible = false
-            imported_animation_player = _find_animation_player(imported_soldier)
-            _play_soldier_animation(["idle", "Idle", "Idle_Armed", "mixamo.com"])
+        var candidate := (soldier_resource as PackedScene).instantiate()
+        if candidate is Node3D:
+            model.add_child(candidate)
+            var candidate_skeleton := _find_skeleton(candidate)
+            var candidate_player := _find_animation_player(candidate)
+            var has_locomotion := false
+            if candidate_player != null:
+                for clip_name in candidate_player.get_animation_list():
+                    var clip_lower := str(clip_name).to_lower()
+                    if clip_lower.contains("idle") or clip_lower.contains("walk") or clip_lower.contains("run") or clip_lower.contains("locomotion"):
+                        has_locomotion = true
+                        break
+            if candidate_skeleton != null and candidate_player != null and has_locomotion:
+                imported_soldier = candidate as Node3D
+                imported_soldier.name = "AnimatedHumanSoldier"
+                imported_animation_player = candidate_player
+                placeholder_visual.visible = false
+                _play_soldier_animation(["idle", "idle_armed", "mixamo.com"])
+            else:
+                candidate.queue_free()
+                push_warning("soldier_human.glb has no animated locomotion rig; using visible procedural soldier.")
         else:
+            candidate.queue_free()
             push_warning("soldier_human.glb root is not Node3D; using fallback soldier.")
     else:
         push_warning("soldier_human.glb unavailable; using fallback soldier.")
 
-    # Prefer a real right-hand bone when the imported GLB exposes one. Bone
-    # names are discovered at runtime instead of assuming a particular rig.
+    # Rifle socket follows the real right-hand bone, or the procedural right arm.
     var soldier_skeleton := _find_skeleton(imported_soldier) if imported_soldier != null else null
     var right_hand_index := _find_right_hand_bone(soldier_skeleton) if soldier_skeleton != null else -1
     if right_hand_index >= 0:
@@ -236,14 +250,18 @@ func _build_model() -> void:
         hand_attachment.position = Vector3(0.02, 0.0, -0.06)
         weapon_socket = hand_attachment
         weapon_socket_mode = "SKELETON_RIGHT_HAND"
+    elif imported_soldier == null and arms.size() >= 2:
+        weapon_socket = Node3D.new()
+        weapon_socket.name = "RightHandWeaponSocket"
+        arms[1].add_child(weapon_socket)
+        weapon_socket.position = Vector3(0.0, -0.52, -0.02)
+        weapon_socket_mode = "PROCEDURAL_RIGHT_HAND"
     else:
-        # Safe fallback for rigs without a discoverable right-hand bone.
         weapon_socket = Node3D.new()
         weapon_socket.name = "RightHandWeaponSocket"
         weapon_socket.position = Vector3(0.34, 1.22, -0.32)
         model.add_child(weapon_socket)
         weapon_socket_mode = "MODEL_FALLBACK"
-
 
 func _find_skeleton(node: Node) -> Skeleton3D:
     if node == null:
@@ -479,7 +497,11 @@ func _process(delta: float) -> void:
 
     # Lightweight upper-body weapon pose for the procedural fallback rig.
     combat_fire_pose_time = maxf(0.0, combat_fire_pose_time - delta)
-    var pose_target := 1.0 if combat_aim_pose or combat_reload_pose or combat_fire_pose_time > 0.0 else 0.0
+    # The rifle stays shouldered during normal movement, with a stronger pose
+    # while aiming, firing or reloading.
+    var pose_target := 0.58
+    if combat_aim_pose or combat_reload_pose or combat_fire_pose_time > 0.0:
+        pose_target = 1.0
     combat_pose_blend = move_toward(combat_pose_blend, pose_target, delta * 5.5)
     if placeholder_visual != null and placeholder_visual.visible and arms.size() >= 2:
         var left_target := 0.92 * combat_pose_blend
