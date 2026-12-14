@@ -571,7 +571,9 @@ func start_drop() -> void:
     # airdrop altitude can begin underground on elevated terrain, making the
     # soldier appear to fall through the map before the parachute can deploy.
     # Sample the actual collision surface directly below the drop point.
-    var drop_xz := Vector2(0.0, 0.0)
+    # Start above the player's current location, not a hard-coded map origin.
+    # This keeps the drop aligned with the selected spawn/aircraft exit point.
+    var drop_xz := Vector2(global_position.x, global_position.z)
     var ground_y := spawn_point.y - 1.0
     var query := PhysicsRayQueryParameters3D.create(
         Vector3(drop_xz.x, 2000.0, drop_xz.y),
