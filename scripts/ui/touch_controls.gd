@@ -114,7 +114,7 @@ func _touch_down(index: int, pos: Vector2) -> void:
                 b["on"] = not b["on"]
             else:
                 b["on"] = true
-            _set_action(b["action"], 1.0 if b["on"] else 0.0)
+            _refresh_virtual_action(str(b["action"]))
             get_viewport().set_input_as_handled()
             queue_redraw()
             return
@@ -145,7 +145,7 @@ func _touch_up(index: int) -> void:
             b["touch"] = -1
             if not b["sticky"]:
                 b["on"] = false
-                _set_action(b["action"], 0.0)
+            _refresh_virtual_action(str(b["action"]))
             queue_redraw()
 
 
@@ -175,6 +175,17 @@ func _set_move(v: Vector2) -> void:
     _set_action("move_left", maxf(-v.x, 0.0))
     _set_action("move_back", maxf(v.y, 0.0))
     _set_action("move_forward", maxf(-v.y, 0.0))
+
+
+func _refresh_virtual_action(action: String) -> void:
+    # Multiple fingers/buttons can share FIRE. Keep the action held until
+    # every control bound to that action has been released.
+    var held := false
+    for b in buttons:
+        if str(b["action"]) == action and bool(b["on"]):
+            held = true
+            break
+    _set_action(action, 1.0 if held else 0.0)
 
 
 func _set_action(action: String, strength: float) -> void:
