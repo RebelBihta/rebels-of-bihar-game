@@ -735,11 +735,13 @@ func _build_weapon_visual() -> void:
     weapon_visual.add_child(muzzle)
 
     muzzle_flash = MeshInstance3D.new()
-    var flash_mesh := SphereMesh.new()
-    flash_mesh.radius = 0.12
-    flash_mesh.height = 0.28
+    var flash_mesh := CylinderMesh.new()
+    flash_mesh.top_radius = 0.012
+    flash_mesh.bottom_radius = 0.105
+    flash_mesh.height = 0.34
     muzzle_flash.mesh = flash_mesh
-    muzzle_flash.position = Vector3(0.0, 0.0, -0.82)
+    muzzle_flash.rotation.x = PI * 0.5
+    muzzle_flash.position = Vector3(0.0, 0.0, -0.86)
     var flash_material := _weapon_material(Color(1.0, 0.48, 0.12), true)
     flash_material.emission_enabled = true
     flash_material.emission = Color(1.0, 0.25, 0.035)
@@ -769,10 +771,10 @@ func _show_muzzle_flash() -> void:
     if muzzle_flash == null or not is_instance_valid(muzzle_flash):
         return
     muzzle_flash.visible = true
-    muzzle_flash.scale = Vector3.ONE * randf_range(0.8, 1.25)
+    muzzle_flash.scale = Vector3(randf_range(0.72, 1.08), randf_range(0.72, 1.08), randf_range(0.82, 1.35))
     if muzzle_light != null:
         muzzle_light.visible = true
-        muzzle_light.light_energy = randf_range(1.1, 2.0)
+        muzzle_light.light_energy = randf_range(0.8, 1.45)
     muzzle_flash_timer.start()
 
 
