@@ -84,48 +84,56 @@ func _ready() -> void:
 # ---------------------------------------------------------------- environment
 
 func _build_environment() -> void:
-    var q: int = GameSettings.graphics_quality
+    var q: int = clampi(GameSettings.graphics_quality, 0, 2)
 
+    # Natural outdoor lighting: restrained Bihar daylight, filmic response and
+    # distance haze. Keep the setup compatible with the Android renderer.
     var sky_mat := ProceduralSkyMaterial.new()
-    sky_mat.sky_top_color = Color(0.22, 0.42, 0.72)
-    sky_mat.sky_horizon_color = Color(0.78, 0.82, 0.86)
-    sky_mat.ground_horizon_color = Color(0.7, 0.72, 0.7)
-    sky_mat.ground_bottom_color = Color(0.3, 0.33, 0.28)
+    sky_mat.sky_top_color = Color(0.105, 0.235, 0.42)
+    sky_mat.sky_horizon_color = Color(0.67, 0.73, 0.76)
+    sky_mat.ground_horizon_color = Color(0.34, 0.37, 0.31)
+    sky_mat.ground_bottom_color = Color(0.12, 0.15, 0.12)
+    sky_mat.sun_angle_max = 18.0
+    sky_mat.sun_curve = 0.12
     var sky := Sky.new()
     sky.sky_material = sky_mat
+    sky.radiance_size = Sky.RADIANCE_SIZE_256 if q == 0 else Sky.RADIANCE_SIZE_512
 
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    env.ambient_light_energy = [0.65, 0.85, 1.0][q]
+    env.ambient_light_energy = [0.72, 0.88, 1.0][q]
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-    # Compatibility-renderer friendly atmosphere; avoid Forward+-only effects.
+    env.tonemap_exposure = 1.0
+    env.tonemap_white = 1.1
     env.adjustment_enabled = true
-    env.adjustment_brightness = [0.96, 1.0, 1.02][q]
-    env.adjustment_contrast = [1.04, 1.08, 1.1][q]
-    env.adjustment_saturation = [0.92, 1.0, 1.05][q]
-    env.glow_enabled = q >= 1
-    env.glow_intensity = 0.35 if q == 1 else 0.55
-    env.glow_strength = 0.65
-    env.glow_bloom = 0.08
-    if q >= 1:
-        env.fog_enabled = true
-        env.fog_light_color = Color(0.68, 0.76, 0.84)
-        env.fog_density = 0.0018 if q == 1 else 0.0022
+    env.adjustment_brightness = [0.98, 1.0, 1.0][q]
+    env.adjustment_contrast = [1.08, 1.12, 1.15][q]
+    env.adjustment_saturation = [0.88, 0.94, 0.98][q]
+    env.glow_enabled = q >= 2
+    env.glow_intensity = 0.22
+    env.glow_strength = 0.55
+    env.glow_bloom = 0.035
+    env.fog_enabled = true
+    env.fog_light_color = Color(0.58, 0.67, 0.72)
+    env.fog_density = [0.0007, 0.0010, 0.00125][q]
+    env.fog_sun_scatter = 0.12
+    env.fog_aerial_perspective = 0.18
     var we := WorldEnvironment.new()
     we.environment = env
     add_child(we)
 
     var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
-    sun.light_color = Color(1.0, 0.96, 0.88)
-    sun.light_energy = [1.0, 1.2, 1.35][q]
+    sun.rotation_degrees = Vector3(-42.0, -32.0, 0.0)
+    sun.light_color = Color(1.0, 0.91, 0.78)
+    sun.light_energy = [1.0, 1.12, 1.22][q]
     sun.shadow_enabled = q > 0
-    sun.directional_shadow_max_distance = [45.0, 85.0, 120.0][q]
+    sun.directional_shadow_max_distance = [55.0, 95.0, 135.0][q]
     sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 else DirectionalLight3D.SHADOW_ORTHOGONAL
-    sun.shadow_bias = 0.06
-    sun.shadow_normal_bias = 1.5
+    sun.shadow_bias = 0.045
+    sun.shadow_normal_bias = 1.0
+    sun.light_angular_distance = 0.35
     add_child(sun)
 
 
