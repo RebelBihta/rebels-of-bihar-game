@@ -50,6 +50,7 @@ var parachute_deployed: bool = false
 var landing_recovery_timer: float = 0.0
 var parachute_visual: Node3D
 var legs: Array[Node3D] = []
+var knees: Array[Node3D] = []
 var arms: Array[Node3D] = []
 var torso_visual: MeshInstance3D
 var helmet_visual: MeshInstance3D
@@ -167,8 +168,14 @@ func _build_model() -> void:
         var hip := Node3D.new()
         hip.position = Vector3(0.14 * side, 0.85, 0.0)
         placeholder_visual.add_child(hip)
-        _part(hip, _capsule(0.12, 0.85), Vector3(0, -0.42, 0), dark)
+        _part(hip, _capsule(0.115, 0.52), Vector3(0, -0.26, 0), dark)
+        var knee := Node3D.new()
+        knee.position = Vector3(0.0, -0.50, 0.0)
+        hip.add_child(knee)
+        _part(knee, _capsule(0.105, 0.48), Vector3(0.0, -0.24, 0.0), dark)
+        _part(knee, _box(Vector3(0.17, 0.12, 0.24)), Vector3(0.0, -0.43, -0.055), dark)
         legs.append(hip)
+        knees.append(knee)
 
     # Torso, belt, chest neon strip
     torso_visual = _part(placeholder_visual, _box(Vector3(0.52, 0.62, 0.3)), Vector3(0, 1.2, 0), armor)
@@ -554,6 +561,10 @@ func _process(delta: float) -> void:
     var swing := sin(anim_time) * 0.8 * amp
     legs[0].rotation.x = swing
     legs[1].rotation.x = -swing
+    # Knee flex lifts the trailing boot, preventing the stiff sliding gait.
+    if knees.size() == 2:
+        knees[0].rotation.x = maxf(0.0, -swing) * 0.72
+        knees[1].rotation.x = maxf(0.0, swing) * 0.72
     arms[0].rotation.x = -swing
     arms[1].rotation.x = swing
 
