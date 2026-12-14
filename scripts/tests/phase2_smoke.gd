@@ -253,6 +253,21 @@ func _run_tests() -> void:
     var initial_zone: Dictionary = safe_zone.call("get_zone_snapshot")
     print("SMOKE_STAGE: safe_zone_snapshot_read")
     _check(bool(initial_zone["waiting"]) and not bool(initial_zone["final"]) and is_equal_approx(float(initial_zone["radius"]), 90.0), "safe zone begins with a 90 metre warning phase")
+
+    # Exercise zone progression with both normal elapsed time and a long hitch.
+    var zone_probe_script = load("res://scripts/battle_royale/safe_zone.gd")
+    var zone_transition_probe = zone_probe_script.new()
+    root.add_child(zone_transition_probe)
+    await process_frame
+    zone_transition_probe.call("_advance_zone", 37.5)
+    var mid_zone: Dictionary = zone_transition_probe.call("get_zone_snapshot")
+    _check(is_equal_approx(float(mid_zone["radius"]), 76.0), "safe zone radius interpolates during the first closing phase")
+    _check((mid_zone["center"] as Vector3).distance_to(Vector3(4.0, 0.0, -3.0)) < 0.01, "safe-zone center interpolates with the shrinking boundary")
+    zone_transition_probe.call("_advance_zone", 124.5)
+    var final_zone: Dictionary = zone_transition_probe.call("get_zone_snapshot")
+    _check(bool(final_zone["final"]) and int(final_zone["phase"]) == 4, "large elapsed time carries through every safe-zone phase")
+    _check(is_equal_approx(float(final_zone["radius"]), 20.0), "long-frame recovery reaches the correct final-zone radius")
+    zone_transition_probe.free()
     print("SMOKE_STAGE: before_safe_zone_visual_lookup")
     var zone_boundary_probe = safe_zone.get_node_or_null("SafeZoneBoundary")
     print("SMOKE_STAGE: after_safe_zone_boundary_lookup")
