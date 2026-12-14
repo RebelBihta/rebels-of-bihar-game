@@ -438,8 +438,11 @@ func _physics_process(delta: float) -> void:
             state = "ENGAGE"
             if distance > STOP_RANGE:
                 move_direction = Vector3(to_target.x, 0.0, to_target.z).normalized()
-            if distance <= FIRE_RANGE and fire_cooldown <= 0.0 and not is_reloading and magazine_ammo > 0:
-                _fire_at_target()
+        # Keep firing independent from the movement/tactical branch. Previously
+        # FLANK and SUPPORT movement could suppress shots until bots were within
+        # 9 metres, despite the intended 22 metre weapon range.
+        if distance <= FIRE_RANGE and fire_cooldown <= 0.0 and not is_reloading and magazine_ammo > 0:
+            _fire_at_target()
         if not is_reloading and magazine_ammo <= 0 and reserve_ammo > 0:
             _begin_reload()
     else:
