@@ -146,8 +146,18 @@ func _build_visual() -> void:
                         child.visible = false
                 _play_enemy_animation(["idle", "idle_armed", "mixamo.com"])
             else:
-                candidate.queue_free()
-                push_warning("Enemy soldier GLB has no animated locomotion rig; using articulated procedural soldier.")
+                # Keep the repository's textured human GLB for offline enemies too.
+                # The asset is static, so do not pretend it has limb animation;
+                # retain the existing movement/AI while avoiding the cartoon proxy.
+                imported_soldier = candidate
+                imported_soldier.name = "EnemyStaticHumanSoldier"
+                body_visual.add_child(imported_soldier)
+                for visual_child in body_visual.get_children():
+                    if visual_child != imported_soldier:
+                        visual_child.visible = false
+                _apply_enemy_soldier_materials(imported_soldier)
+                _add_box(body_visual, Vector3(0.12, 0.08, 0.42), Vector3(0.18, 1.25, -0.32), dark)
+                push_warning("Enemy soldier GLB has no animated locomotion rig; showing textured human mesh.")
 
     status_label = Label3D.new()
     status_label.name = "EnemyStateLabel"
@@ -158,6 +168,27 @@ func _build_visual() -> void:
     status_label.modulate = Color(1.0, 0.28, 0.2)
     status_label.position = Vector3(0, 2.05, 0)
     add_child(status_label)
+
+
+func _apply_enemy_soldier_materials(root: Node3D) -> void:
+    var pending: Array[Node] = [root]
+    while not pending.is_empty():
+        var node: Node = pending.pop_back()
+        for child in node.get_children():
+            pending.append(child)
+        if not node is MeshInstance3D:
+            continue
+        var mesh_instance := node as MeshInstance3D
+        mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+        for surface_index in range(mesh_instance.get_surface_override_material_count()):
+            var source := mesh_instance.get_surface_override_material(surface_index)
+            if source == null:
+                source = mesh_instance.mesh.surface_get_material(surface_index)
+            if source is StandardMaterial3D:
+                var material := (source as StandardMaterial3D).duplicate() as StandardMaterial3D
+                material.roughness = maxf(material.roughness, 0.72)
+                material.metallic = minf(material.metallic, 0.18)
+                mesh_instance.set_surface_override_material(surface_index, material)
 
 
 func _add_box(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> void:
