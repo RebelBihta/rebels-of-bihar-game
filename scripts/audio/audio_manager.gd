@@ -158,15 +158,22 @@ func _make_stream(kind: String) -> AudioStreamWAV:
     return wav
 
 func shutdown_audio() -> void:
-    # Stop active playback before releasing generated WAV resources. This is
-    # also used by headless regression tests to avoid leaving playback RIDs
-    # alive when the SceneTree exits.
+    # Stop both 2D and 3D playback nodes before releasing generated WAV data.
+    # World footsteps and gunfire use AudioStreamPlayer3D, which must be
+    # explicitly detached and freed as well as ordinary AudioStreamPlayers.
     for child in get_children():
         if child is AudioStreamPlayer:
-            child.stop()
-            child.stream = null
-            remove_child(child)
-            child.free()
+            var audio_2d := child as AudioStreamPlayer
+            audio_2d.stop()
+            audio_2d.stream = null
+            remove_child(audio_2d)
+            audio_2d.free()
+        elif child is AudioStreamPlayer3D:
+            var audio_3d := child as AudioStreamPlayer3D
+            audio_3d.stop()
+            audio_3d.stream = null
+            remove_child(audio_3d)
+            audio_3d.free()
     _ambience_player = null
     _streams.clear()
 
