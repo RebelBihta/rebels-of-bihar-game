@@ -33,6 +33,8 @@ void fragment() {
     float broad = value_noise(p * 0.00042);
     float medium = value_noise(p * 0.0024);
     float fine = value_noise(p * 0.012);
+    float micro = value_noise(p * 0.047);
+    float grain = value_noise(p * 0.19);
     float slope = 1.0 - clamp(world_normal.y, 0.0, 1.0);
     float rock_mask = smoothstep(0.20, 0.62, slope);
     float highland_mask = smoothstep(160.0, 520.0, world_position.y);
@@ -43,15 +45,20 @@ void fragment() {
     vec3 dry_soil = vec3(0.42, 0.34, 0.22);
     vec3 rock = vec3(0.39, 0.38, 0.34);
     vec3 high_rock = vec3(0.48, 0.45, 0.39);
-    vec3 wet_soil = vec3(0.20, 0.27, 0.20);
+    vec3 wet_soil = vec3(0.16, 0.23, 0.18);
+    vec3 dusty_grass = vec3(0.48, 0.43, 0.29);
 
-    vec3 base = mix(grass, lush, medium);
-    base = mix(base, dry_soil, smoothstep(0.52, 0.78, broad) * 0.36);
+    vec3 base = mix(grass, lush, medium * 0.82);
+    base = mix(base, dusty_grass, smoothstep(0.48, 0.76, broad) * 0.30);
+    base = mix(base, dry_soil, smoothstep(0.60, 0.82, fine) * 0.20);
     base = mix(base, wet_soil, wetland_mask * 0.28);
     base = mix(base, rock, rock_mask);
     base = mix(base, high_rock, highland_mask * 0.52);
-    base *= 0.90 + fine * 0.18;
+    // Small-scale natural breakup prevents the terrain reading as a flat,
+    // single-colour game plane, while keeping the mobile shader inexpensive.
+    base *= 0.82 + fine * 0.22 + micro * 0.10 + grain * 0.045;
 
     ALBEDO = base;
-    ROUGHNESS = 0.96;
+    ROUGHNESS = clamp(0.88 + micro * 0.11, 0.0, 1.0);
+    SPECULAR = 0.16;
 }
