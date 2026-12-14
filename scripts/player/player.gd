@@ -116,7 +116,7 @@ func _mat(color: Color, emissive: bool = false) -> StandardMaterial3D:
     if emissive:
         m.emission_enabled = true
         m.emission = color
-        m.emission_energy_multiplier = 2.0
+        m.emission_energy_multiplier = 0.45
     return m
 
 
@@ -156,9 +156,9 @@ func _build_model() -> void:
     placeholder_visual = Node3D.new()
     placeholder_visual.name = "FallbackSoldier"
     model.add_child(placeholder_visual)
-    var armor := Color(0.16, 0.18, 0.22)
-    var dark := Color(0.09, 0.1, 0.12)
-    var neon := Color(1.0, 0.1, 0.15)
+    var armor := Color(0.12, 0.16, 0.13)
+    var dark := Color(0.055, 0.065, 0.055)
+    var neon := Color(0.22, 0.29, 0.19)
 
     # Legs (pivot at the hip so they can swing)
     for side in [-1, 1]:
