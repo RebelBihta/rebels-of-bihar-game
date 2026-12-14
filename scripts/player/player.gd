@@ -19,6 +19,10 @@ const COYOTE_TIME := 0.12
 const JUMP_BUFFER_TIME := 0.14
 const RADIUS := 0.35
 const CAM_DISTANCE := 3.4
+const PARACHUTE_SINK_SPEED := -5.2
+const PARACHUTE_FLARE_SPEED := -1.8
+const PARACHUTE_FLARE_HEIGHT := 8.0
+const PARACHUTE_VERTICAL_BRAKE := 26.0
 const WeaponSystemScript := preload("res://scripts/combat/weapon_system.gd")
 const CombatStatsScript := preload("res://scripts/combat/combat_stats.gd")
 const PlayerInventoryScript := preload("res://scripts/inventory/player_inventory.gd")
@@ -763,9 +767,15 @@ func _process(delta: float) -> void:
         var bob := absf(sin(gait_phase)) * 0.012 * gait_weight
         imported_soldier.position.y = bob + sin(anim_time * 1.8) * 0.003 * (1.0 - gait_weight)
         imported_soldier.position.x = sin(gait_phase) * 0.008 * gait_weight
-        var forward_lean := -0.018 * gait_weight * (1.0 if speed > WALK_SPEED * 1.35 else 0.45)
+        var sprinting := speed > WALK_SPEED * 1.35
+        var forward_lean := -0.018 * gait_weight * (1.0 if sprinting else 0.45)
+        # A subtle counter-rotation sells weight transfer without the large
+        # vertical bounce that made the unrigged GLB look like it was hovering.
+        var shoulder_roll := -sin(gait_phase) * 0.016 * gait_weight
+        var combat_sway := 0.004 if combat_aim_pose else 0.010
         imported_soldier.rotation.x = lerpf(imported_soldier.rotation.x, forward_lean, minf(1.0, delta * 5.0))
-        imported_soldier.rotation.z = lerpf(imported_soldier.rotation.z, -sin(gait_phase) * 0.012 * gait_weight, minf(1.0, delta * 5.0))
+        imported_soldier.rotation.z = lerpf(imported_soldier.rotation.z, shoulder_roll, minf(1.0, delta * 5.0))
+        imported_soldier.rotation.y = lerpf(imported_soldier.rotation.y, sin(gait_phase * 0.5) * combat_sway * gait_weight, minf(1.0, delta * 4.0))
     if imported_soldier != null and not imported_static_soldier:
         var animation_found := false
         if landing_recovery_timer > 0.0:
@@ -890,8 +900,11 @@ func _process_drop(delta: float) -> void:
     if parachute_deployed:
         # Flare near the ground to soften touchdown and avoid a harsh prone-looking impact.
         var ground_distance := _distance_to_ground_below()
-        var target_sink_speed := -2.0 if ground_distance <= 7.0 else -5.2
-        velocity.y = move_toward(velocity.y, target_sink_speed, 10.0 * delta)
+        # A canopy must arrest freefall quickly enough after opening at the
+        # 42 m safety window; the previous 10 m/s² brake could not slow the
+        # player before touchdown when the fall had reached terminal speed.
+        var target_sink_speed := PARACHUTE_FLARE_SPEED if ground_distance <= PARACHUTE_FLARE_HEIGHT else PARACHUTE_SINK_SPEED
+        velocity.y = move_toward(velocity.y, target_sink_speed, PARACHUTE_VERTICAL_BRAKE * delta)
     else:
         velocity.y = maxf(velocity.y - gravity * delta, -34.0)
 

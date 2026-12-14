@@ -810,6 +810,10 @@ func _update_weapon_visual() -> void:
         weapon_visual.scale = Vector3(1.06, 1.0, 1.12)
     else:
         weapon_visual.scale = Vector3.ONE
+    # Scale the rifle around its pistol-grip contact point, not its receiver
+    # origin. Without this compensation the pistol/SMG variants visibly slide
+    # out of the right hand when their model scale changes.
+    weapon_visual.position = WEAPON_GRIP_SOCKET_OFFSET * weapon_visual.scale
 
 
 func add_reserve_ammo(weapon_id: String, amount: int) -> bool:

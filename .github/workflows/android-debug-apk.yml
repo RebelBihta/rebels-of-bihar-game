@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: ["rebel/physics-floor-stability"]
+    branches: ["rebel/physics-floor-stability", "rebel/aircraft-drop-alignment"]
     paths:
       - "scripts/**"
       - "scenes/**"
