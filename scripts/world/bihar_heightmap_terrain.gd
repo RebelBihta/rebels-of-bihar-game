@@ -4,11 +4,11 @@ extends Node3D
 ## Import data offline and place files under res://assets/maps/bihar/.
 ## Heightmap: black=lowest, white=highest. Keep matching geographic bounds for both images.
 
-@export_file("*.png") var heightmap_path := "res://assets/maps/bihar/bihta_dem.png"
-@export_file("*.png", "*.jpg", "*.jpeg", "*.webp") var satellite_texture_path := "res://assets/maps/bihar/bihta_satellite.png"
-@export_file("*.json") var metadata_path := "res://assets/maps/bihar/bihta_dem_metadata.json"
-@export_range(256.0, 12000.0, 64.0) var world_size_m := 4096.0
-@export_range(10.0, 1200.0, 5.0) var vertical_scale_m := 260.0
+@export_file("*.png") var heightmap_path := "res://assets/maps/bihar/bihar_world_dem.png"
+@export_file("*.png", "*.jpg", "*.jpeg", "*.webp") var satellite_texture_path := "res://assets/maps/bihar/bihar_world_albedo.png"
+@export_file("*.json") var metadata_path := "res://assets/maps/bihar/bihar_world_metadata.json"
+@export_range(256.0, 12000.0, 64.0) var world_size_m := 6000.0
+@export_range(10.0, 1200.0, 5.0) var vertical_scale_m := 280.0
 @export_range(33, 513, 2) var grid_resolution := 257
 @export_range(1, 8, 1) var chunks_per_axis := 4
 @export var generate_collision := true
@@ -24,6 +24,7 @@ func _ready() -> void:
         var parsed = JSON.parse_string(FileAccess.get_file_as_string(metadata_path))
         if parsed is Dictionary:
             world_size_m = float(parsed.get("world_size_m", world_size_m))
+            vertical_scale_m = float(parsed.get("vertical_scale_m", vertical_scale_m))
             var dem_info = parsed.get("dem", {})
             if dem_info is Dictionary:
                 vertical_scale_m = float(dem_info.get("vertical_scale_m", vertical_scale_m))
