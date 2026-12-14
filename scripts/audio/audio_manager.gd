@@ -24,7 +24,7 @@ func audio_self_test() -> Dictionary:
     var report := {}
     for bus_name in REQUIRED_BUSES:
         report["bus_" + bus_name] = AudioServer.get_bus_index(bus_name) >= 0
-    for kind in ["ui_click", "footstep", "gunfire", "reload", "impact", "pickup", "zone_warning", "ambience", "lobby_music"]:
+    for kind in ["ui_click", "footstep", "gunfire", "reload", "impact", "pickup", "zone_warning", "ambience", "lobby_music", "match_music", "victory_sting", "defeat_sting"]:
         report["stream_" + kind] = _get_stream(kind) != null
     return report
 
@@ -92,7 +92,7 @@ func play_sfx_3d(kind: String, world_position: Vector3, max_distance: float = 24
     player.play()
 
 func play_music(kind: String = "lobby") -> void:
-    var stream_kind := "lobby_music"
+    var stream_kind := "match_music" if kind == "match" else "lobby_music"
     if is_instance_valid(_music_player) and _music_player.playing and _music_player.stream == _get_stream(stream_kind):
         return
     stop_music()
@@ -174,6 +174,15 @@ func _make_stream(kind: String) -> AudioStreamWAV:
         "lobby_music":
             duration = 12.0
             frequency = 55.0
+        "match_music":
+            duration = 10.0
+            frequency = 49.0
+        "victory_sting":
+            duration = 3.8
+            frequency = 65.41
+        "defeat_sting":
+            duration = 2.8
+            frequency = 46.25
         _:
             push_warning("Unknown procedural audio type: " + kind)
             return null
@@ -230,6 +239,23 @@ func _make_stream(kind: String) -> AudioStreamWAV:
                 var pulse_env := pow(maxf(0.0, sin(TAU * 1.333 * t)), 8.0)
                 var pulse := sin(TAU * 440.0 * t) * pulse_env * 0.018
                 sample = (pad + upper + bass) * chord_env + pulse
+            "match_music":
+                # Tense, low-register pulse for the live battlefield; seamless loop.
+                var beat := pow(maxf(0.0, sin(TAU * 2.0 * p * 10.0)), 5.0)
+                var drone := sin(TAU * 49.0 * t) * 0.12 + sin(TAU * 73.42 * t) * 0.055
+                var alarm := sin(TAU * 196.0 * t) * beat * 0.035
+                var sub := sin(TAU * 36.7 * t) * 0.10
+                sample = drone + alarm + sub
+            "victory_sting":
+                # Original rising heroic triad, then a warm sustained resolve.
+                env = pow(maxf(0.0, 1.0 - p), 0.48)
+                var rise := sin(TAU * lerpf(392.0, 587.33, p) * t)
+                var fifth := sin(TAU * 783.99 * t) * 0.32
+                var resolve := sin(TAU * 523.25 * t) * 0.25
+                sample = (rise * 0.24 + fifth * 0.12 + resolve * 0.10) * env
+            "defeat_sting":
+                env = pow(maxf(0.0, 1.0 - p), 0.7)
+                sample = (sin(TAU * 46.25 * t) * 0.24 + sin(TAU * 69.3 * t) * 0.12) * env
         sample = clampf(sample, -0.82, 0.82)
         pcm.encode_s16(i * 2, int(round(sample * 32767.0)))
     var wav := AudioStreamWAV.new()
@@ -237,7 +263,7 @@ func _make_stream(kind: String) -> AudioStreamWAV:
     wav.mix_rate = SAMPLE_RATE
     wav.stereo = false
     wav.data = pcm
-    if kind == "ambience" or kind == "lobby_music":
+    if kind == "ambience" or kind == "lobby_music" or kind == "match_music":
         wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
         wav.loop_begin = 0
         wav.loop_end = frames
