@@ -454,7 +454,7 @@ func _physics_process(delta: float) -> void:
         elif horizontal_speed > 0.25:
             _play_enemy_animation(["walk", "locomotion"])
         elif state == "ENGAGE" or state == "FLANK":
-            _play_enemy_animation(["aim", "rifle", "combat", "idle"])
+            _play_enemy_animation(["attack", "fire", "shoot", "aim", "rifle", "combat", "idle"])
         else:
             _play_enemy_animation(["idle", "Idle"])
     else:
