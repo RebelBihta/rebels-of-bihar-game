@@ -979,6 +979,7 @@ func _run_tests() -> void:
     _check(match_flow.phase == "WON", "eliminating every offline hostile declares the player champion")
     _check(scene.get("game_over_title").text == "BIHAR KE BAADSHAAH", "winner screen displays the official Bihar victory identity")
     _check(scene.get("game_over_tagline").text == "REBELS NEVER FALLS" and scene.get("game_over_tagline").visible, "winner screen displays the official Rebels Never Falls tagline")
+    _check(scene.get("game_over_crown").visible, "winner screen reveals the royal Bihar crown emblem")
     _check(scene.has_method("_retry_practice"), "winner and defeat result screens expose the rematch scene-reload action")
     _check(match_flow.final_placement == 1 and match_flow.eliminations == 8, "local match result records first place and eight offline bot eliminations")
     _check(match_flow.local_score == 190, "winner receives local-only placement and elimination score")
