@@ -65,7 +65,7 @@ jobs:
           set -o pipefail
           # Run the 3D scene with Mesa/llvmpipe under Xvfb rather than Godot's
           # dummy headless renderer, which has a known MeshInstance3D teardown bug.
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --path . --quit-after 3 res://scenes/gameplay/test_ground.tscn 2>&1 | tee /tmp/godot-match.log
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --verbose --path . --quit-after 3 res://scenes/gameplay/test_ground.tscn 2>&1 | tee /tmp/godot-match.log
 
       - name: Phase 2 gameplay regression suite
         shell: bash
