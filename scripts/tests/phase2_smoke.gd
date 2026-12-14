@@ -877,6 +877,7 @@ func _run_tests() -> void:
 
     player.start_drop()
     _check(bool(player.get("drop_active")), "drop test starts")
+    _check(float(player.global_position.y) > float(player.spawn_point.y) + 100.0, "airdrop spawns well above the sampled terrain instead of using a fixed altitude")
     _check(bool(player.deploy_parachute()), "parachute can be deployed")
     _check(bool(player.get("parachute_deployed")), "parachute state becomes active")
 
