@@ -36,4 +36,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/maps/bihar/*_dem.png assets/maps/bihar/*_satellite.png assets/maps/bihar/*_dem_metadata.json
           git commit -m "Add playable Bihar regional battleground terrain" || echo "No changes to commit."
-          git push
+          git pull --rebase origin rebel/physics-floor-stability
+          git push origin HEAD:rebel/physics-floor-stability
