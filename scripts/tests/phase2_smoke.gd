@@ -78,6 +78,7 @@ func _run_tests() -> void:
     var map_probe = battle_map_script.new()
     _check(map_probe.has_method("_build_regional_3d_landmarks"), "regional 3D map exposes landmark construction")
     var landmark_root := Node3D.new()
+    root.add_child(landmark_root)
     var landmark_terrain = terrain_script.new()
     map_probe.call("_build_regional_3d_landmarks", landmark_root, landmark_terrain)
     _check(landmark_root.get_child_count() == 18, "regional 3D overview builds nine landmark markers and nine labels")
@@ -225,7 +226,9 @@ func _run_tests() -> void:
         _check(route_vertices.size() >= 18, "regional route uses a sampled terrain-conforming ribbon mesh")
     print("SMOKE_STAGE: regional_layout_checks_complete")
     print("SMOKE_STAGE: freeing_landmark_root")
-    landmark_root.free()
+    landmark_root.queue_free()
+    await process_frame
+    await process_frame
     print("SMOKE_STAGE: freeing_landmark_terrain")
     landmark_terrain.free()
     print("SMOKE_STAGE: regional_probe_cleanup_complete")
@@ -267,7 +270,8 @@ func _run_tests() -> void:
     var final_zone: Dictionary = zone_transition_probe.call("get_zone_snapshot")
     _check(bool(final_zone["final"]) and int(final_zone["phase"]) == 4, "large elapsed time carries through every safe-zone phase")
     _check(is_equal_approx(float(final_zone["radius"]), 20.0), "long-frame recovery reaches the correct final-zone radius")
-    zone_transition_probe.free()
+    zone_transition_probe.queue_free()
+    await process_frame
     print("SMOKE_STAGE: before_safe_zone_visual_lookup")
     var zone_boundary_probe = safe_zone.get_node_or_null("SafeZoneBoundary")
     print("SMOKE_STAGE: after_safe_zone_boundary_lookup")
@@ -919,7 +923,7 @@ func _run_tests() -> void:
     # This releases Area3D RIDs (loot pickups) and scene-owned resources cleanly.
     print("SMOKE_STAGE: scene_teardown_begin")
     root.remove_child(scene)
-    scene.free()
+    scene.queue_free()
     await process_frame
     await process_frame
     print("SMOKE_STAGE: scene_teardown_complete")
