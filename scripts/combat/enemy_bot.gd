@@ -41,6 +41,7 @@ var flank_side := 1.0
 var body_visual: Node3D
 var imported_soldier: Node3D
 var enemy_weapon_socket: Node3D
+var enemy_rifle_muzzle_light: OmniLight3D
 var imported_animation_player: AnimationPlayer
 var imported_animation_name := ""
 var imported_skeleton: Skeleton3D
@@ -197,6 +198,14 @@ func _attach_static_enemy_rifle(root: Node3D) -> void:
     var grip := BoxMesh.new()
     grip.size = Vector3(0.09, 0.19, 0.11)
     _add_rifle_part(rifle, grip, Vector3(0.0, -0.16, 0.16), Color(0.035, 0.042, 0.045))
+    enemy_rifle_muzzle_light = OmniLight3D.new()
+    enemy_rifle_muzzle_light.name = "EnemyMuzzleFlash"
+    enemy_rifle_muzzle_light.position = Vector3(0.0, 0.015, -0.70)
+    enemy_rifle_muzzle_light.light_color = Color(1.0, 0.58, 0.22)
+    enemy_rifle_muzzle_light.light_energy = 2.8
+    enemy_rifle_muzzle_light.omni_range = 3.2
+    enemy_rifle_muzzle_light.visible = false
+    rifle.add_child(enemy_rifle_muzzle_light)
 
 
 func _estimate_static_enemy_grip(root: Node3D) -> Vector3:
@@ -543,6 +552,15 @@ func _physics_process(delta: float) -> void:
         body_visual.rotation.y = lerp_angle(body_visual.rotation.y, face_target, minf(1.0, 8.0 * delta))
 
     move_and_slide()
+    # The imported soldier mesh is static, but its weapon still tracks the
+    # target's vertical angle so shots do not look like a level-floating rifle.
+    if enemy_weapon_socket != null and is_instance_valid(target):
+        var aim_delta := target.global_position + Vector3.UP * 0.95 - (global_position + Vector3.UP * 1.48)
+        var flat_distance := Vector2(aim_delta.x, aim_delta.z).length()
+        var desired_pitch := clampf(atan2(aim_delta.y, maxf(flat_distance, 0.05)), deg_to_rad(-24.0), deg_to_rad(28.0))
+        enemy_weapon_socket.rotation.x = lerpf(enemy_weapon_socket.rotation.x, desired_pitch, minf(1.0, delta * 9.0))
+    if enemy_rifle_muzzle_light != null:
+        enemy_rifle_muzzle_light.visible = attack_animation_timer > 0.12
     footstep_cooldown = maxf(0.0, footstep_cooldown - delta)
     var horizontal_speed := Vector2(velocity.x, velocity.z).length()
     if is_on_floor() and horizontal_speed > 0.65 and footstep_cooldown <= 0.0:
