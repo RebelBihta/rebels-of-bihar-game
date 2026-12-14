@@ -1550,7 +1550,7 @@ func _spawn_enemy_loot(enemy: Node3D) -> void:
     pickup.name = "EnemyDrop_" + str(enemy.name)
     var drop_position := enemy.global_position
     drop_position.y = _terrain_height_at(drop_position.x, drop_position.z)
-    pickup.global_position = drop_position
+    pickup.position = drop_position
     pickup.pickup_collected.connect(_on_pickup_collected)
     add_child(pickup)
 
