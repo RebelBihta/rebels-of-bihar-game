@@ -42,6 +42,10 @@ var body_visual: Node3D
 var imported_soldier: Node3D
 var imported_animation_player: AnimationPlayer
 var imported_animation_name := ""
+var imported_skeleton: Skeleton3D
+var fallback_leg_pivots: Array[Node3D] = []
+var fallback_arm_pivots: Array[Node3D] = []
+var locomotion_clock := 0.0
 var squad_role := "ASSAULT"
 var last_known_target_position := Vector3.ZERO
 var target_memory_timer := 0.0
@@ -102,24 +106,47 @@ func _build_visual() -> void:
     _add_box(body_visual, Vector3(0.48, 0.58, 0.28), Vector3(0, 1.28, 0), armor)
     _add_sphere(body_visual, 0.17, Vector3(0, 1.68, 0), dark)
     _add_box(body_visual, Vector3(0.38, 0.18, 0.22), Vector3(0, 1.04, -0.19), dark)
-    _add_box(body_visual, Vector3(0.10, 0.50, 0.10), Vector3(-0.31, 1.27, -0.02), fabric)
-    _add_box(body_visual, Vector3(0.10, 0.50, 0.10), Vector3(0.31, 1.27, -0.02), fabric)
-    _add_box(body_visual, Vector3(0.14, 0.68, 0.14), Vector3(-0.13, 0.38, 0), dark)
-    _add_box(body_visual, Vector3(0.14, 0.68, 0.14), Vector3(0.13, 0.38, 0), dark)
+    for side in [-1.0, 1.0]:
+        var arm_pivot := Node3D.new()
+        arm_pivot.position = Vector3(0.31 * side, 1.48, -0.015)
+        body_visual.add_child(arm_pivot)
+        _add_box(arm_pivot, Vector3(0.10, 0.50, 0.10), Vector3(0.0, -0.25, 0.0), fabric)
+        fallback_arm_pivots.append(arm_pivot)
+        var leg_pivot := Node3D.new()
+        leg_pivot.position = Vector3(0.13 * side, 0.72, 0.0)
+        body_visual.add_child(leg_pivot)
+        _add_box(leg_pivot, Vector3(0.14, 0.68, 0.14), Vector3(0.0, -0.34, 0.0), dark)
+        _add_box(leg_pivot, Vector3(0.16, 0.12, 0.22), Vector3(0.0, -0.64, -0.045), dark)
+        fallback_leg_pivots.append(leg_pivot)
     _add_box(body_visual, Vector3(0.12, 0.08, 0.42), Vector3(0.18, 1.25, -0.32), dark)
 
     var soldier_resource := load("res://soldier_human.glb")
     if soldier_resource is PackedScene:
         var soldier_instance := (soldier_resource as PackedScene).instantiate()
         if soldier_instance is Node3D:
-            imported_soldier = soldier_instance as Node3D
-            imported_soldier.name = "EnemyRealisticSoldier"
-            body_visual.add_child(imported_soldier)
-            for child in body_visual.get_children():
-                if child != imported_soldier and child is MeshInstance3D:
-                    child.visible = false
-            imported_animation_player = _find_animation_player(imported_soldier)
-            _play_enemy_animation(["idle", "Idle", "armed"])
+            var candidate := soldier_instance as Node3D
+            var candidate_skeleton := _find_skeleton(candidate)
+            var candidate_player := _find_animation_player(candidate)
+            var has_locomotion := false
+            if candidate_player != null:
+                for clip_name in candidate_player.get_animation_list():
+                    var clip_lower := str(clip_name).to_lower()
+                    if clip_lower.contains("idle") or clip_lower.contains("walk") or clip_lower.contains("run") or clip_lower.contains("locomotion"):
+                        has_locomotion = true
+                        break
+            if candidate_skeleton != null and candidate_player != null and has_locomotion:
+                imported_soldier = candidate
+                imported_soldier.name = "EnemyAnimatedSoldier"
+                body_visual.add_child(imported_soldier)
+                imported_skeleton = candidate_skeleton
+                imported_animation_player = candidate_player
+                for child in body_visual.get_children():
+                    if child != imported_soldier:
+                        child.visible = false
+                _play_enemy_animation(["idle", "idle_armed", "mixamo.com"])
+            else:
+                candidate.queue_free()
+                push_warning("Enemy soldier GLB has no animated locomotion rig; using articulated procedural soldier.")
 
     status_label = Label3D.new()
     status_label.name = "EnemyStateLabel"
@@ -404,20 +431,30 @@ func _physics_process(delta: float) -> void:
         footstep_cooldown = 0.48 if horizontal_speed > 3.2 else 0.68
         footsteps_emitted.emit(global_position)
         AudioManager.play_sfx_3d("footstep", global_position, 24.0)
-    body_visual.position.y = 0.025 * sin(Time.get_ticks_msec() * 0.004 + float(get_instance_id() % 17))
+    # Keep the collision root planted. Animate articulated limbs instead of
+    # bobbing the entire visual body, which made bots appear to hover.
+    locomotion_clock += delta * (6.0 if horizontal_speed > 3.2 else 4.0)
     if imported_animation_player != null:
         if is_reloading:
             _play_enemy_animation(["reload", "reloading"])
         elif not is_on_floor():
             _play_enemy_animation(["jump", "fall", "air"])
-        elif Vector2(velocity.x, velocity.z).length() > 3.2:
+        elif horizontal_speed > 3.2:
             _play_enemy_animation(["run", "sprint", "jog"])
-        elif Vector2(velocity.x, velocity.z).length() > 0.25:
+        elif horizontal_speed > 0.25:
             _play_enemy_animation(["walk", "locomotion"])
         elif state == "ENGAGE" or state == "FLANK":
             _play_enemy_animation(["aim", "rifle", "combat", "idle"])
         else:
             _play_enemy_animation(["idle", "Idle"])
+    else:
+        var stride := sin(locomotion_clock) * clampf(horizontal_speed / CHASE_SPEED, 0.0, 1.0) * 0.62 if is_on_floor() else 0.0
+        for i in range(fallback_leg_pivots.size()):
+            fallback_leg_pivots[i].rotation.x = stride if i == 0 else -stride
+        for i in range(fallback_arm_pivots.size()):
+            var arm_swing := -stride * 0.55 if i == 0 else stride * 0.55
+            var rifle_ready := state in ["ENGAGE", "FLANK", "SUPPORT", "RELOAD"]
+            fallback_arm_pivots[i].rotation.x = lerpf(arm_swing, -0.92 if i == 0 else -1.08, 0.82 if rifle_ready else 0.0)
     if status_label != null:
         status_label.text = "%s · %s · %02d/%02d" % [squad_role, state, magazine_ammo, reserve_ammo]
 
