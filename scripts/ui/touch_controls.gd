@@ -4,6 +4,9 @@ extends Control
 ## Layout scales with the viewport and releases all held actions when the app loses focus.
 
 signal look_delta(delta_pixels: Vector2)
+signal vehicle_exit_requested
+
+var vehicle_mode: bool = false
 
 const BASE_WIDTH := 1280.0
 const BASE_HEIGHT := 720.0
@@ -20,7 +23,11 @@ var buttons: Array[Dictionary] = [
     {"name": "FIRE", "action": "fire", "rel": Vector2(1, 1), "off": Vector2(-235, -210), "radius": 50.0, "sticky": false, "touch": -1, "on": false},
     {"name": "SWAP", "action": "weapon_next", "rel": Vector2(1, 1), "off": Vector2(-290, -205), "radius": 34.0, "sticky": false, "touch": -1, "on": false},
     {"name": "RELOAD", "action": "reload", "rel": Vector2(1, 1), "off": Vector2(-290, -320), "radius": 34.0, "sticky": false, "touch": -1, "on": false},
-    {"name": "PRONE", "action": "prone", "rel": Vector2(1, 1), "off": Vector2(-405, -95), "radius": 34.0, "sticky": false, "touch": -1, "on": false}
+    {"name": "PRONE", "action": "prone", "rel": Vector2(1, 1), "off": Vector2(-405, -95), "radius": 34.0, "sticky": false, "touch": -1, "on": false},
+    {"name": "GAS", "action": "vehicle_accelerate", "rel": Vector2(1, 1), "off": Vector2(-105, -150), "radius": 52.0, "sticky": false, "touch": -1, "on": false, "vehicle_only": true},
+    {"name": "BRAKE", "action": "vehicle_brake", "rel": Vector2(1, 1), "off": Vector2(-105, -275), "radius": 43.0, "sticky": false, "touch": -1, "on": false, "vehicle_only": true},
+    {"name": "HANDBRK", "action": "vehicle_handbrake", "rel": Vector2(1, 1), "off": Vector2(-235, -275), "radius": 38.0, "sticky": false, "touch": -1, "on": false, "vehicle_only": true},
+    {"name": "EXIT", "action": "vehicle_exit", "rel": Vector2(1, 1), "off": Vector2(-235, -150), "radius": 40.0, "sticky": false, "touch": -1, "on": false, "vehicle_only": true}
 ]
 
 var stick_touch: int = -1
@@ -34,6 +41,9 @@ func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_IGNORE
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     resized.connect(queue_redraw)
+    for action in ["vehicle_accelerate", "vehicle_brake", "vehicle_handbrake"]:
+        if not InputMap.has_action(action):
+            InputMap.add_action(action)
 
 
 func _notification(what: int) -> void:
@@ -43,6 +53,12 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
     release_all()
+
+
+func set_vehicle_mode(enabled: bool) -> void:
+    vehicle_mode = enabled
+    release_all()
+    queue_redraw()
 
 
 func release_all() -> void:
@@ -82,6 +98,8 @@ func _input(event: InputEvent) -> void:
 
 func _touch_down(index: int, pos: Vector2) -> void:
     for b in buttons:
+        if bool(b.get("vehicle_only", false)) != vehicle_mode:
+            continue
         if pos.distance_to(_center(b)) <= _button_radius(b) * 1.25:
             # Ignore a second finger on an already-held button; never steal the
             # first finger's ownership or leave a virtual action stuck.
@@ -149,6 +167,10 @@ func _set_move(v: Vector2) -> void:
 
 
 func _set_action(action: String, strength: float) -> void:
+    if action == "vehicle_exit":
+        if strength > 0.0:
+            vehicle_exit_requested.emit()
+        return
     if strength > 0.0:
         Input.action_press(action, strength)
     else:
@@ -166,6 +188,8 @@ func _draw() -> void:
     draw_circle(knob, KNOB_RADIUS * scale_ui, Color(RED.r, RED.g, RED.b, 0.35))
     draw_arc(knob, KNOB_RADIUS * scale_ui, 0.0, TAU, 32, RED, 2.0 * scale_ui)
     for b in buttons:
+        if bool(b.get("vehicle_only", false)) != vehicle_mode:
+            continue
         var c := _center(b)
         var r := _button_radius(b)
         var fill := Color(RED.r, RED.g, RED.b, 0.45) if b["on"] else Color(1, 1, 1, 0.1)
