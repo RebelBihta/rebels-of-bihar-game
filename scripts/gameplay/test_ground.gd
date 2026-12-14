@@ -423,20 +423,23 @@ func _build_selected_region_world() -> void:
         "PATNA":
             _label("PATNA  /  GANDHI MAIDAN DISTRICT", Vector3(0, 8, -260))
             _box(Vector3(0, 0, -240), Vector3(360, 1.2, 280), Color(0.24, 0.34, 0.25), Vector3.ZERO, false)
+            # Wide Ganga water body and a traversable river crossing make the riverfront a real combat landmark.
+            _box(Vector3(0, 0, 760), Vector3(2300, 2.0, 360), Color(0.08, 0.24, 0.34), Vector3.ZERO, false)
+            _box(Vector3(0, 0, 760), Vector3(900, 7.0, 22), Color(0.34, 0.36, 0.38), Vector3.ZERO, true)
             for row in range(3):
                 for column in range(5):
                     var x := (float(column) - 2.0) * 150.0
                     var z := -560.0 - float(row) * 145.0
-                    _box(Vector3(x, 0, z), Vector3(92, 28 + float((row + column) % 4) * 13, 78), concrete)
+                    _box(Vector3(x, 0, z), Vector3(52, 14 + float((row + column) % 4) * 5, 46), concrete)
             _box(Vector3(0, 0, 240), Vector3(520, 5, 24), Color(0.36, 0.38, 0.39), Vector3.ZERO, true)
-            _label("GANGA RIVERFRONT  /  SETU APPROACH", Vector3(0, 18, 275))
+            _label("GANGA RIVERFRONT  /  SETU APPROACH", Vector3(0, 18, 480))
         "VAISHALI":
             _label("VAISHALI  /  ASHOKA PILLAR", Vector3(0, 8, -230))
             var pillar_root := Node3D.new()
             pillar_root.position = Vector3(0, _terrain_height_at(0, -220), -220)
             add_child(pillar_root)
-            _detail_cylinder(pillar_root, Vector3(0, 390, 0), 24, 780, Color(0.78, 0.68, 0.5), 0.15)
-            _detail_cylinder(pillar_root, Vector3(0, 805, 0), 48, 65, Color(0.85, 0.77, 0.6), 0.1)
+            _detail_cylinder(pillar_root, Vector3(0, 6.0, 0), 0.62, 12.0, Color(0.78, 0.68, 0.5), 0.15)
+            _detail_cylinder(pillar_root, Vector3(0, 12.45, 0), 1.05, 0.9, Color(0.85, 0.77, 0.6), 0.1)
             for row in range(3):
                 for column in range(4):
                     _box(Vector3((float(column) - 1.5) * 110.0, 0, -430.0 - float(row) * 100.0), Vector3(76, 16, 64), Color(0.48, 0.32, 0.22))
@@ -454,32 +457,33 @@ func _build_selected_region_world() -> void:
             add_child(tower_root)
             for index in range(5):
                 var x := (float(index) - 2.0) * 145.0
-                _detail_cylinder(tower_root, Vector3(x, 250, 0), 13, 500, Color(0.34, 0.38, 0.39), 0.4)
-                _box(Vector3(x, 0, -320), Vector3(54, 48, 48), Color(0.75, 0.18, 0.15))
+                _detail_cylinder(tower_root, Vector3(x, 13.0, 0), 0.85, 26.0, Color(0.34, 0.38, 0.39), 0.4)
+                _box(Vector3(x, 0, -320), Vector3(16, 2.0, 16), Color(0.75, 0.18, 0.15))
             _box(Vector3(0, 0, 260), Vector3(800, 2, 420), Color(0.22, 0.31, 0.2), Vector3.ZERO, false)
         "BODH_GAYA":
             _label("BODH GAYA  /  MAHABODHI TEMPLE", Vector3(0, 8, -260))
             for tier in range(6):
-                var width := 150.0 - float(tier) * 18.0
-                _box(Vector3(0, 42.0 + float(tier) * 58.0, -300), Vector3(width, 58, width), Color(0.66, 0.56, 0.42))
-            _box(Vector3(0, 0, -300), Vector3(260, 8, 260), Color(0.42, 0.38, 0.31))
+                var width := 48.0 - float(tier) * 5.0
+                _box(Vector3(0, 4.0 + float(tier) * 8.0, -300), Vector3(width, 8.0, width), Color(0.66, 0.56, 0.42))
+            _box(Vector3(0, 0, -300), Vector3(78, 4, 78), Color(0.42, 0.38, 0.31))
             for index in range(8):
-                _box(Vector3((float(index) - 3.5) * 90.0, 0, -540), Vector3(44, 24, 44), Color(0.52, 0.47, 0.37))
+                _box(Vector3((float(index) - 3.5) * 28.0, 0, -410), Vector3(12, 8, 12), Color(0.52, 0.47, 0.37))
         "SASARAM":
             _label("SASARAM  /  SHER SHAH SURI TOMB DISTRICT", Vector3(0, 8, -250))
-            _box(Vector3(0, 0, -300), Vector3(310, 22, 310), Color(0.38, 0.34, 0.29))
-            _box(Vector3(0, 100, -300), Vector3(145, 180, 145), Color(0.62, 0.47, 0.34))
+            _box(Vector3(0, 0, -300), Vector3(86, 4, 86), Color(0.38, 0.34, 0.29))
+            _box(Vector3(0, 24, -300), Vector3(34, 38, 34), Color(0.62, 0.47, 0.34))
+            _box(Vector3(0, 45, -300), Vector3(28, 8, 28), Color(0.68, 0.57, 0.43))
             for side in [-1.0, 1.0]:
-                _box(Vector3(side * 112.0, 70, -300), Vector3(28, 130, 28), Color(0.62, 0.47, 0.34))
-            _box(Vector3(0, 0, -540), Vector3(680, 3, 80), Color(0.25, 0.33, 0.35), Vector3.ZERO, false)
+                _box(Vector3(side * 22.0, 15, -300), Vector3(5, 28, 5), Color(0.62, 0.47, 0.34))
+            _box(Vector3(0, 0, -450), Vector3(180, 3, 42), Color(0.25, 0.33, 0.35), Vector3.ZERO, false)
         "ROHTAS":
             _label("ROHTAS  /  ROHTASGARH FORT", Vector3(0, 8, -250))
-            _box(Vector3(0, 90, -430), Vector3(780, 180, 38), Color(0.39, 0.37, 0.33))
-            _box(Vector3(0, 90, 350), Vector3(780, 180, 38), Color(0.39, 0.37, 0.33))
-            _box(Vector3(-370, 90, -40), Vector3(38, 180, 780), Color(0.39, 0.37, 0.33))
-            _box(Vector3(370, 90, -40), Vector3(38, 180, 780), Color(0.39, 0.37, 0.33))
+            _box(Vector3(0, 9, -430), Vector3(780, 18, 14), Color(0.39, 0.37, 0.33))
+            _box(Vector3(0, 9, 350), Vector3(780, 18, 14), Color(0.39, 0.37, 0.33))
+            _box(Vector3(-370, 9, -40), Vector3(14, 18, 780), Color(0.39, 0.37, 0.33))
+            _box(Vector3(370, 9, -40), Vector3(14, 18, 780), Color(0.39, 0.37, 0.33))
             for side in [-1.0, 1.0]:
-                _box(Vector3(side * 300.0, 0, -40), Vector3(90, 115, 90), Color(0.44, 0.41, 0.36))
+                _box(Vector3(side * 300.0, 0, -40), Vector3(36, 24, 36), Color(0.44, 0.41, 0.36))
         _:
             _label("BIHAR REGIONAL TRAINING ARENA", Vector3(0, 8, -240))
 
