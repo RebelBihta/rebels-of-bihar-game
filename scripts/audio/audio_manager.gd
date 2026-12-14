@@ -285,7 +285,9 @@ func shutdown_audio() -> void:
     for child in get_children():
         if child is AudioStreamPlayer or child is AudioStreamPlayer3D:
             child.stop()
-            child.queue_free()
+            # Shutdown runs during _exit_tree; queued frees may not be flushed
+            # before headless CI exits, leaving AudioStreamPlaybackWAV in ObjectDB.
+            child.free()
     _streams.clear()
 
 func _exit_tree() -> void:
