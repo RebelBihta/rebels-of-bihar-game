@@ -641,7 +641,7 @@ func _physics_process(delta: float) -> void:
     velocity.x = hv.x
     velocity.z = hv.y
 
-    var wants_combat_facing := weapon_system != null and (weapon_system.aiming or combat_aim_pose)
+    var wants_combat_facing: bool = weapon_system != null and (weapon_system.aiming or combat_aim_pose)
     if wants_combat_facing:
         # When ADS/firing, turn the soldier toward the camera aim direction
         # even while standing still; otherwise shots travel sideways from the body.
