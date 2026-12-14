@@ -520,8 +520,9 @@ func _build_regional_poi_pillar(world_root: Node3D, terrain: Node3D, poi_name: S
     pillar.name = "AshokaPillar"
     pillar.mesh = pillar_mesh
     pillar.position.y = 380.0
-    pillar.material_override = StandardMaterial3D.new()
-    pillar.material_override.albedo_color = Color(0.78, 0.67, 0.48)
+    var pillar_material := StandardMaterial3D.new()
+    pillar_material.albedo_color = Color(0.78, 0.67, 0.48)
+    pillar.material_override = pillar_material
     root.add_child(pillar)
 
 
