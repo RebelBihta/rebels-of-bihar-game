@@ -40,6 +40,7 @@ var cover_target := Vector3.ZERO
 var flank_side := 1.0
 var body_visual: Node3D
 var imported_soldier: Node3D
+var enemy_weapon_socket: Node3D
 var imported_animation_player: AnimationPlayer
 var imported_animation_name := ""
 var imported_skeleton: Skeleton3D
@@ -156,7 +157,7 @@ func _build_visual() -> void:
                     if visual_child != imported_soldier:
                         visual_child.visible = false
                 _apply_enemy_soldier_materials(imported_soldier)
-                _add_box(body_visual, Vector3(0.12, 0.08, 0.42), Vector3(0.18, 1.25, -0.32), dark)
+                _attach_static_enemy_rifle(imported_soldier)
                 push_warning("Enemy soldier GLB has no animated locomotion rig; showing textured human mesh.")
 
     status_label = Label3D.new()
@@ -168,6 +169,77 @@ func _build_visual() -> void:
     status_label.modulate = Color(1.0, 0.28, 0.2)
     status_label.position = Vector3(0, 2.05, 0)
     add_child(status_label)
+
+
+func _attach_static_enemy_rifle(root: Node3D) -> void:
+    # The repository GLB is currently unrigged. Attach the rifle at an estimated
+    # right-hand grip point instead of drawing a floating weapon across the chest.
+    enemy_weapon_socket = Node3D.new()
+    enemy_weapon_socket.name = "StaticRightHandWeaponSocket"
+    root.add_child(enemy_weapon_socket)
+    enemy_weapon_socket.position = _estimate_static_enemy_grip(root)
+    enemy_weapon_socket.rotation = Vector3(deg_to_rad(-5.0), 0.0, deg_to_rad(4.0))
+
+    var rifle := Node3D.new()
+    rifle.name = "EnemyRifle"
+    enemy_weapon_socket.add_child(rifle)
+    var receiver := BoxMesh.new()
+    receiver.size = Vector3(0.12, 0.13, 0.58)
+    _add_rifle_part(rifle, receiver, Vector3(0.0, 0.0, 0.0), Color(0.045, 0.055, 0.065))
+    var barrel := CylinderMesh.new()
+    barrel.top_radius = 0.022
+    barrel.bottom_radius = 0.028
+    barrel.height = 0.42
+    _add_rifle_part(rifle, barrel, Vector3(0.0, 0.015, -0.48), Color(0.10, 0.12, 0.13), Vector3(PI * 0.5, 0.0, 0.0))
+    var stock := BoxMesh.new()
+    stock.size = Vector3(0.10, 0.11, 0.22)
+    _add_rifle_part(rifle, stock, Vector3(0.0, -0.005, 0.36), Color(0.07, 0.08, 0.075))
+    var grip := BoxMesh.new()
+    grip.size = Vector3(0.09, 0.19, 0.11)
+    _add_rifle_part(rifle, grip, Vector3(0.0, -0.16, 0.16), Color(0.035, 0.042, 0.045))
+
+
+func _estimate_static_enemy_grip(root: Node3D) -> Vector3:
+    var found_bounds := false
+    var combined := AABB()
+    var pending: Array[Node] = [root]
+    var inverse_root := root.global_transform.affine_inverse()
+    while not pending.is_empty():
+        var node: Node = pending.pop_back()
+        for child in node.get_children():
+            pending.append(child)
+        if not node is MeshInstance3D:
+            continue
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            continue
+        var relative_transform := inverse_root * mesh_instance.global_transform
+        var mesh_bounds := mesh_instance.get_aabb() * relative_transform
+        if not found_bounds:
+            combined = mesh_bounds
+            found_bounds = true
+        else:
+            combined = combined.merge(mesh_bounds)
+    if not found_bounds or combined.size.length() < 0.05:
+        return Vector3(0.30, 1.18, -0.28)
+    return Vector3(
+        combined.position.x + combined.size.x * 0.66,
+        combined.position.y + combined.size.y * 0.66,
+        combined.position.z + combined.size.z * 0.38
+    )
+
+
+func _add_rifle_part(parent: Node3D, mesh: Mesh, at: Vector3, color: Color, rotation: Vector3 = Vector3.ZERO) -> void:
+    var part := MeshInstance3D.new()
+    part.mesh = mesh
+    part.position = at
+    part.rotation = rotation
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.72
+    material.metallic = 0.18
+    part.material_override = material
+    parent.add_child(part)
 
 
 func _apply_enemy_soldier_materials(root: Node3D) -> void:
