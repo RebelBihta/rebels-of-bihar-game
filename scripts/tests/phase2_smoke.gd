@@ -80,7 +80,7 @@ func _run_tests() -> void:
         var previous_region := str(game_settings.get("selected_map_region"))
         var regions := ["BIHTA", "PATNA", "VAISHALI", "NALANDA", "RAJGIR", "BODH_GAYA", "SASARAM", "ROHTAS"]
         for region in regions:
-            var region_key := region.to_lower()
+            var region_key: String = str(region).to_lower()
             game_settings.set("selected_map_region", region)
             var regional_probe = terrain_script.new()
             root.add_child(regional_probe)
