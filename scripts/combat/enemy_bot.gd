@@ -48,6 +48,15 @@ var target_memory_timer := 0.0
 var damage_reaction_timer := 0.0
 var status_label: Label3D
 var footstep_cooldown := 0.0
+var combat_enabled := false
+
+
+func set_combat_active(enabled: bool) -> void:
+    combat_enabled = enabled
+    if enabled and not is_instance_valid(target):
+        var players := get_tree().get_nodes_in_group("player")
+        if not players.is_empty():
+            target = players[0] as Node3D
 
 
 func _ready() -> void:
@@ -280,6 +289,9 @@ func _find_cover_position() -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+    if not combat_enabled:
+        velocity = Vector3.ZERO
+        return
     if not is_instance_valid(target):
         var players := get_tree().get_nodes_in_group("player")
         if players.is_empty():
