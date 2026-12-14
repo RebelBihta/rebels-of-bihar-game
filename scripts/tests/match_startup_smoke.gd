@@ -33,8 +33,8 @@ func _run() -> void:
     # triangle changes its contact normal. Verify the actual ground gap with a
     # physics ray instead of treating that one-frame state as a fall-through.
     var ground_query := PhysicsRayQueryParameters3D.create(
-        spawned_player.global_position + Vector3.UP * 0.25,
-        spawned_player.global_position + Vector3.DOWN * 20.0,
+        spawned_player.global_position + Vector3.UP * 5.0,
+        spawned_player.global_position + Vector3.DOWN * 10.0,
         1
     )
     ground_query.exclude = [spawned_player.get_rid()]
