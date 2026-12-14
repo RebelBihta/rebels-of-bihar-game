@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform vec4 fallback_tint : source_color = vec4(0.34, 0.40, 0.25, 1.0);
+uniform sampler2D terrain_albedo : source_color, filter_linear_mipmap_anisotropic;
+uniform bool use_terrain_albedo = false;
 
 varying vec3 world_position;
 varying vec3 world_normal;
@@ -49,6 +51,9 @@ void fragment() {
     vec3 dusty_grass = vec3(0.48, 0.43, 0.29);
 
     vec3 base = mix(grass, lush, medium * 0.82);
+    if (use_terrain_albedo) {
+        base = texture(terrain_albedo, UV).rgb;
+    }
     base = mix(base, dusty_grass, smoothstep(0.48, 0.76, broad) * 0.30);
     base = mix(base, dry_soil, smoothstep(0.60, 0.82, fine) * 0.20);
     base = mix(base, wet_soil, wetland_mask * 0.28);
@@ -57,6 +62,8 @@ void fragment() {
     // Small-scale natural breakup prevents the terrain reading as a flat,
     // single-colour game plane, while keeping the mobile shader inexpensive.
     base *= 0.82 + fine * 0.22 + micro * 0.10 + grain * 0.045;
+    base = mix(base, rock, rock_mask * 0.32);
+    base = mix(base, wet_soil, wetland_mask * 0.12);
 
     ALBEDO = base;
     ROUGHNESS = clamp(0.88 + micro * 0.11, 0.0, 1.0);
