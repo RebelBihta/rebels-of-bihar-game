@@ -43,7 +43,7 @@ func play_sfx(kind: String) -> void:
         return
     _prune_players()
     if _active_2d.size() >= MAX_2D_PLAYERS:
-        var oldest := _active_2d.pop_front()
+        var oldest: AudioStreamPlayer = _active_2d.pop_front() as AudioStreamPlayer
         if is_instance_valid(oldest):
             oldest.stop()
             oldest.queue_free()
@@ -67,7 +67,7 @@ func play_sfx_3d(kind: String, world_position: Vector3, max_distance: float = 24
         return
     _prune_players()
     if _active_3d.size() >= MAX_3D_PLAYERS:
-        var oldest := _active_3d.pop_front()
+        var oldest: AudioStreamPlayer3D = _active_3d.pop_front() as AudioStreamPlayer3D
         if is_instance_valid(oldest):
             oldest.stop()
             oldest.queue_free()
