@@ -130,7 +130,7 @@ func _build_launch_hologram() -> Control:
     camera.fov = 34.0
     camera.current = true
     world.add_child(camera)
-    camera.look_at(Vector3.ZERO, Vector3.UP)
+    # Camera3D faces -Z by default; it already points at the origin from this position.
 
     var key := DirectionalLight3D.new()
     key.rotation_degrees = Vector3(-28.0, -35.0, 0.0)
