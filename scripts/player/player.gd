@@ -641,7 +641,12 @@ func _physics_process(delta: float) -> void:
     velocity.x = hv.x
     velocity.z = hv.y
 
-    if hv.length() > 0.2:
+    var wants_combat_facing := weapon_system != null and (weapon_system.aiming or combat_aim_pose)
+    if wants_combat_facing:
+        # When ADS/firing, turn the soldier toward the camera aim direction
+        # even while standing still; otherwise shots travel sideways from the body.
+        model.rotation.y = lerp_angle(model.rotation.y, yaw, minf(1.0, 10.0 * delta))
+    elif hv.length() > 0.2:
         var face := atan2(-hv.x, -hv.y)
         model.rotation.y = lerp_angle(model.rotation.y, face, minf(1.0, 12.0 * delta))
 
@@ -739,6 +744,14 @@ func _process(delta: float) -> void:
     var target_scale := PRONE_HEIGHT / STAND_HEIGHT if prone else (CROUCH_HEIGHT / STAND_HEIGHT if crouching else 1.0)
     model.scale.y = lerpf(model.scale.y, target_scale, minf(1.0, 12.0 * delta))
     if imported_static_soldier and imported_soldier != null:
+        if weapon_socket != null and weapon_socket_mode == "STATIC_HUMAN_GRIP":
+            # The static GLB has no hand bone, but keep the attached rifle
+            # pitched with the over-shoulder camera so elevated/low targets
+            # do not leave the barrel visually level while aiming.
+            var pitch_target := deg_to_rad(clampf(pitch_deg, -32.0, 24.0))
+            if not combat_aim_pose:
+                pitch_target *= 0.62
+            weapon_socket.rotation.x = lerpf(weapon_socket.rotation.x, pitch_target, minf(1.0, delta * 8.0))
         # Restrained body bob and weight shift keep the textured model grounded
         # without pretending the unrigged GLB has limb animation clips.
         var gait_weight := clampf(speed / SPRINT_SPEED, 0.0, 1.0) if is_on_floor() else 0.08
