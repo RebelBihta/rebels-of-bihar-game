@@ -935,6 +935,15 @@ func _run_tests() -> void:
     # Tear down the complete match scene before exiting the SceneTree test.
     # This releases Area3D RIDs (loot pickups) and scene-owned resources cleanly.
     print("SMOKE_STAGE: scene_teardown_begin")
+    # Disable every live Area3D before removing the match from the tree. This
+    # flushes its physics-server registration before object destruction.
+    var live_areas := scene.find_children("*", "Area3D", true, false)
+    for area in live_areas:
+        area.set("monitoring", false)
+        area.set("monitorable", false)
+        area.set("collision_layer", 0)
+        area.set("collision_mask", 0)
+    await physics_frame
     root.remove_child(scene)
     scene.queue_free()
     await process_frame
