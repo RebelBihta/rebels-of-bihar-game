@@ -136,3 +136,16 @@ func _make_stream(kind: String) -> AudioStreamWAV:
         wav.loop_begin = 0
         wav.loop_end = frames
     return wav
+
+func shutdown_audio() -> void:
+    # Stop active playback before releasing generated WAV resources. This is
+    # also used by headless regression tests to avoid leaving playback RIDs
+    # alive when the SceneTree exits.
+    for child in get_children():
+        if child is AudioStreamPlayer:
+            child.stop()
+            child.stream = null
+            remove_child(child)
+            child.free()
+    _ambience_player = null
+    _streams.clear()
