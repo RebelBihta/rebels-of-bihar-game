@@ -260,6 +260,7 @@ func _run_tests() -> void:
     var initial_zone: Dictionary = safe_zone.call("get_zone_snapshot")
     print("SMOKE_STAGE: safe_zone_snapshot_read")
     _check(bool(initial_zone["waiting"]) and not bool(initial_zone["final"]) and is_equal_approx(float(initial_zone["radius"]), 90.0), "safe zone begins with a 90 metre warning phase")
+    _check(not bool(safe_zone.get("match_active")), "safe zone remains paused before live match begins")
 
     # Exercise zone progression with both normal elapsed time and a long hitch.
     var zone_probe_script = load("res://scripts/battle_royale/safe_zone.gd")
@@ -940,6 +941,7 @@ func _run_tests() -> void:
     _check(player.has_method("deploy_parachute"), "manual parachute override remains available after automatic deployment")
     player.emit_signal("drop_landed")
     _check(match_flow.phase == "ACTIVE", "landing activates the combat phase")
+    _check(bool(safe_zone.get("match_active")), "safe zone countdown and damage begin only after player landing")
     for active_bot in enemy_bots:
         _check(bool(active_bot.get("combat_enabled")), "enemy AI activates only when the match goes live")
     _check(bool(squadmates[0].combat_enabled), "squad AI enables combat support after player landing")
@@ -976,6 +978,7 @@ func _run_tests() -> void:
         match_bot.apply_damage(500.0)
     _check(match_flow.phase == "WON", "eliminating every offline hostile declares the player champion")
     _check(scene.get("game_over_title").text == "CHAMPION", "winner screen displays the champion result")
+    _check(scene.get("game_over_layer").find_child("*", true, false) != null, "match result overlay remains available for rematch interaction")
     _check(match_flow.final_placement == 1 and match_flow.eliminations == 8, "local match result records first place and eight offline bot eliminations")
     _check(match_flow.local_score == 190, "winner receives local-only placement and elimination score")
     _check(match_flow.get_result_summary().contains("SQUAD") and match_flow.get_result_summary().contains("LOCAL SCORE 190"), "result summary reports queue size and local test score")
