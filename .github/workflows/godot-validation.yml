@@ -59,6 +59,15 @@ jobs:
             exit 1
           fi
 
+      - name: Lobby selection and Deploy transition
+        shell: bash
+        run: |
+          set -o pipefail
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --verbose --path . --script res://scripts/tests/lobby_deploy_smoke.gd 2>&1 | tee /tmp/godot-lobby.log
+          if grep -E "ERROR:|LOBBY_DEPLOY_FAIL|SCRIPT ERROR|Parse Error|Failed to load script|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-lobby.log; then
+            exit 1
+          fi
+
       - name: Offline match scene startup and graceful shutdown
         shell: bash
         run: |
