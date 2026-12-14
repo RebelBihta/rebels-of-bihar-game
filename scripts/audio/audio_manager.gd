@@ -8,6 +8,8 @@ const MAX_2D_PLAYERS := 10
 const MAX_3D_PLAYERS := 18
 var _streams: Dictionary = {}
 var _ambience_player: AudioStreamPlayer
+var _music_player: AudioStreamPlayer
+var _music_tween: Tween
 var _active_2d: Array[AudioStreamPlayer] = []
 var _active_3d: Array[AudioStreamPlayer3D] = []
 var _last_played_ms: Dictionary = {}
@@ -22,7 +24,7 @@ func audio_self_test() -> Dictionary:
     var report := {}
     for bus_name in REQUIRED_BUSES:
         report["bus_" + bus_name] = AudioServer.get_bus_index(bus_name) >= 0
-    for kind in ["ui_click", "footstep", "gunfire", "reload", "impact", "pickup", "zone_warning", "ambience"]:
+    for kind in ["ui_click", "footstep", "gunfire", "reload", "impact", "pickup", "zone_warning", "ambience", "lobby_music"]:
         report["stream_" + kind] = _get_stream(kind) != null
     return report
 
@@ -89,6 +91,30 @@ func play_sfx_3d(kind: String, world_position: Vector3, max_distance: float = 24
     )
     player.play()
 
+func play_music(kind: String = "lobby") -> void:
+    var stream_kind := "lobby_music"
+    if is_instance_valid(_music_player) and _music_player.playing and _music_player.stream == _get_stream(stream_kind):
+        return
+    stop_music()
+    _music_player = AudioStreamPlayer.new()
+    _music_player.name = "CinematicMusic_" + kind
+    _music_player.stream = _get_stream(stream_kind)
+    _music_player.bus = "Music"
+    _music_player.volume_db = -36.0
+    add_child(_music_player)
+    _music_player.play()
+    _music_tween = create_tween()
+    _music_tween.tween_property(_music_player, "volume_db", -13.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+func stop_music() -> void:
+    if is_instance_valid(_music_tween):
+        _music_tween.kill()
+        _music_tween = null
+    if is_instance_valid(_music_player):
+        _music_player.stop()
+        _music_player.queue_free()
+        _music_player = null
+
 func start_ambience() -> void:
     if is_instance_valid(_ambience_player) and _ambience_player.playing:
         return
@@ -145,6 +171,9 @@ func _make_stream(kind: String) -> AudioStreamWAV:
         "ambience":
             duration = 4.0
             frequency = 55.0
+        "lobby_music":
+            duration = 12.0
+            frequency = 55.0
         _:
             push_warning("Unknown procedural audio type: " + kind)
             return null
@@ -184,6 +213,22 @@ func _make_stream(kind: String) -> AudioStreamWAV:
             "ambience":
                 # Integer-cycle harmonics guarantee a click-free loop seam.
                 sample = sin(TAU * 3.0 * p) * 0.055 + sin(TAU * 7.0 * p) * 0.022 + sin(TAU * 11.0 * p) * 0.012
+            "lobby_music":
+                # Original 80 BPM sci-fi orchestral pad with a restrained minor-key progression.
+                var chord_index := mini(int(p * 4.0), 3)
+                var chord_roots := [55.0, 65.41, 73.42, 49.0]
+                var root_hz: float = chord_roots[chord_index]
+                var chord_phase := fposmod(p * 4.0, 1.0)
+                var edge := minf(chord_phase, 1.0 - chord_phase)
+                var chord_env := smoothstep(0.0, 0.12, edge)
+                var pad := sin(TAU * root_hz * t) * 0.11
+                pad += sin(TAU * root_hz * 1.5 * t) * 0.055
+                pad += sin(TAU * root_hz * 2.0 * t) * 0.026
+                var upper := sin(TAU * root_hz * 3.0 * t + 0.35) * 0.018
+                var bass := sin(TAU * root_hz * 0.5 * t) * 0.12
+                var pulse_env := pow(maxf(0.0, sin(TAU * 1.333 * t)), 8.0)
+                var pulse := sin(TAU * 440.0 * t) * pulse_env * 0.018
+                sample = (pad + upper) * chord_env + bass + pulse
         sample = clampf(sample, -0.82, 0.82)
         pcm.encode_s16(i * 2, int(round(sample * 32767.0)))
     var wav := AudioStreamWAV.new()
@@ -191,13 +236,14 @@ func _make_stream(kind: String) -> AudioStreamWAV:
     wav.mix_rate = SAMPLE_RATE
     wav.stereo = false
     wav.data = pcm
-    if kind == "ambience":
+    if kind == "ambience" or kind == "lobby_music":
         wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
         wav.loop_begin = 0
         wav.loop_end = frames
     return wav
 
 func shutdown_audio() -> void:
+    stop_music()
     stop_ambience()
     for player in _active_2d:
         if is_instance_valid(player):
