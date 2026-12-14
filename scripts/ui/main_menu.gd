@@ -11,6 +11,7 @@ var _launch_tagline: Control
 var _launch_progress: ProgressBar
 var _launch_hint: Control
 var _launch_line: ColorRect
+var _launch_sweep: ColorRect
 
 
 func _ready() -> void:
@@ -33,6 +34,15 @@ func _build_launch_screen() -> void:
     glow.rotation = -0.16
     glow.name = "LaunchGlow"
     add_child(glow)
+
+    var sweep := ColorRect.new()
+    sweep.color = Color(0.82, 0.08, 0.12, 0.10)
+    sweep.position = Vector2(-420, 0)
+    sweep.size = Vector2(180, 720)
+    sweep.rotation = -0.16
+    sweep.name = "LaunchSweep"
+    _launch_sweep = sweep
+    add_child(sweep)
 
     var top_line := ColorRect.new()
     top_line.color = UIStyle.RED
@@ -93,6 +103,8 @@ func _build_launch_screen() -> void:
 
 
 func _play_launch_sequence() -> void:
+    var sweep_tween := create_tween()
+    sweep_tween.tween_property(_launch_sweep, "position:x", get_viewport_rect().size.x + 300.0, 2.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
     var tween := create_tween()
     tween.set_parallel(true)
     tween.tween_property(_launch_line, "size:x", 1280.0, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -101,6 +113,7 @@ func _play_launch_sequence() -> void:
     tween.tween_property(_launch_tagline, "modulate:a", 1.0, 0.6).set_delay(0.95)
     tween.tween_property(_launch_progress, "modulate:a", 1.0, 0.25).set_delay(1.0)
     tween.tween_property(_launch_hint, "modulate:a", 1.0, 0.4).set_delay(1.1)
+    tween.tween_property(_launch_title, "scale", Vector2(1.025, 1.025), 1.2).set_delay(0.7)
     tween.set_parallel(false)
     tween.tween_property(_launch_progress, "value", 100.0, 0.8)
     await tween.finished
