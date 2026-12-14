@@ -700,7 +700,7 @@ func _run_tests() -> void:
     for cover_piece in combat_cover:
         _check(cover_piece is StaticBody3D and cover_piece.get_child_count() >= 2, "combat cover has visible geometry and static collision")
     var enemy_bots: Array[Node] = get_nodes_in_group("enemy_bot")
-    _check(enemy_bots.size() == 2, "two offline enemy patrol bots spawn in the Bihta practice area")
+    _check(enemy_bots.size() == 8, "eight offline enemy patrol bots spawn across the Bihta practice area")
     for enemy_bot in enemy_bots:
         _check(enemy_bot.has_method("_has_line_of_sight") and enemy_bot.has_method("_fire_at_target"), "enemy bot includes line-of-sight and hitscan combat logic")
         _check(enemy_bot.is_in_group("damageable") and enemy_bot.has_method("apply_damage"), "enemy bot can be hit by the player weapon system")
