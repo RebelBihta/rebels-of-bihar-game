@@ -640,9 +640,9 @@ func _process(delta: float) -> void:
         elif combat_reload_pose:
             animation_found = _play_soldier_animation(["reload", "reloading", "rifle_reload"])
         elif combat_fire_pose_time > 0.0:
-            animation_found = _play_soldier_animation(["fire", "shoot", "rifle_shoot"])
+            animation_found = _play_soldier_animation(["fire", "shoot", "rifle_shoot", "attack", "special"])
         elif combat_aim_pose:
-            animation_found = _play_soldier_animation(["aim_rifle", "rifle_aim", "armed_idle", "aim"])
+            animation_found = _play_soldier_animation(["aim_rifle", "rifle_aim", "armed_idle", "aim", "idle"])
         elif not is_on_floor():
             animation_found = _play_soldier_animation(["jump", "fall", "air"])
         elif speed > WALK_SPEED * 1.35:
