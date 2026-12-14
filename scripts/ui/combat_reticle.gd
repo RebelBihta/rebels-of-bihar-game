@@ -3,6 +3,7 @@ extends Control
 
 var weapon_system
 var hit_flash_time: float = 0.0
+var shot_flash_time: float = 0.0
 var idle_color := Color(1.0, 0.25, 0.32, 0.92)
 var hit_color := Color(1.0, 0.9, 0.72, 1.0)
 
@@ -17,10 +18,18 @@ func setup(weapons) -> void:
     weapon_system = weapons
     if weapons != null and weapons.has_signal("hit_confirmed"):
         weapons.hit_confirmed.connect(_on_hit_confirmed)
+    if weapons != null and weapons.has_signal("shot_fired"):
+        weapons.shot_fired.connect(_on_shot_fired)
 
 
 func _process(delta: float) -> void:
     hit_flash_time = maxf(0.0, hit_flash_time - delta)
+    shot_flash_time = maxf(0.0, shot_flash_time - delta)
+    queue_redraw()
+
+
+func _on_shot_fired() -> void:
+    shot_flash_time = 0.12
     queue_redraw()
 
 
@@ -43,6 +52,9 @@ func _draw() -> void:
     for direction in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
         draw_line(center + direction * gap, center + direction * (gap + length), color, thickness, true)
     draw_circle(center, 1.6, color)
+    if shot_flash_time > 0.0:
+        var pulse := 15.0 + (0.12 - shot_flash_time) * 70.0
+        draw_arc(center, pulse, 0.0, TAU, 36, Color(1.0, 0.62, 0.22, shot_flash_time / 0.12), 2.0, true)
     if hit_flash_time > 0.0:
         var marker := 8.0
         draw_line(center + Vector2(-marker, -marker), center + Vector2(-3.0, -3.0), hit_color, 2.0, true)
