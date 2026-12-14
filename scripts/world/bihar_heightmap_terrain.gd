@@ -118,6 +118,10 @@ func _build_terrain_chunk(chunk_x: int, chunk_z: int, x_start: int, x_end: int, 
                 concave_shape.set_faces(terrain_faces)
                 if concave_shape.get_faces().size() >= 3:
                     terrain_shape = concave_shape
+        # DEM triangle winding and imported raster orientation can differ. Static
+        # concave terrain must answer raycasts from either side while spawn settles.
+        if terrain_shape is ConcavePolygonShape3D:
+            terrain_shape.backface_collision = true
         collision.shape = terrain_shape
         if terrain_shape == null:
             push_error("Failed to create Bihar terrain collision shape for chunk %d,%d" % [chunk_x, chunk_z])
