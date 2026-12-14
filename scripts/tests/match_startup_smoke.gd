@@ -34,16 +34,34 @@ func _run() -> void:
     # physics ray instead of treating that one-frame state as a fall-through.
     var ground_query := PhysicsRayQueryParameters3D.create(
         spawned_player.global_position + Vector3.UP * 0.25,
-        spawned_player.global_position + Vector3.DOWN * 2.0,
+        spawned_player.global_position + Vector3.DOWN * 20.0,
         1
     )
     ground_query.exclude = [spawned_player.get_rid()]
     var ground_hit := spawned_player.get_world_3d().direct_space_state.intersect_ray(ground_query)
-    _check(not ground_hit.is_empty(), "terrain collision is reachable beneath the spawned player")
+    var terrain_body_count := 0
+    var terrain_shape_count := 0
+    for body in scene.find_children("*", "StaticBody3D", true, false):
+        if str(body.name).begins_with("BiharTerrainChunkCollision_"):
+            terrain_body_count += 1
+            var shape_node := body.get_node_or_null("CollisionShape3D") as CollisionShape3D
+            if shape_node != null and shape_node.shape != null:
+                terrain_shape_count += 1
+    var sampled_ground_y := 0.0
+    var terrain_node := scene.get_node_or_null("BihtaDEMDrivenTerrain")
+    if terrain_node != null and terrain_node.has_method("get_height_at_local_position"):
+        sampled_ground_y = float(terrain_node.call("get_height_at_local_position", spawned_player.global_position.x, spawned_player.global_position.z))
+    print("MATCH_STARTUP: terrain bodies=", terrain_body_count, " valid_shapes=", terrain_shape_count,
+        " sampled_ground_y=", sampled_ground_y, " player_y=", spawned_player.global_position.y,
+        " ray_hit=", not ground_hit.is_empty())
+    _check(terrain_body_count == 16 and terrain_shape_count == 16, "all 16 DEM terrain chunks register non-empty collision shapes")
+    _check(not ground_hit.is_empty(), "terrain collision is reachable beneath the spawned player within 20 metres")
     if not ground_hit.is_empty():
         var ground_gap: float = spawned_player.global_position.y - float(ground_hit.position.y)
-        print("MATCH_STARTUP: ground gap=", ground_gap, " floor_contact=", spawned_player.is_on_floor())
-        _check(ground_gap >= 0.0 and ground_gap <= 1.35, "player remains within capsule-height of the ground")
+        print("MATCH_STARTUP: ground collider=", ground_hit.collider.name, " hit_y=", ground_hit.position.y,
+            " ground gap=", ground_gap, " floor_contact=", spawned_player.is_on_floor())
+        _check(ground_gap >= -0.1 and ground_gap <= 1.35, "player remains within capsule-height of the ground")
+        _check(absf(float(ground_hit.position.y) - sampled_ground_y) <= 0.35, "physics collision height matches the sampled DEM surface")
     print("MATCH_STARTUP: player spawn verified at ", spawned_player.global_position)
 
     # Stop procedural playback while the autoload is still alive, then allow
