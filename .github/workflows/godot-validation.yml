@@ -59,13 +59,16 @@ jobs:
             exit 1
           fi
 
-      - name: Offline match scene startup
+      - name: Offline match scene startup and graceful shutdown
         shell: bash
         run: |
           set -o pipefail
-          # Run the 3D scene with Mesa/llvmpipe under Xvfb rather than Godot's
-          # dummy headless renderer, which has a known MeshInstance3D teardown bug.
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --verbose --path . --quit-after 3 res://scenes/gameplay/test_ground.tscn 2>&1 | tee /tmp/godot-match.log
+          # Run the 3D scene with Mesa/llvmpipe under Xvfb, then explicitly stop
+          # procedural audio and free the scene before quitting Godot 4.3.
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --verbose --path . --script res://scripts/tests/match_startup_smoke.gd 2>&1 | tee /tmp/godot-match.log
+          if grep -E "ERROR:|MATCH_STARTUP_FAIL|SCRIPT ERROR|Parse Error|Failed to load script|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-match.log; then
+            exit 1
+          fi
 
       - name: Phase 2 gameplay regression suite
         shell: bash
