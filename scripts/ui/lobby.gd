@@ -18,7 +18,6 @@ var _deploying := false
 var _header_season: Control
 var _header_wallet: Control
 var _header_status: Control
-var _map_region_option: OptionButton
 
 
 func _ready() -> void:
@@ -333,27 +332,10 @@ func _build_map_panel() -> Control:
     map_strip.add_child(map_row)
     var map_info := VBoxContainer.new()
     map_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    map_info.add_child(_eyebrow("MAP 01  /  BIHAR"))
-    map_info.add_child(UIStyle.make_label("PATNA  •  BIHTA  •  NALANDA  •  RAJGIR", 11, Color(0.76, 0.83, 0.91)))
+    map_info.add_child(_eyebrow("MAP 01  /  BIHAR — ONE CONTINUOUS ISLAND"))
+    map_info.add_child(UIStyle.make_label("BIHTA  •  PATNA  •  VAISHALI  •  NALANDA  •  RAJGIR  •  GAYA  •  SASARAM  •  ROHTAS", 10, Color(0.76, 0.83, 0.91)))
     map_row.add_child(map_info)
-    _map_region_option = OptionButton.new()
-    _map_region_option.custom_minimum_size = Vector2(190, 42)
-    _map_region_option.add_theme_font_size_override("font_size", 11)
-    _map_region_option.add_theme_color_override("font_color", Color(0.88, 0.92, 0.98))
-    var map_regions := ["BIHTA", "PATNA", "VAISHALI", "NALANDA", "RAJGIR", "BODH_GAYA", "SASARAM", "ROHTAS"]
-    var selected_index := 0
-    for region in map_regions:
-        var region_key := str(region).to_lower()
-        var available: bool = region == "BIHTA" or ResourceLoader.exists("res://assets/maps/bihar/" + region_key + "_dem.png")
-        if available:
-            _map_region_option.add_item(region.replace("_", " "))
-            _map_region_option.set_item_metadata(_map_region_option.item_count - 1, region)
-            if str(GameSettings.selected_map_region) == region:
-                selected_index = _map_region_option.item_count - 1
-    _map_region_option.select(selected_index)
-    _map_region_option.item_selected.connect(_on_map_region_selected)
-    map_row.add_child(_map_region_option)
-    map_row.add_child(UIStyle.make_label("OFFLINE TRAINING", 10, Color(0.86, 0.2, 0.25)))
+    map_row.add_child(UIStyle.make_label("SINGLE OPEN WORLD", 10, Color(0.35, 0.86, 0.62)))
     box.add_child(map_strip)
     return panel
 
@@ -471,18 +453,10 @@ func _select_team(mode: String) -> void:
         _mode_hint.text = descriptions.get(mode, "SELECT DEPLOYMENT")
 
 
-func _on_map_region_selected(index: int) -> void:
-    if _map_region_option == null or index < 0 or index >= _map_region_option.item_count:
-        return
-    GameSettings.selected_map_region = str(_map_region_option.get_item_metadata(index))
-
-
 func _on_deploy() -> void:
     if _deploying:
         return
     _deploying = true
-    if _map_region_option != null and _map_region_option.selected >= 0:
-        GameSettings.selected_map_region = str(_map_region_option.get_item_metadata(_map_region_option.selected))
     for button in _team_buttons.values():
         button.disabled = true
     var overlay := ColorRect.new()
