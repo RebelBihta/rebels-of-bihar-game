@@ -306,6 +306,12 @@ func _run_tests() -> void:
     _check(player.get("camera") != null, "third-person camera is attached for stance and sprint FOV")
     _check(InputMap.has_action("prone"), "prone stance input action is registered")
     _check(player.has_method("_set_prone") and player.has_method("_set_stance"), "player exposes safe prone/crouch stance transitions")
+    # The regional test scene can place the spawn beneath a landmark roof.
+    # Move to a clear test volume so the standing clearance guard is not
+    # accidentally testing level geometry instead of the stance transition.
+    var stance_test_position: Vector3 = player.global_position
+    player.global_position += Vector3.UP * 20.0
+    await physics_frame
     player.call("_set_prone", true)
     await physics_frame
     _check(bool(player.get("prone")) and not bool(player.get("crouching")), "prone stance is mutually exclusive with crouch")
@@ -316,6 +322,8 @@ func _run_tests() -> void:
     player.call("_set_prone", false)
     await physics_frame
     _check(not bool(player.get("prone")), "player can return from prone stance")
+    player.global_position = stance_test_position
+    await physics_frame
 
     print("SMOKE_STAGE: player_and_zone_checks_complete")
 
