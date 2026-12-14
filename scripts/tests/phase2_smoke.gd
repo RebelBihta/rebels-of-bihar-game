@@ -998,7 +998,7 @@ func _run_tests() -> void:
     var parachute_ground_y: float = float(player.spawn_point.y)
     var ground_query := PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + Vector3.DOWN * 1200.0, 1)
     ground_query.exclude = [player.get_rid()]
-    var ground_hit := player.get_world_3d().direct_space_state.intersect_ray(ground_query)
+    var ground_hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(ground_query)
     if not ground_hit.is_empty():
         parachute_ground_y = float(ground_hit.position.y)
     player.global_position.y = parachute_ground_y + 6.0
