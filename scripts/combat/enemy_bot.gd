@@ -4,6 +4,7 @@ extends CharacterBody3D
 
 signal health_changed(current: float, maximum: float)
 signal eliminated
+signal footsteps_emitted(world_position: Vector3)
 
 const MAX_HEALTH := 100.0
 const WALK_SPEED := 2.8
@@ -46,6 +47,7 @@ var last_known_target_position := Vector3.ZERO
 var target_memory_timer := 0.0
 var damage_reaction_timer := 0.0
 var status_label: Label3D
+var footstep_cooldown := 0.0
 
 
 func _ready() -> void:
@@ -384,6 +386,12 @@ func _physics_process(delta: float) -> void:
         body_visual.rotation.y = lerp_angle(body_visual.rotation.y, face_target, minf(1.0, 8.0 * delta))
 
     move_and_slide()
+    footstep_cooldown = maxf(0.0, footstep_cooldown - delta)
+    var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+    if is_on_floor() and horizontal_speed > 0.65 and footstep_cooldown <= 0.0:
+        footstep_cooldown = 0.48 if horizontal_speed > 3.2 else 0.68
+        footsteps_emitted.emit(global_position)
+        AudioManager.play_sfx_3d("footstep", global_position, 24.0)
     body_visual.position.y = 0.025 * sin(Time.get_ticks_msec() * 0.004 + float(get_instance_id() % 17))
     if imported_animation_player != null:
         if is_reloading:
