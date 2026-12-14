@@ -180,10 +180,10 @@ func _apply_enemy_soldier_materials(root: Node3D) -> void:
             continue
         var mesh_instance := node as MeshInstance3D
         mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-        for surface_index in range(mesh_instance.get_surface_override_material_count()):
-            var source := mesh_instance.get_surface_override_material(surface_index)
-            if source == null:
-                source = mesh_instance.mesh.surface_get_material(surface_index)
+        if mesh_instance.mesh == null:
+            continue
+        for surface_index in range(mesh_instance.mesh.get_surface_count()):
+            var source := mesh_instance.get_active_material(surface_index)
             if source is StandardMaterial3D:
                 var material := (source as StandardMaterial3D).duplicate() as StandardMaterial3D
                 material.roughness = maxf(material.roughness, 0.72)
