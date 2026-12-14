@@ -19,7 +19,7 @@ const EnemyDirectionIndicatorScript := preload("res://scripts/ui/enemy_direction
 const BattleMapScript := preload("res://scripts/ui/battle_map.gd")
 const BiharTerrainScript := preload("res://scripts/world/bihar_heightmap_terrain.gd")
 const MENU_SCENE := "res://scenes/boot/main_menu.tscn"
-const SPAWN := Vector3(0.0, 1.0, 12.0)
+const SPAWN := Vector3(-935.3, 1.0, 958.2)
 
 var player
 var touch
