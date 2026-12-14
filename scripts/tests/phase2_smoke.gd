@@ -531,7 +531,7 @@ func _run_tests() -> void:
     _check(terrain_collision is StaticBody3D and int(terrain_collision.get_meta("collision_sample_step", 0)) == 1, "terrain collision uses full-resolution DEM sampling to match the visible ground")
     _check(bool(terrain_instance.get("_terrain_ready")), "Copernicus DEM height sampler is initialized")
     var satellite_material = near_terrain_chunk.get_active_material(0) if near_terrain_chunk != null else null
-    _check(satellite_material is StandardMaterial3D and satellite_material.albedo_texture != null, "Sentinel-2 satellite image is bound to the terrain material")
+    _check((satellite_material is ShaderMaterial and bool(satellite_material.get_shader_parameter("use_terrain_albedo")) and satellite_material.get_shader_parameter("terrain_albedo") != null) or (satellite_material is StandardMaterial3D and satellite_material.albedo_texture != null), "unified terrain albedo texture is bound through the active terrain material")
     var battle_map = scene.get("battle_map")
     _check(battle_map != null and battle_map.get("satellite_texture") != null, "full-screen tactical map loads the Bihta satellite texture")
     _check(battle_map.has_method("_draw_satellite_map"), "full-screen map provides satellite imagery mode")
