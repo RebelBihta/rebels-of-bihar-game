@@ -967,9 +967,9 @@ func _run_tests() -> void:
         match_bot.apply_damage(500.0)
     _check(match_flow.phase == "WON", "eliminating every offline hostile declares the player champion")
     _check(scene.get("game_over_title").text == "CHAMPION", "winner screen displays the champion result")
-    _check(match_flow.final_placement == 1 and match_flow.eliminations == 2, "local match result records first place and two offline bot eliminations")
-    _check(match_flow.local_score == 130, "winner receives local-only placement and elimination score")
-    _check(match_flow.get_result_summary().contains("SQUAD") and match_flow.get_result_summary().contains("LOCAL SCORE 130"), "result summary reports queue size and local test score")
+    _check(match_flow.final_placement == 1 and match_flow.eliminations == 8, "local match result records first place and eight offline bot eliminations")
+    _check(match_flow.local_score == 190, "winner receives local-only placement and elimination score")
+    _check(match_flow.get_result_summary().contains("SQUAD") and match_flow.get_result_summary().contains("LOCAL SCORE 190"), "result summary reports queue size and local test score")
 
     var game_over_layer = scene.get("game_over_layer")
     stats.apply_damage(500.0)
