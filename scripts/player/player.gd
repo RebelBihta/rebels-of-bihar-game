@@ -513,24 +513,28 @@ func _process(delta: float) -> void:
             landing_recovery_timer = maxf(0.0, landing_recovery_timer - delta)
             if not _play_soldier_animation(["land", "landing", "stand_up", "get_up"]):
                 _play_soldier_animation(["idle", "Idle", "mixamo.com"])
-        var combat_animation_playing := false
-        if prone:
-            combat_animation_playing = _play_soldier_animation(["prone", "lying", "crawling"])
-        elif combat_reload_pose:
-            combat_animation_playing = _play_soldier_animation(["reload", "reloading", "rifle_reload"])
-        elif combat_aim_pose:
-            combat_animation_playing = _play_soldier_animation(["aim", "aim_rifle", "rifle_aim", "armed_idle"])
-        elif combat_fire_pose_time > 0.0:
-            combat_animation_playing = _play_soldier_animation(["fire", "shoot", "rifle_shoot"])
-        if not combat_animation_playing:
-            if not is_on_floor():
-                _play_soldier_animation(["jump", "fall", "air"])
-            elif speed > WALK_SPEED * 1.35:
-                _play_soldier_animation(["run", "sprint", "jog"])
-            elif speed > 0.25:
-                _play_soldier_animation(["walk", "locomotion"])
-            else:
+        elif drop_active and parachute_deployed:
+            if not _play_soldier_animation(["parachute", "glide", "skydiv", "fall", "air"]):
                 _play_soldier_animation(["idle", "Idle", "mixamo.com"])
+        else:
+            var combat_animation_playing := false
+            if prone:
+                combat_animation_playing = _play_soldier_animation(["prone", "lying", "crawling"])
+            elif combat_reload_pose:
+                combat_animation_playing = _play_soldier_animation(["reload", "reloading", "rifle_reload"])
+            elif combat_aim_pose:
+                combat_animation_playing = _play_soldier_animation(["aim", "aim_rifle", "rifle_aim", "armed_idle"])
+            elif combat_fire_pose_time > 0.0:
+                combat_animation_playing = _play_soldier_animation(["fire", "shoot", "rifle_shoot"])
+            if not combat_animation_playing:
+                if not is_on_floor():
+                    _play_soldier_animation(["jump", "fall", "air"])
+                elif speed > WALK_SPEED * 1.35:
+                    _play_soldier_animation(["run", "sprint", "jog"])
+                elif speed > 0.25:
+                    _play_soldier_animation(["walk", "locomotion"])
+                else:
+                    _play_soldier_animation(["idle", "Idle", "mixamo.com"])
     var target_cam := 0.62 if prone else (1.1 if crouching else 1.55)
     cam_rig.position.y = lerpf(cam_rig.position.y, target_cam, minf(1.0, 10.0 * delta))
     if camera != null:
