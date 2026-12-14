@@ -777,17 +777,21 @@ func _run_tests() -> void:
     _check(bridge_deck != null and bridge_deck.mesh != null, "canal bridge deck conforms to sampled terrain")
     _check(bridge_collision != null and bridge_collision is StaticBody3D, "bridge deck has a static collision body")
     _check(scene.find_child("BihtaCanalBridgePier_19_-86", true, false) != null, "canal bridge has a terrain support pier")
+    print("SMOKE_INFRA_PROBE: bridge_begin")
     if bridge_deck != null and bridge_deck.mesh != null:
         var deck_vertices: PackedVector3Array = bridge_deck.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
         _check(deck_vertices.size() >= 400, "bridge deck is subdivided across both axes")
         for deck_vertex in deck_vertices:
             _check(is_equal_approx(deck_vertex.y, float(scene.call("_terrain_height_at", deck_vertex.x, deck_vertex.z)) + 1.0), "bridge deck follows sampled DEM with clearance")
+    print("SMOKE_INFRA_PROBE: bridge_complete")
     for terrain_surface in [rail_ballast, rail_left, rail_right, canal_water]:
+        print("SMOKE_INFRA_PROBE: surface=" + (str(terrain_surface.name) if terrain_surface != null else "null") + "_begin")
         if terrain_surface != null and terrain_surface.mesh != null:
             var surface_vertices: PackedVector3Array = terrain_surface.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
             _check(surface_vertices.size() >= 130, "terrain-following infrastructure has subdivided geometry")
             for surface_vertex in surface_vertices:
                 _check(surface_vertex.y > float(scene.call("_terrain_height_at", surface_vertex.x, surface_vertex.z)), "infrastructure surface remains above sampled terrain")
+        print("SMOKE_INFRA_PROBE: surface_complete")
     _check(scene.find_child("GrassBatch_0", true, false) is MultiMeshInstance3D, "grass clusters are GPU-batched with MultiMesh")
     _check(load("res://shaders/bihta_ground.gdshader") != null, "procedural terrain shader loads")
     var terrain_material_probe = terrain_script.new()
