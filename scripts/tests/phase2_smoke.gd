@@ -248,6 +248,10 @@ func _run_tests() -> void:
     _check(safe_zone != null, "safe zone is spawned")
     print("SMOKE_STAGE: safe_zone_validated")
     _check(is_equal_approx(float(safe_zone.get("START_RADIUS")), 90.0) and is_equal_approx(float(safe_zone.get("FINAL_RADIUS")), 20.0), "safe zone starts broad and closes to a 20 metre final circle")
+    var zone_ring = safe_zone.get("ring_instance") as MeshInstance3D
+    var zone_ring_mesh = safe_zone.get("ring_mesh") as TorusMesh
+    _check(zone_ring != null and is_equal_approx(zone_ring.rotation.x, PI * 0.5), "safe-zone torus is rotated horizontally onto the XZ ground plane")
+    _check(zone_ring_mesh != null and is_equal_approx(zone_ring_mesh.inner_radius, 89.65) and is_equal_approx(zone_ring_mesh.outer_radius, 90.0), "safe-zone boundary is a thin 0.35 metre band, not a filled disc")
     print("SMOKE_STAGE: safe_zone_radii_validated")
     _check(safe_zone.get("STAGE_RADII").size() == 4 and safe_zone.get("STAGE_CENTERS").size() == 4, "safe zone has four staged radius and center targets")
     print("SMOKE_STAGE: safe_zone_stage_arrays_validated")
