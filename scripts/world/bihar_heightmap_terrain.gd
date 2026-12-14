@@ -19,20 +19,7 @@ var _terrain_ready := false
 
 
 func _ready() -> void:
-    var settings := get_node_or_null("/root/GameSettings")
-    if settings != null:
-        var region := str(settings.get("selected_map_region")).to_lower()
-        if region != "" and region != "bihta":
-            var region_root := "res://assets/maps/bihar/" + region
-            var selected_heightmap := region_root + "_dem.png"
-            var selected_satellite := region_root + "_satellite.png"
-            var selected_metadata := region_root + "_dem_metadata.json"
-            if ResourceLoader.exists(selected_heightmap):
-                heightmap_path = selected_heightmap
-                satellite_texture_path = selected_satellite
-                metadata_path = selected_metadata
-            else:
-                push_warning("Selected Bihar region is not installed yet: " + region + "; using Bihta fallback.")
+    # MAP 01 is a single continuous Bihar world. Never swap terrain by district.
     if FileAccess.file_exists(metadata_path):
         var parsed = JSON.parse_string(FileAccess.get_file_as_string(metadata_path))
         if parsed is Dictionary:
