@@ -485,7 +485,7 @@ func _run_tests() -> void:
     _check(near_terrain_chunk != null and float(near_terrain_chunk.visibility_range_end) == 1800.0, "near terrain LOD covers central Bihta gameplay area")
     _check(far_terrain_chunk != null and float(far_terrain_chunk.visibility_range_end) == 5000.0, "far terrain LOD remains visible across the full 6 km map")
     var terrain_collision = scene.find_child("BiharTerrainChunkCollision_1_1", true, false)
-    _check(terrain_collision is StaticBody3D and int(terrain_collision.get_meta("collision_sample_step", 1)) == 2, "large-area terrain collision uses reduced LOD sampling for mobile efficiency")
+    _check(terrain_collision is StaticBody3D and int(terrain_collision.get_meta("collision_sample_step", 0)) == 1, "terrain collision uses full-resolution DEM sampling to match the visible ground")
     _check(bool(terrain_instance.get("_terrain_ready")), "Copernicus DEM height sampler is initialized")
     var satellite_material = near_terrain_chunk.get_active_material(0) if near_terrain_chunk != null else null
     _check(satellite_material is StandardMaterial3D and satellite_material.albedo_texture != null, "Sentinel-2 satellite image is bound to the terrain material")
