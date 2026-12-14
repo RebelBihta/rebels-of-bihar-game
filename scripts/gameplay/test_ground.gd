@@ -1651,8 +1651,8 @@ func _build_hud() -> void:
 
     var enemy_direction_indicator := EnemyDirectionIndicatorScript.new()
     enemy_direction_indicator.name = "EnemyFootstepDirection"
-    enemy_direction_indicator.setup(player)
     hud.add_child(enemy_direction_indicator)
+    enemy_direction_indicator.setup(player)
 
     drive_button = Button.new()
     drive_button.text = "ENTER VEHICLE"
