@@ -146,50 +146,122 @@ func _build_map_panel() -> Control:
     var panel := _panel(0)
     panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     var box := VBoxContainer.new()
-    box.add_theme_constant_override("separation", 12)
+    box.add_theme_constant_override("separation", 8)
     panel.add_child(box)
 
-    box.add_child(_eyebrow("BATTLEFIELD  /  MAP 01"))
-    var map_card := PanelContainer.new()
-    map_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    map_card.custom_minimum_size = Vector2(0, 300)
-    map_card.add_theme_stylebox_override("panel", UIStyle.box(Color(0.06, 0.10, 0.13), Color(0.32, 0.18, 0.2), 8))
-    var map_stack := VBoxContainer.new()
-    map_stack.alignment = BoxContainer.ALIGNMENT_CENTER
-    map_stack.add_theme_constant_override("separation", 10)
-    map_card.add_child(map_stack)
+    var top_row := HBoxContainer.new()
+    top_row.add_child(_eyebrow("LOBBY  /  OPERATOR SHOWCASE"))
+    var spacer := Control.new()
+    spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    top_row.add_child(spacer)
+    top_row.add_child(UIStyle.make_label("●  READY", 11, Color(0.35, 0.86, 0.62)))
+    box.add_child(top_row)
 
-    var map_title := UIStyle.make_label("BIHAR", 44, Color(0.92, 0.94, 0.98))
-    map_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    map_stack.add_child(map_title)
-    var map_sub := UIStyle.make_label("RIVER PLAINS  •  HIGHLANDS  •  RUINS", 12, Color(0.86, 0.2, 0.25))
-    map_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    map_stack.add_child(map_sub)
-    var map_desc := UIStyle.make_label("PATNA  /  BIHTA  /  NALANDA  /  RAJGIR", 13, Color(0.68, 0.76, 0.84))
-    map_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    map_stack.add_child(map_desc)
+    var stage := PanelContainer.new()
+    stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    stage.custom_minimum_size = Vector2(0, 390)
+    stage.add_theme_stylebox_override("panel", UIStyle.box(Color(0.025, 0.038, 0.052, 0.98), Color(0.34, 0.12, 0.16), 8))
+    var stage_stack := VBoxContainer.new()
+    stage_stack.add_theme_constant_override("separation", 2)
+    stage.add_child(stage_stack)
 
-    var region_line := HBoxContainer.new()
-    region_line.alignment = BoxContainer.ALIGNMENT_CENTER
-    region_line.add_theme_constant_override("separation", 8)
-    for region in ["PATNA", "BIHTA", "NALANDA", "RAJGIR"]:
-        var tag := Label.new()
-        tag.text = region
-        tag.add_theme_font_size_override("font_size", 10)
-        tag.add_theme_color_override("font_color", Color(0.82, 0.87, 0.94))
-        tag.add_theme_stylebox_override("normal", UIStyle.box(Color(0.12, 0.15, 0.19, 0.9), Color(0.34, 0.18, 0.2), 4))
-        region_line.add_child(tag)
-    map_stack.add_child(region_line)
+    var stage_caption := HBoxContainer.new()
+    var operator_name := UIStyle.make_label("FIELD OPERATIVE  /  BIHTA UNIT", 11, Color(0.84, 0.18, 0.23))
+    operator_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    stage_caption.add_child(operator_name)
+    stage_caption.add_child(UIStyle.make_label("TPP  •  LEVEL 01", 10, Color(0.62, 0.72, 0.82)))
+    stage_stack.add_child(stage_caption)
 
-    var intel := UIStyle.make_label("TACTICAL INTEL  •  TERRAIN RECON AVAILABLE", 10, Color(0.56, 0.68, 0.78))
-    intel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    map_stack.add_child(intel)
-    box.add_child(map_card)
+    var viewport_container := SubViewportContainer.new()
+    viewport_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    viewport_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    viewport_container.stretch = true
+    var viewport := SubViewport.new()
+    viewport.size = Vector2i(900, 620)
+    viewport.own_world_3d = true
+    viewport.transparent_bg = true
+    viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    viewport_container.add_child(viewport)
+    stage_stack.add_child(viewport_container)
 
-    box.add_child(_eyebrow("OPERATION BRIEF"))
-    box.add_child(UIStyle.make_label("Drop in. Gear up. Survive the island.", 14, Color(0.8, 0.85, 0.92)))
-    box.add_child(UIStyle.make_label("Third-person • Ranked-only vision", 12, Color(0.58, 0.66, 0.76)))
-    box.add_child(UIStyle.make_label("40-PLAYER ISLAND  /  BIHAR", 11, Color(0.82, 0.2, 0.25)))
+    var world := Node3D.new()
+    viewport.add_child(world)
+    var camera := Camera3D.new()
+    camera.position = Vector3(0.0, 1.45, 4.4)
+    camera.fov = 42.0
+    camera.current = true
+    camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
+    world.add_child(camera)
+
+    var key_light := DirectionalLight3D.new()
+    key_light.rotation_degrees = Vector3(-28.0, -32.0, 0.0)
+    key_light.light_energy = 1.35
+    key_light.shadow_enabled = true
+    world.add_child(key_light)
+    var fill_light := OmniLight3D.new()
+    fill_light.position = Vector3(-2.0, 2.0, 1.0)
+    fill_light.light_color = Color(0.18, 0.42, 0.72)
+    fill_light.light_energy = 1.1
+    fill_light.omni_range = 6.0
+    world.add_child(fill_light)
+    var rim_light := OmniLight3D.new()
+    rim_light.position = Vector3(2.0, 2.5, -1.0)
+    rim_light.light_color = Color(0.9, 0.12, 0.16)
+    rim_light.light_energy = 1.8
+    rim_light.omni_range = 5.0
+    world.add_child(rim_light)
+
+    var floor := MeshInstance3D.new()
+    var floor_mesh := PlaneMesh.new()
+    floor_mesh.size = Vector2(8.0, 8.0)
+    floor.mesh = floor_mesh
+    floor.position.y = -0.04
+    var floor_material := StandardMaterial3D.new()
+    floor_material.albedo_color = Color(0.025, 0.04, 0.055)
+    floor_material.metallic = 0.42
+    floor_material.roughness = 0.62
+    floor_material.emission_enabled = true
+    floor_material.emission = Color(0.12, 0.025, 0.035)
+    floor_material.emission_energy_multiplier = 0.35
+    floor.material_override = floor_material
+    world.add_child(floor)
+
+    var operator_scene := load("res://soldier_human.glb") as PackedScene
+    if operator_scene != null:
+        var operator_model := operator_scene.instantiate()
+        operator_model.position = Vector3(0.0, 0.0, 0.0)
+        operator_model.scale = Vector3.ONE
+        world.add_child(operator_model)
+        var turn := create_tween()
+        turn.set_loops()
+        turn.tween_property(operator_model, "rotation:y", 0.12, 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+        turn.tween_property(operator_model, "rotation:y", -0.12, 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    else:
+        var missing := UIStyle.make_label("OPERATOR MODEL UNAVAILABLE", 14, Color(0.9, 0.25, 0.28))
+        missing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        stage_stack.add_child(missing)
+
+    var stage_bottom := HBoxContainer.new()
+    stage_bottom.add_child(UIStyle.make_label("LOADOUT  •  ASSAULT CLASS", 10, Color(0.68, 0.76, 0.86)))
+    var bottom_spacer := Control.new()
+    bottom_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    stage_bottom.add_child(bottom_spacer)
+    stage_bottom.add_child(UIStyle.make_label("WEAPON SLOT  01 / 02", 10, Color(0.86, 0.2, 0.25)))
+    stage_stack.add_child(stage_bottom)
+    box.add_child(stage)
+
+    var map_strip := PanelContainer.new()
+    map_strip.add_theme_stylebox_override("panel", UIStyle.box(Color(0.055, 0.075, 0.09), Color(0.22, 0.13, 0.16), 6))
+    var map_row := HBoxContainer.new()
+    map_row.add_theme_constant_override("separation", 10)
+    map_strip.add_child(map_row)
+    var map_info := VBoxContainer.new()
+    map_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    map_info.add_child(_eyebrow("MAP 01  /  BIHAR"))
+    map_info.add_child(UIStyle.make_label("PATNA  •  BIHTA  •  NALANDA  •  RAJGIR", 11, Color(0.76, 0.83, 0.91)))
+    map_row.add_child(map_info)
+    map_row.add_child(UIStyle.make_label("OFFLINE TRAINING", 10, Color(0.86, 0.2, 0.25)))
+    box.add_child(map_strip)
     return panel
 
 
