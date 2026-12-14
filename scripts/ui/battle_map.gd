@@ -443,7 +443,95 @@ func _build_regional_full_layout(world_root: Node3D, terrain: Node3D) -> void:
     print("MAP_DIAG: full_layout_local_streets_complete")
     _build_regional_hill_mass(world_root, terrain)
     print("MAP_DIAG: full_layout_hills_complete")
+    _build_regional_landmark_props(world_root, terrain)
+    print("MAP_DIAG: full_layout_landmark_props_complete")
 
+
+
+## Landmark silhouettes are schematic visual callouts placed at their geographic coordinates.
+func _build_regional_landmark_props(world_root: Node3D, terrain: Node3D) -> void:
+    _build_regional_poi_campus(world_root, terrain, "POI_IITPatnaAmhara", 84.85, 25.53)
+    _build_regional_poi_ruins(world_root, terrain, "POI_NalandaRuins", 85.444, 25.135)
+    _build_regional_poi_temple(world_root, terrain, "POI_MahabodhiTemple", 84.991, 24.696)
+    _build_regional_poi_pillar(world_root, terrain, "POI_VaishaliAshokaPillar", 85.13, 25.99)
+    _build_regional_poi_fort(world_root, terrain, "POI_RohtasgarhFort", 83.92, 24.615)
+
+
+func _regional_poi_root(world_root: Node3D, terrain: Node3D, poi_name: String, longitude: float, latitude: float) -> Node3D:
+    var root := Node3D.new()
+    root.name = poi_name
+    root.position = _regional_world_position(longitude, latitude, terrain)
+    world_root.add_child(root)
+    return root
+
+
+func _regional_poi_box(parent: Node3D, item_name: String, pos: Vector3, dimensions: Vector3, color: Color) -> void:
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.86
+    var visual := MeshInstance3D.new()
+    visual.name = item_name
+    visual.mesh = mesh
+    visual.position = pos
+    visual.material_override = material
+    visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    parent.add_child(visual)
+
+
+func _build_regional_poi_campus(world_root: Node3D, terrain: Node3D, poi_name: String, longitude: float, latitude: float) -> void:
+    var root := _regional_poi_root(world_root, terrain, poi_name, longitude, latitude)
+    for row in range(3):
+        for column in range(4):
+            var height := 120.0 + float((row * 7 + column * 11) % 4) * 55.0
+            _regional_poi_box(root, "AcademicBlock_%d_%d" % [row, column],
+                Vector3((float(column) - 1.5) * 260.0, height * 0.5, (float(row) - 1.0) * 310.0),
+                Vector3(180.0, height, 210.0), Color(0.58, 0.65, 0.68))
+
+
+func _build_regional_poi_ruins(world_root: Node3D, terrain: Node3D, poi_name: String, longitude: float, latitude: float) -> void:
+    var root := _regional_poi_root(world_root, terrain, poi_name, longitude, latitude)
+    _regional_poi_box(root, "MonasteryCourtyard", Vector3(0.0, 12.0, 0.0), Vector3(1180.0, 24.0, 980.0), Color(0.38, 0.35, 0.29))
+    for row in range(4):
+        for column in range(5):
+            var x := (float(column) - 2.0) * 205.0
+            var z := (float(row) - 1.5) * 190.0
+            _regional_poi_box(root, "AncientBrickBlock_%d_%d" % [row, column],
+                Vector3(x, 64.0, z), Vector3(145.0, 120.0, 128.0), Color(0.55, 0.30, 0.19))
+
+
+func _build_regional_poi_temple(world_root: Node3D, terrain: Node3D, poi_name: String, longitude: float, latitude: float) -> void:
+    var root := _regional_poi_root(world_root, terrain, poi_name, longitude, latitude)
+    for tier in range(5):
+        var width := 340.0 - float(tier) * 54.0
+        _regional_poi_box(root, "TempleTowerTier_%d" % tier,
+            Vector3(0.0, 60.0 + float(tier) * 105.0, 0.0), Vector3(width, 100.0, width), Color(0.68, 0.59, 0.43))
+    _regional_poi_box(root, "TempleSpire", Vector3(0.0, 650.0, 0.0), Vector3(55.0, 180.0, 55.0), Color(0.78, 0.69, 0.52))
+
+
+func _build_regional_poi_pillar(world_root: Node3D, terrain: Node3D, poi_name: String, longitude: float, latitude: float) -> void:
+    var root := _regional_poi_root(world_root, terrain, poi_name, longitude, latitude)
+    var pillar_mesh := CylinderMesh.new()
+    pillar_mesh.top_radius = 30.0
+    pillar_mesh.bottom_radius = 48.0
+    pillar_mesh.height = 760.0
+    var pillar := MeshInstance3D.new()
+    pillar.name = "AshokaPillar"
+    pillar.mesh = pillar_mesh
+    pillar.position.y = 380.0
+    pillar.material_override = StandardMaterial3D.new()
+    pillar.material_override.albedo_color = Color(0.78, 0.67, 0.48)
+    root.add_child(pillar)
+
+
+func _build_regional_poi_fort(world_root: Node3D, terrain: Node3D, poi_name: String, longitude: float, latitude: float) -> void:
+    var root := _regional_poi_root(world_root, terrain, poi_name, longitude, latitude)
+    var stone := Color(0.42, 0.39, 0.33)
+    _regional_poi_box(root, "FortNorthWall", Vector3(0.0, 90.0, -430.0), Vector3(1120.0, 180.0, 55.0), stone)
+    _regional_poi_box(root, "FortSouthWall", Vector3(0.0, 90.0, 430.0), Vector3(1120.0, 180.0, 55.0), stone)
+    _regional_poi_box(root, "FortWestWall", Vector3(-535.0, 90.0, 0.0), Vector3(55.0, 180.0, 860.0), stone)
+    _regional_poi_box(root, "FortEastWall", Vector3(535.0, 90.0, 0.0), Vector3(55.0, 180.0, 860.0), stone)
 
 ## Schematic local street spines around Patna and Bihta, following regional DEM.
 func _build_regional_local_streets(world_root: Node3D, terrain: Node3D) -> void:
