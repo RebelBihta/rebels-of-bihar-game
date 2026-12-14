@@ -60,6 +60,7 @@ var placeholder_visual: Node3D
 var imported_soldier: Node3D
 var imported_animation_player: AnimationPlayer
 var imported_skeleton: Skeleton3D
+var imported_static_soldier: bool = false
 var imported_bone_indices: Dictionary = {}
 var imported_animation_name: String = ""
 var weapon_socket: Node3D
@@ -247,15 +248,28 @@ func _build_model() -> void:
                     if clip_lower.contains("idle") or clip_lower.contains("walk") or clip_lower.contains("run") or clip_lower.contains("locomotion"):
                         has_locomotion = true
                         break
-            if candidate_skeleton != null and candidate_player != null and has_locomotion:
+            if has_locomotion or candidate_skeleton != null:
                 imported_soldier = candidate as Node3D
-                imported_soldier.name = "AnimatedHumanSoldier"
+                imported_soldier.name = "HumanSoldier"
                 imported_animation_player = candidate_player
+                imported_skeleton = candidate_skeleton
                 placeholder_visual.visible = false
-                _play_soldier_animation(["idle", "idle_armed", "mixamo.com"])
+                _apply_realistic_soldier_materials(imported_soldier)
+                if imported_animation_player != null and has_locomotion:
+                    _play_soldier_animation(["idle", "idle_armed", "mixamo.com"])
+                elif imported_skeleton != null:
+                    _cache_soldier_bones()
+                    push_warning("Soldier rig found without locomotion clips; using procedural bone posing.")
             else:
-                candidate.queue_free()
-                push_warning("soldier_human.glb has no animated locomotion rig; using visible procedural soldier.")
+                # Prefer the actual textured human mesh over the capsule/box
+                # mannequin. This asset is static, so root motion adds a subtle
+                # grounded gait until a fully animated rigged soldier is added.
+                imported_soldier = candidate as Node3D
+                imported_soldier.name = "StaticHumanSoldier"
+                imported_static_soldier = true
+                placeholder_visual.visible = false
+                _apply_realistic_soldier_materials(imported_soldier)
+                push_warning("soldier_human.glb has no skin rig; showing textured human mesh with restrained root-motion gait.")
         else:
             candidate.queue_free()
             push_warning("soldier_human.glb root is not Node3D; using fallback soldier.")
@@ -283,9 +297,56 @@ func _build_model() -> void:
     else:
         weapon_socket = Node3D.new()
         weapon_socket.name = "RightHandWeaponSocket"
-        weapon_socket.position = Vector3(0.34, 1.22, -0.32)
-        model.add_child(weapon_socket)
-        weapon_socket_mode = "MODEL_FALLBACK"
+        # Static imported human mesh has no hand bone; keep the weapon at the
+        # right-hand grip location instead of reverting to a primitive body.
+        weapon_socket.position = Vector3(0.30, 1.18, -0.28)
+        if imported_soldier != null:
+            imported_soldier.add_child(weapon_socket)
+            weapon_socket_mode = "STATIC_HUMAN_GRIP"
+        else:
+            model.add_child(weapon_socket)
+            weapon_socket_mode = "MODEL_FALLBACK"
+
+func _apply_realistic_soldier_materials(root: Node) -> void:
+    if root == null:
+        return
+    var pending: Array[Node] = [root]
+    while not pending.is_empty():
+        var node: Node = pending.pop_back()
+        for child in node.get_children():
+            pending.append(child)
+        if not node is MeshInstance3D:
+            continue
+        var mesh_instance := node as MeshInstance3D
+        mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+        if mesh_instance.material_override is StandardMaterial3D:
+            var override_material := (mesh_instance.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+            _tune_soldier_surface_material(override_material, str(mesh_instance.name))
+            mesh_instance.material_override = override_material
+        if mesh_instance.mesh == null:
+            continue
+        for surface_index in range(mesh_instance.mesh.get_surface_count()):
+            var source_material := mesh_instance.get_active_material(surface_index)
+            if source_material is StandardMaterial3D:
+                var tuned := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+                _tune_soldier_surface_material(tuned, str(mesh_instance.mesh.surface_get_name(surface_index)))
+                mesh_instance.set_surface_override_material(surface_index, tuned)
+
+
+func _tune_soldier_surface_material(material: StandardMaterial3D, label: String) -> void:
+    var surface_name := label.to_lower()
+    # Preserve the source albedo/normal/roughness textures; only remove the
+    # overly plastic sheen that makes tactical cloth and skin look toy-like.
+    if surface_name.contains("metal") or surface_name.contains("buckle") or surface_name.contains("barrel"):
+        material.roughness = maxf(material.roughness, 0.48)
+        material.metallic = minf(material.metallic, 0.62)
+    elif surface_name.contains("skin") or surface_name.contains("face") or surface_name.contains("hand"):
+        material.roughness = maxf(material.roughness, 0.78)
+        material.metallic = 0.0
+    else:
+        material.roughness = maxf(material.roughness, 0.82)
+        material.metallic = minf(material.metallic, 0.18)
+
 
 func _cache_soldier_bones() -> void:
     imported_bone_indices.clear()
@@ -640,7 +701,15 @@ func _process(delta: float) -> void:
 
     var target_scale := PRONE_HEIGHT / STAND_HEIGHT if prone else (CROUCH_HEIGHT / STAND_HEIGHT if crouching else 1.0)
     model.scale.y = lerpf(model.scale.y, target_scale, minf(1.0, 12.0 * delta))
-    if imported_soldier != null:
+    if imported_static_soldier and imported_soldier != null:
+        # Restrained body bob and weight shift keep the textured model grounded
+        # without pretending the unrigged GLB has limb animation clips.
+        var gait_weight := clampf(speed / SPRINT_SPEED, 0.0, 1.0) if is_on_floor() else 0.12
+        var gait_rate := 7.0 if speed > WALK_SPEED * 1.35 else 5.2
+        var bob := absf(sin(anim_time * gait_rate)) * 0.035 * gait_weight
+        imported_soldier.position.y = bob + (sin(anim_time * 1.8) * 0.006 * (1.0 - gait_weight))
+        imported_soldier.rotation.z = lerpf(imported_soldier.rotation.z, -0.025 * gait_weight, minf(1.0, delta * 5.0))
+    if imported_soldier != null and not imported_static_soldier:
         var animation_found := false
         if landing_recovery_timer > 0.0:
             landing_recovery_timer = maxf(0.0, landing_recovery_timer - delta)
