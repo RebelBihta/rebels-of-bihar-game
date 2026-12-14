@@ -52,6 +52,8 @@ var parachute_visual: Node3D
 var legs: Array[Node3D] = []
 var knees: Array[Node3D] = []
 var arms: Array[Node3D] = []
+var elbows: Array[Node3D] = []
+var hand_nodes: Array[Node3D] = []
 var torso_visual: MeshInstance3D
 var helmet_visual: MeshInstance3D
 var placeholder_visual: Node3D
@@ -195,8 +197,18 @@ func _build_model() -> void:
         var shoulder := Node3D.new()
         shoulder.position = Vector3(0.34 * side, 1.45, 0.0)
         placeholder_visual.add_child(shoulder)
-        _part(shoulder, _box(Vector3(0.11, 0.55, 0.11)), Vector3(0, -0.25, 0), armor)
+        _part(shoulder, _capsule(0.075, 0.52), Vector3(0.0, -0.25, 0.0), armor)
+        var elbow := Node3D.new()
+        elbow.position = Vector3(0.0, -0.48, -0.015)
+        shoulder.add_child(elbow)
+        _part(elbow, _capsule(0.065, 0.43), Vector3(0.0, -0.20, -0.015), armor)
+        var hand := Node3D.new()
+        hand.position = Vector3(0.0, -0.43, -0.035)
+        elbow.add_child(hand)
+        _part(hand, _sphere(0.065), Vector3.ZERO, dark)
         arms.append(shoulder)
+        elbows.append(elbow)
+        hand_nodes.append(hand)
     # Original tactical silhouette: plate carrier, pouches, knee pads, boots and helmet details.
     var fabric := Color(0.24, 0.27, 0.22)
     var trim := Color(0.38, 0.40, 0.32)
@@ -259,11 +271,11 @@ func _build_model() -> void:
         hand_attachment.position = Vector3(0.02, 0.0, -0.06)
         weapon_socket = hand_attachment
         weapon_socket_mode = "SKELETON_RIGHT_HAND"
-    elif imported_soldier == null and arms.size() >= 2:
+    elif imported_soldier == null and hand_nodes.size() >= 2:
         weapon_socket = Node3D.new()
         weapon_socket.name = "RightHandWeaponSocket"
-        arms[1].add_child(weapon_socket)
-        weapon_socket.position = Vector3(0.0, -0.52, -0.02)
+        hand_nodes[1].add_child(weapon_socket)
+        weapon_socket.position = Vector3(0.0, 0.0, -0.035)
         weapon_socket_mode = "PROCEDURAL_RIGHT_HAND"
     else:
         weapon_socket = Node3D.new()
@@ -563,8 +575,11 @@ func _process(delta: float) -> void:
     legs[1].rotation.x = -swing
     # Knee flex lifts the trailing boot, preventing the stiff sliding gait.
     if knees.size() == 2:
-        knees[0].rotation.x = maxf(0.0, -swing) * 0.72
-        knees[1].rotation.x = maxf(0.0, swing) * 0.72
+        knees[0].rotation.x = maxf(0.0, -swing) * 0.82
+        knees[1].rotation.x = maxf(0.0, swing) * 0.82
+        # Lift the boot during the swing phase, then return it to a flat stance.
+        knees[0].rotation.x += maxf(0.0, swing) * 0.10
+        knees[1].rotation.x += maxf(0.0, -swing) * 0.10
     arms[0].rotation.x = -swing
     arms[1].rotation.x = swing
 
@@ -586,6 +601,9 @@ func _process(delta: float) -> void:
         arms[1].rotation.x = lerpf(arms[1].rotation.x, right_target + swing * 0.08, minf(1.0, delta * 9.0))
         arms[0].rotation.z = lerpf(arms[0].rotation.z, -0.10 * combat_pose_blend, minf(1.0, delta * 8.0))
         arms[1].rotation.z = lerpf(arms[1].rotation.z, 0.08 * combat_pose_blend, minf(1.0, delta * 8.0))
+        if elbows.size() == 2:
+            elbows[0].rotation.x = lerpf(elbows[0].rotation.x, -0.48 * combat_pose_blend, minf(1.0, delta * 9.0))
+            elbows[1].rotation.x = lerpf(elbows[1].rotation.x, -0.36 * combat_pose_blend, minf(1.0, delta * 9.0))
         # Counter-rotate the rifle socket so the forearm can lift into a grip
         # without pitching the barrel skyward; its position still follows the palm.
         if weapon_socket != null and weapon_socket_mode == "PROCEDURAL_RIGHT_HAND":
