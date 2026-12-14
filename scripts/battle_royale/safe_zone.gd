@@ -138,7 +138,9 @@ func _advance_zone(delta: float) -> void:
             break
 
         remaining_delta -= wait_remaining
-        phase_elapsed = wait_time
+        # Preserve any shrink progress already accumulated in earlier frames.
+        # Only advance to the warning boundary when this frame crossed it.
+        phase_elapsed = maxf(phase_elapsed, wait_time)
         var shrink_time: float = STAGE_SHRINK_SECONDS[stage_index]
         var shrink_elapsed := maxf(0.0, phase_elapsed - wait_time)
         var shrink_remaining := maxf(0.0, shrink_time - shrink_elapsed)
