@@ -220,7 +220,8 @@ func _make_stream(kind: String) -> AudioStreamWAV:
                 var root_hz: float = chord_roots[chord_index]
                 var chord_phase := fposmod(p * 4.0, 1.0)
                 var edge := minf(chord_phase, 1.0 - chord_phase)
-                var chord_env := smoothstep(0.0, 0.12, edge)
+                var chord_fade := clampf(edge / 0.12, 0.0, 1.0)
+                var chord_env := chord_fade * chord_fade * (3.0 - 2.0 * chord_fade)
                 var pad := sin(TAU * root_hz * t) * 0.11
                 pad += sin(TAU * root_hz * 1.5 * t) * 0.055
                 pad += sin(TAU * root_hz * 2.0 * t) * 0.026
@@ -228,7 +229,7 @@ func _make_stream(kind: String) -> AudioStreamWAV:
                 var bass := sin(TAU * root_hz * 0.5 * t) * 0.12
                 var pulse_env := pow(maxf(0.0, sin(TAU * 1.333 * t)), 8.0)
                 var pulse := sin(TAU * 440.0 * t) * pulse_env * 0.018
-                sample = (pad + upper) * chord_env + bass + pulse
+                sample = (pad + upper + bass) * chord_env + pulse
         sample = clampf(sample, -0.82, 0.82)
         pcm.encode_s16(i * 2, int(round(sample * 32767.0)))
     var wav := AudioStreamWAV.new()
