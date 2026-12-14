@@ -191,6 +191,16 @@ func _add_sphere(parent: Node3D, radius: float, at: Vector3, material: Material)
     parent.add_child(part)
 
 
+func _find_skeleton(node: Node) -> Skeleton3D:
+    if node is Skeleton3D:
+        return node as Skeleton3D
+    for child in node.get_children():
+        var found := _find_skeleton(child)
+        if found != null:
+            return found
+    return null
+
+
 func _find_animation_player(node: Node) -> AnimationPlayer:
     if node is AnimationPlayer:
         return node as AnimationPlayer
