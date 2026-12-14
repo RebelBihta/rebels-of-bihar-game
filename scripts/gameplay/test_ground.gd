@@ -494,6 +494,17 @@ func _build_bihar_connected_world() -> void:
     _label("ONE ISLAND  •  ALL BIHAR DISTRICTS CONNECTED", Vector3(0, 24, 0))
 
 
+func _shift_world_children(start_index: int, offset: Vector3) -> void:
+    for index in range(start_index, get_child_count()):
+        var node := get_child(index) as Node3D
+        if node == null:
+            continue
+        var old_position := node.position
+        var new_position := old_position + offset
+        new_position.y += _terrain_height_at(new_position.x, new_position.z) - _terrain_height_at(old_position.x, old_position.z)
+        node.position = new_position
+
+
 func _build_road() -> void:
     var asphalt_material: Material = _mat(Color(0.12, 0.12, 0.13))
     var asphalt_shader := load("res://shaders/nh83_asphalt.gdshader") as Shader
