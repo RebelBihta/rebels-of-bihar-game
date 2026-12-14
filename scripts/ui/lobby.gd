@@ -226,6 +226,56 @@ func _build_map_panel() -> Control:
     floor.material_override = floor_material
     world.add_child(floor)
 
+    # Cinematic holographic deployment platform beneath the operator.
+    var podium_mesh := CylinderMesh.new()
+    podium_mesh.top_radius = 1.08
+    podium_mesh.bottom_radius = 1.08
+    podium_mesh.height = 0.075
+    podium_mesh.radial_segments = 64
+    var podium := MeshInstance3D.new()
+    podium.name = "OperatorDisplayPodium"
+    podium.mesh = podium_mesh
+    podium.position.y = 0.005
+    var podium_material := StandardMaterial3D.new()
+    podium_material.albedo_color = Color(0.035, 0.052, 0.072)
+    podium_material.metallic = 0.78
+    podium_material.roughness = 0.28
+    podium_material.emission_enabled = true
+    podium_material.emission = Color(0.035, 0.12, 0.19)
+    podium_material.emission_energy_multiplier = 0.55
+    podium.material_override = podium_material
+    world.add_child(podium)
+
+    var ring_specs := [
+        {"name": "RedHoloRing", "radius": 1.42, "thickness": 0.025, "color": Color(0.95, 0.075, 0.12), "speed": 0.22},
+        {"name": "BlueHoloRing", "radius": 1.62, "thickness": 0.012, "color": Color(0.08, 0.48, 0.92), "speed": -0.13}
+    ]
+    for spec in ring_specs:
+        var ring_mesh := TorusMesh.new()
+        ring_mesh.inner_radius = float(spec["radius"])
+        ring_mesh.outer_radius = float(spec["radius"]) + float(spec["thickness"])
+        ring_mesh.ring_segments = 8
+        ring_mesh.rings = 96
+        var ring := MeshInstance3D.new()
+        ring.name = str(spec["name"])
+        ring.mesh = ring_mesh
+        ring.rotation_degrees.x = 90.0
+        ring.position.y = 0.052 if str(spec["name"]) == "RedHoloRing" else 0.058
+        var ring_material := StandardMaterial3D.new()
+        ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        ring_material.albedo_color = spec["color"]
+        ring_material.emission_enabled = true
+        ring_material.emission = spec["color"]
+        ring_material.emission_energy_multiplier = 1.6
+        ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        ring_material.albedo_color.a = 0.82
+        ring.material_override = ring_material
+        world.add_child(ring)
+        var ring_tween := create_tween()
+        ring_tween.set_loops()
+        ring_tween.tween_property(ring, "rotation:y", TAU, 6.283 / absf(float(spec["speed"]))).as_relative()
+        ring_tween.set_trans(Tween.TRANS_LINEAR)
+
     var operator_scene := load("res://soldier_human.glb") as PackedScene
     if operator_scene != null:
         var operator_model := operator_scene.instantiate()
