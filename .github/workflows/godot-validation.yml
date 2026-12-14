@@ -54,7 +54,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-method gl_compatibility --verbose --fixed-fps 60 --path . --quit-after 180 2>&1 | tee /tmp/godot-main.log
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --verbose --fixed-fps 60 --path . --quit-after 180 2>&1 | tee /tmp/godot-main.log
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|InputMap action|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-main.log; then
             exit 1
           fi
@@ -65,13 +65,13 @@ jobs:
           set -o pipefail
           # Run the 3D scene with Mesa/llvmpipe under Xvfb rather than Godot's
           # dummy headless renderer, which has a known MeshInstance3D teardown bug.
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-method gl_compatibility --path . --quit-after 3 res://scenes/gameplay/test_ground.tscn 2>&1 | tee /tmp/godot-match.log
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --path . --quit-after 3 res://scenes/gameplay/test_ground.tscn 2>&1 | tee /tmp/godot-match.log
 
       - name: Phase 2 gameplay regression suite
         shell: bash
         run: |
           set -o pipefail
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-method gl_compatibility --path . --script res://scripts/tests/phase2_smoke.gd 2>&1 | tee /tmp/godot-phase2.log
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --path . --script res://scripts/tests/phase2_smoke.gd 2>&1 | tee /tmp/godot-phase2.log
           if grep -E "ERROR:|PHASE2_SMOKE_FAIL|SCRIPT ERROR|Parse Error|Failed to load script|ObjectDB instances leaked|resources still in use|RID allocations.*leaked" /tmp/godot-match.log /tmp/godot-phase2.log; then
             exit 1
           fi
