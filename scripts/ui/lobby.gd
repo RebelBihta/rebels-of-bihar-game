@@ -14,6 +14,7 @@ var _map_panel: Control
 var _mode_panel: Control
 var _mode_hint: Label
 var _layout_vertical := false
+var _deploying := false
 
 
 func _ready() -> void:
@@ -30,6 +31,21 @@ func _build_lobby() -> void:
     bg.color = Color(0.018, 0.025, 0.04)
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
+
+    var left_glow := ColorRect.new()
+    left_glow.color = Color(0.48, 0.025, 0.045, 0.12)
+    left_glow.position = Vector2(-180, 70)
+    left_glow.size = Vector2(420, 650)
+    left_glow.rotation = -0.12
+    left_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(left_glow)
+
+    var accent := ColorRect.new()
+    accent.color = Color(0.86, 0.10, 0.15, 0.8)
+    accent.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+    accent.offset_bottom = 3
+    accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(accent)
 
     var root := VBoxContainer.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -97,6 +113,13 @@ func _build_profile_panel() -> Control:
     portrait_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     portrait_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     portrait.add_child(portrait_text)
+    var portrait_caption := UIStyle.make_label("FIELD OPERATIVE  /  BIHTA UNIT", 9, Color(0.65, 0.72, 0.82))
+    portrait_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    portrait_caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+    portrait_caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+    portrait_caption.offset_top = -28
+    portrait_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    portrait.add_child(portrait_caption)
     box.add_child(portrait)
 
     box.add_child(UIStyle.make_label("REBEL OPERATIVE", 18, Color.WHITE))
@@ -145,6 +168,22 @@ func _build_map_panel() -> Control:
     var map_desc := UIStyle.make_label("PATNA  /  BIHTA  /  NALANDA  /  RAJGIR", 13, Color(0.68, 0.76, 0.84))
     map_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     map_stack.add_child(map_desc)
+
+    var region_line := HBoxContainer.new()
+    region_line.alignment = BoxContainer.ALIGNMENT_CENTER
+    region_line.add_theme_constant_override("separation", 8)
+    for region in ["PATNA", "BIHTA", "NALANDA", "RAJGIR"]:
+        var tag := Label.new()
+        tag.text = region
+        tag.add_theme_font_size_override("font_size", 10)
+        tag.add_theme_color_override("font_color", Color(0.82, 0.87, 0.94))
+        tag.add_theme_stylebox_override("normal", UIStyle.box(Color(0.12, 0.15, 0.19, 0.9), Color(0.34, 0.18, 0.2), 4))
+        region_line.add_child(tag)
+    map_stack.add_child(region_line)
+
+    var intel := UIStyle.make_label("TACTICAL INTEL  •  TERRAIN RECON AVAILABLE", 10, Color(0.56, 0.68, 0.78))
+    intel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    map_stack.add_child(intel)
     box.add_child(map_card)
 
     box.add_child(_eyebrow("OPERATION BRIEF"))
@@ -250,6 +289,29 @@ func _select_team(mode: String) -> void:
 
 
 func _on_deploy() -> void:
+    if _deploying:
+        return
+    _deploying = true
+    for button in _team_buttons.values():
+        button.disabled = true
+    var overlay := ColorRect.new()
+    overlay.color = Color(0.008, 0.012, 0.02, 0.0)
+    overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    add_child(overlay)
+    var title := UIStyle.make_label("PREPARING DEPLOYMENT", 24, Color.WHITE)
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    title.modulate.a = 0.0
+    overlay.add_child(title)
+    var tween := create_tween()
+    tween.set_parallel(true)
+    tween.tween_property(overlay, "color:a", 1.0, 0.48)
+    tween.tween_property(title, "modulate:a", 1.0, 0.42).set_delay(0.12)
+    tween.set_parallel(false)
+    tween.tween_interval(0.35)
+    await tween.finished
     get_tree().change_scene_to_file(TEST_GROUND)
 
 
