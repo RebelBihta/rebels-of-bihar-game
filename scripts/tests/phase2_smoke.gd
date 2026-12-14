@@ -990,6 +990,21 @@ func _run_tests() -> void:
     player.global_position.y -= maxf(0.0, drop_ground_distance - 40.0)
     player.call("_process_drop", 0.016)
     _check(bool(player.get("parachute_deployed")), "parachute automatically opens inside the 42 m landing safety window")
+    # Simulate a fast freefall at canopy deployment. The canopy must brake
+    # before touchdown instead of retaining near-terminal vertical speed.
+    player.velocity.y = -30.0
+    player.call("_process_drop", 0.5)
+    _check(float(player.velocity.y) > -20.0, "deployed parachute rapidly arrests terminal freefall")
+    var parachute_ground_y: float = float(player.spawn_point.y)
+    var ground_query := PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + Vector3.DOWN * 1200.0, 1)
+    ground_query.exclude = [player.get_rid()]
+    var ground_hit := player.get_world_3d().direct_space_state.intersect_ray(ground_query)
+    if not ground_hit.is_empty():
+        parachute_ground_y = float(ground_hit.position.y)
+    player.global_position.y = parachute_ground_y + 6.0
+    player.velocity.y = -5.0
+    player.call("_process_drop", 0.016)
+    _check(float(player.velocity.y) > -5.0, "parachute flare softens vertical descent near touchdown")
     for dormant_bot in enemy_bots:
         _check(not bool(dormant_bot.get("combat_enabled")), "enemy AI stays dormant before the player lands")
     _check(player.has_method("deploy_parachute"), "manual parachute override remains available after automatic deployment")
