@@ -390,18 +390,98 @@ func _build_world() -> void:
     # sampled ground and looked like detached terrain islands. The terrain
     # shader now supplies natural ground variation without extra overlay planes.
 
-    _build_road()
-    _build_railway_and_station()
-    _build_village()
-    _build_bihta_market()
-    _build_canal_bridge()
-    _build_industrial_yard()
-    _build_tech_base()
+    if str(GameSettings.selected_map_region) == "BIHTA":
+        _build_road()
+        _build_railway_and_station()
+        _build_village()
+        _build_bihta_market()
+        _build_canal_bridge()
+        _build_industrial_yard()
+        _build_tech_base()
+        _build_combat_cover()
+        _build_test_obstacles()
+        _build_trees()
+        _build_environment_details()
+        _build_bihta_outskirts()
+    else:
+        _build_selected_region_world()
+
+
+## Builds a distinct local combat arena around the selected Bihar landmark.
+## Each arena uses its own 6 km Copernicus DEM + Sentinel-2 crop loaded by the terrain node.
+func _build_selected_region_world() -> void:
+    var region := str(GameSettings.selected_map_region)
+    var asphalt := _mat(Color(0.12, 0.13, 0.14))
+    var concrete := Color(0.43, 0.45, 0.44)
+    _terrain_strip_x("RegionalMainRoad", 0.0, 0.0, 1600.0, 13.0, asphalt, 0.045, 160)
+    _terrain_strip_x("RegionalCrossRoad", 0.0, 0.0, 1100.0, 10.0, asphalt, 0.05, 128)
     _build_combat_cover()
     _build_test_obstacles()
     _build_trees()
     _build_environment_details()
-    _build_bihta_outskirts()
+    match region:
+        "PATNA":
+            _label("PATNA  /  GANDHI MAIDAN DISTRICT", Vector3(0, 8, -260))
+            _box(Vector3(0, 0, -240), Vector3(360, 1.2, 280), Color(0.24, 0.34, 0.25), Vector3.ZERO, false)
+            for row in range(3):
+                for column in range(5):
+                    var x := (float(column) - 2.0) * 150.0
+                    var z := -560.0 - float(row) * 145.0
+                    _box(Vector3(x, 0, z), Vector3(92, 28 + float((row + column) % 4) * 13, 78), concrete)
+            _box(Vector3(0, 0, 240), Vector3(520, 5, 24), Color(0.36, 0.38, 0.39), Vector3.ZERO, true)
+            _label("GANGA RIVERFRONT  /  SETU APPROACH", Vector3(0, 18, 275))
+        "VAISHALI":
+            _label("VAISHALI  /  ASHOKA PILLAR", Vector3(0, 8, -230))
+            var pillar_root := Node3D.new()
+            pillar_root.position = Vector3(0, _terrain_height_at(0, -220), -220)
+            add_child(pillar_root)
+            _detail_cylinder(pillar_root, Vector3(0, 390, 0), 24, 780, Color(0.78, 0.68, 0.5), 0.15)
+            _detail_cylinder(pillar_root, Vector3(0, 805, 0), 48, 65, Color(0.85, 0.77, 0.6), 0.1)
+            for row in range(3):
+                for column in range(4):
+                    _box(Vector3((float(column) - 1.5) * 110.0, 0, -430.0 - float(row) * 100.0), Vector3(76, 16, 64), Color(0.48, 0.32, 0.22))
+        "NALANDA":
+            _label("NALANDA  /  ANCIENT MONASTERY COMPLEX", Vector3(0, 8, -280))
+            for row in range(5):
+                for column in range(6):
+                    var height := 18.0 + float((row + column) % 4) * 5.0
+                    _box(Vector3((float(column) - 2.5) * 105.0, 0, -360.0 - float(row) * 100.0), Vector3(72, height, 66), Color(0.52, 0.29, 0.19))
+            _box(Vector3(0, 0, -560), Vector3(700, 1.0, 480), Color(0.31, 0.29, 0.25), Vector3.ZERO, false)
+        "RAJGIR":
+            _label("RAJGIR  /  HILLS & ROPEWAY", Vector3(0, 8, -300))
+            var tower_root := Node3D.new()
+            tower_root.position = Vector3(0, _terrain_height_at(0, -320), -320)
+            add_child(tower_root)
+            for index in range(5):
+                var x := (float(index) - 2.0) * 145.0
+                _detail_cylinder(tower_root, Vector3(x, 250, 0), 13, 500, Color(0.34, 0.38, 0.39), 0.4)
+                _box(Vector3(x, 0, -320), Vector3(54, 48, 48), Color(0.75, 0.18, 0.15))
+            _box(Vector3(0, 0, 260), Vector3(800, 2, 420), Color(0.22, 0.31, 0.2), Vector3.ZERO, false)
+        "BODH_GAYA":
+            _label("BODH GAYA  /  MAHABODHI TEMPLE", Vector3(0, 8, -260))
+            for tier in range(6):
+                var width := 150.0 - float(tier) * 18.0
+                _box(Vector3(0, 42.0 + float(tier) * 58.0, -300), Vector3(width, 58, width), Color(0.66, 0.56, 0.42))
+            _box(Vector3(0, 0, -300), Vector3(260, 8, 260), Color(0.42, 0.38, 0.31))
+            for index in range(8):
+                _box(Vector3((float(index) - 3.5) * 90.0, 0, -540), Vector3(44, 24, 44), Color(0.52, 0.47, 0.37))
+        "SASARAM":
+            _label("SASARAM  /  SHER SHAH SURI TOMB DISTRICT", Vector3(0, 8, -250))
+            _box(Vector3(0, 0, -300), Vector3(310, 22, 310), Color(0.38, 0.34, 0.29))
+            _box(Vector3(0, 100, -300), Vector3(145, 180, 145), Color(0.62, 0.47, 0.34))
+            for side in [-1.0, 1.0]:
+                _box(Vector3(side * 112.0, 70, -300), Vector3(28, 130, 28), Color(0.62, 0.47, 0.34))
+            _box(Vector3(0, 0, -540), Vector3(680, 3, 80), Color(0.25, 0.33, 0.35), Vector3.ZERO, false)
+        "ROHTAS":
+            _label("ROHTAS  /  ROHTASGARH FORT", Vector3(0, 8, -250))
+            _box(Vector3(0, 90, -430), Vector3(780, 180, 38), Color(0.39, 0.37, 0.33))
+            _box(Vector3(0, 90, 350), Vector3(780, 180, 38), Color(0.39, 0.37, 0.33))
+            _box(Vector3(-370, 90, -40), Vector3(38, 180, 780), Color(0.39, 0.37, 0.33))
+            _box(Vector3(370, 90, -40), Vector3(38, 180, 780), Color(0.39, 0.37, 0.33))
+            for side in [-1.0, 1.0]:
+                _box(Vector3(side * 300.0, 0, -40), Vector3(90, 115, 90), Color(0.44, 0.41, 0.36))
+        _:
+            _label("BIHAR REGIONAL TRAINING ARENA", Vector3(0, 8, -240))
 
 
 func _build_road() -> void:
