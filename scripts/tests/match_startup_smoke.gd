@@ -21,7 +21,16 @@ func _run() -> void:
     _check(scene.get("safe_zone") != null, "safe zone spawns in offline match")
     _check(root.get_node_or_null("AudioManager") != null, "AudioManager autoload is available")
     print("MATCH_STARTUP: gameplay nodes ready")
+    # Give terrain collision and CharacterBody3D floor snapping time to settle.
+    # This catches the reported deploy/spawn fall-through instead of only
+    # checking that the scene can be instantiated.
     await create_timer(2.0).timeout
+    var spawned_player: CharacterBody3D = scene.get("player")
+    _check(is_instance_valid(spawned_player), "spawned player remains valid after settling")
+    _check(spawned_player.global_position.is_finite(), "player spawn position remains finite")
+    _check(spawned_player.global_position.y > -10.0, "player does not fall through the training map")
+    _check(spawned_player.is_on_floor(), "player settles onto the ground after spawn")
+    print("MATCH_STARTUP: player grounded at ", spawned_player.global_position)
 
     # Stop procedural playback while the autoload is still alive, then allow
     # Godot's audio server two frames to release playback/resource references.
