@@ -229,18 +229,19 @@ func get_height_at_local_position(local_x: float, local_z: float) -> float:
 
 
 func _make_material(albedo: Texture2D) -> Material:
-    # Satellite imagery remains authoritative where it exists. DEM-only views
-    # use a procedural biome shader so lowlands, grassland and steep rocky
-    # slopes read as distinct terrain instead of one flat fallback tint.
-    if albedo == null:
-        var terrain_shader := load("res://shaders/bihta_ground.gdshader") as Shader
-        if terrain_shader != null:
-            var shader_material := ShaderMaterial.new()
-            shader_material.shader = terrain_shader
-            shader_material.set_shader_parameter("fallback_tint", fallback_ground_color)
-            return shader_material
+    # Keep satellite/albedo colour, but add a low-cost world-space detail layer
+    # for soil grain, slope rock breakup and natural roughness at every quality.
+    var terrain_shader := load("res://shaders/bihta_ground.gdshader") as Shader
+    if terrain_shader != null:
+        var shader_material := ShaderMaterial.new()
+        shader_material.shader = terrain_shader
+        shader_material.set_shader_parameter("fallback_tint", fallback_ground_color)
+        shader_material.set_shader_parameter("use_terrain_albedo", albedo != null)
+        if albedo != null:
+            shader_material.set_shader_parameter("terrain_albedo", albedo)
+        return shader_material
     var material := StandardMaterial3D.new()
-    material.roughness = 1.0
+    material.roughness = 0.96
     material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     if albedo != null:
         material.albedo_texture = albedo
