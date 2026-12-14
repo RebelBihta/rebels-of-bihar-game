@@ -567,7 +567,22 @@ func apply_damage(amount: float) -> void:
 func start_drop() -> void:
     drop_active = true
     parachute_deployed = false
-    global_position = Vector3(0.0, 58.0, 0.0)
+    # The Bihar DEM contains substantial elevation changes. A fixed 58 m
+    # airdrop altitude can begin underground on elevated terrain, making the
+    # soldier appear to fall through the map before the parachute can deploy.
+    # Sample the actual collision surface directly below the drop point.
+    var drop_xz := Vector2(0.0, 0.0)
+    var ground_y := spawn_point.y - 1.0
+    var query := PhysicsRayQueryParameters3D.create(
+        Vector3(drop_xz.x, 2000.0, drop_xz.y),
+        Vector3(drop_xz.x, -2000.0, drop_xz.y),
+        1
+    )
+    query.exclude = [get_rid()]
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if not hit.is_empty():
+        ground_y = float(hit.position.y)
+    global_position = Vector3(drop_xz.x, ground_y + 140.0, drop_xz.y)
     velocity = Vector3(0.0, -3.0, 0.0)
     _set_parachute_visible(false)
 
