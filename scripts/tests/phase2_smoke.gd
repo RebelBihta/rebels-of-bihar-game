@@ -924,11 +924,14 @@ func _run_tests() -> void:
     _check(squadmates.size() == 3, "match flow owns the full four-member local squad")
     _check(match_flow.phase == "COUNTDOWN", "match enters the pre-drop countdown")
     _check(match_flow.begin_airdrop(), "countdown can transition into the aircraft drop")
-    _check(match_flow.phase == "AIRDROP" and bool(player.get("drop_active")), "airdrop starts player freefall")
+    _check(match_flow.phase == "AIRDROP" and bool(player.get("aircraft_mode")) and not bool(player.get("drop_active")), "aircraft flight keeps player aboard before jump")
     _check(match_flow.get_node("OfflineTransportPlane").visible, "transport plane appears during the drop")
+    _check(match_flow.get_node("PreMatchSpawnIsland") != null and not match_flow.get_node("PreMatchSpawnIsland").visible, "spawn island is used for pre-match staging then clears for aircraft flight")
+    match_flow.call("_jump_from_aircraft")
+    _check(bool(player.get("drop_active")) and not bool(player.get("aircraft_mode")), "player can choose a jump point from the moving aircraft")
     for dormant_bot in enemy_bots:
         _check(not bool(dormant_bot.get("combat_enabled")), "enemy AI stays dormant before the player lands")
-    _check(bool(player.deploy_parachute()), "parachute deploys during the match airdrop")
+    _check(bool(player.deploy_parachute()), "manual parachute deploy remains available after aircraft jump")
     player.emit_signal("drop_landed")
     _check(match_flow.phase == "ACTIVE", "landing activates the combat phase")
     for active_bot in enemy_bots:
