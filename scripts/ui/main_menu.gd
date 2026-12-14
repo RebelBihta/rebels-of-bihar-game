@@ -107,7 +107,8 @@ func _play_launch_sequence() -> void:
     sweep_tween.tween_property(_launch_sweep, "position:x", get_viewport_rect().size.x + 300.0, 2.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
     var tween := create_tween()
     tween.set_parallel(true)
-    tween.tween_property(_launch_line, "size:x", 1280.0, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    var viewport_width := get_viewport_rect().size.x
+    tween.tween_property(_launch_line, "size:x", viewport_width, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
     tween.tween_property(_launch_title, "modulate:a", 1.0, 0.75).set_delay(0.2)
     tween.tween_property(_launch_subtitle, "modulate:a", 1.0, 0.6).set_delay(0.65)
     tween.tween_property(_launch_tagline, "modulate:a", 1.0, 0.6).set_delay(0.95)
