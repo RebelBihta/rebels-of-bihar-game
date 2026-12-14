@@ -129,7 +129,7 @@ func _process(delta: float) -> void:
         return
     cooldown = maxf(0.0, cooldown - delta)
     spread_bloom = move_toward(spread_bloom, 0.0, delta * (5.5 if aiming else 3.2))
-    set_aiming(Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or touch_aim_enabled)
+    set_aiming(Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or touch_aim_enabled or Input.is_action_pressed("aim_hold"))
     _update_weapon_motion(delta)
     if player.has_method("set_combat_pose"):
         player.set_combat_pose(aiming, reloading)
