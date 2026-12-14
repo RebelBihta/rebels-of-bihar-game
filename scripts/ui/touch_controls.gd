@@ -21,6 +21,10 @@ var buttons: Array[Dictionary] = [
     {"name": "CROUCH", "action": "crouch", "rel": Vector2(1, 1), "off": Vector2(-290, -95), "radius": 38.0, "sticky": true, "touch": -1, "on": false},
     {"name": "SPRINT", "action": "sprint", "rel": Vector2(1, 1), "off": Vector2(-95, -270), "radius": 38.0, "sticky": true, "touch": -1, "on": false},
     {"name": "FIRE", "action": "fire", "rel": Vector2(1, 1), "off": Vector2(-235, -210), "radius": 50.0, "sticky": false, "touch": -1, "on": false},
+    # Second BGMI-style fire control for the left thumb. Both fire controls can
+    # be held independently and dragged to rotate the camera while firing.
+    {"name": "FIRE", "action": "fire", "rel": Vector2(0, 0.56), "off": Vector2(135, -10), "radius": 44.0, "sticky": false, "touch": -1, "on": false},
+    {"name": "ADS", "action": "aim_hold", "rel": Vector2(1, 1), "off": Vector2(-365, -320), "radius": 36.0, "sticky": false, "touch": -1, "on": false},
     {"name": "SWAP", "action": "weapon_next", "rel": Vector2(1, 1), "off": Vector2(-290, -205), "radius": 34.0, "sticky": false, "touch": -1, "on": false},
     {"name": "RELOAD", "action": "reload", "rel": Vector2(1, 1), "off": Vector2(-290, -320), "radius": 34.0, "sticky": false, "touch": -1, "on": false},
     {"name": "PRONE", "action": "prone", "rel": Vector2(1, 1), "off": Vector2(-405, -95), "radius": 34.0, "sticky": false, "touch": -1, "on": false},
@@ -41,7 +45,7 @@ func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_IGNORE
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     resized.connect(queue_redraw)
-    for action in ["vehicle_accelerate", "vehicle_brake", "vehicle_handbrake"]:
+    for action in ["vehicle_accelerate", "vehicle_brake", "vehicle_handbrake", "aim_hold"]:
         if not InputMap.has_action(action):
             InputMap.add_action(action)
 
@@ -155,6 +159,13 @@ func _touch_drag(index: int, pos: Vector2, rel: Vector2) -> void:
     elif index == look_touch:
         look_delta.emit(rel)
         get_viewport().set_input_as_handled()
+    else:
+        # BGMI-style fire-drag: keep firing while swiping to control camera.
+        for b in buttons:
+            if int(b["touch"]) == index and str(b["action"]) == "fire":
+                look_delta.emit(rel)
+                get_viewport().set_input_as_handled()
+                break
 
 
 func _set_move(v: Vector2) -> void:
