@@ -979,6 +979,7 @@ func _run_tests() -> void:
     var plane_x_before := float(plane_visual.position.x)
     match_flow.call("_update_plane", 0.5)
     _check(float(plane_visual.position.x) > plane_x_before, "transport aircraft advances along its nose-forward axis")
+    _check(player.global_position.is_equal_approx(plane_visual.global_position + Vector3(-2.0, -1.0, 0.0)), "passenger stays aligned behind aircraft during flight")
     _check(match_flow.get_node("PreMatchSpawnIsland") != null and not match_flow.get_node("PreMatchSpawnIsland").visible, "spawn island is used for pre-match staging then clears for aircraft flight")
     var expected_rear_exit: Vector3 = plane_visual.global_position + Vector3(-2.0, -1.0, 0.0)
     match_flow.call("_jump_from_aircraft")
