@@ -938,7 +938,9 @@ func _run_tests() -> void:
     root.remove_child(scene)
     scene.queue_free()
     await process_frame
+    await physics_frame
     await process_frame
+    await physics_frame
     print("SMOKE_STAGE: scene_teardown_complete")
 
     print("PHASE2_SMOKE_PASS")
