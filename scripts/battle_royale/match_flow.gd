@@ -225,7 +225,7 @@ func _update_plane(delta: float) -> void:
     plane_root.position = Vector3(x, PLANE_ALTITUDE + sin(plane_progress * PI) * 1.2, 0.0)
     plane_root.rotation.z = sin(plane_progress * TAU) * 0.008
     if not player_has_jumped and is_instance_valid(player):
-        player.global_position = plane_root.global_position + Vector3(0.0, -1.0, 2.0)
+        player.global_position = plane_root.global_position + PLANE_REAR_EXIT_OFFSET
         player.velocity = Vector3.ZERO
         if Input.is_action_just_pressed("jump"):
             _jump_from_aircraft()
