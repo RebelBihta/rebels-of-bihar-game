@@ -307,9 +307,14 @@ func _run_tests() -> void:
     _check(InputMap.has_action("prone"), "prone stance input action is registered")
     _check(player.has_method("_set_prone") and player.has_method("_set_stance"), "player exposes safe prone/crouch stance transitions")
     player.call("_set_prone", true)
+    await physics_frame
     _check(bool(player.get("prone")) and not bool(player.get("crouching")), "prone stance is mutually exclusive with crouch")
     _check(is_equal_approx(float(player.get("capsule").height), 0.72), "prone stance lowers the collision capsule")
+    # Let the physics server synchronize the resized collision shape before
+    # testing the reverse transition; gameplay inputs naturally span frames.
+    await physics_frame
     player.call("_set_prone", false)
+    await physics_frame
     _check(not bool(player.get("prone")), "player can return from prone stance")
 
     print("SMOKE_STAGE: player_and_zone_checks_complete")
