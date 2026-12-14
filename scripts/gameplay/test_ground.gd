@@ -1473,6 +1473,8 @@ func _start_offline_match() -> void:
 
 
 func _on_match_phase_changed(_phase: String, detail: String) -> void:
+    if is_instance_valid(safe_zone):
+        safe_zone.call("set_match_active", _phase == MatchFlowScript.PHASE_ACTIVE)
     if match_status_label != null:
         match_status_label.text = detail
     if hit_label != null and _phase in [MatchFlowScript.PHASE_AIRDROP, MatchFlowScript.PHASE_ACTIVE]:
@@ -1824,7 +1826,7 @@ func _build_hud() -> void:
     game_over_box.add_child(game_over_title)
     game_over_subtitle = UIStyle.make_label("OFFLINE TEST MATCH  ·  NO ONLINE RANK AFFECTED", 12, Color(0.82, 0.84, 0.9))
     game_over_box.add_child(game_over_subtitle)
-    game_over_box.add_child(_pause_button("RETRY MATCH", _retry_practice))
+    game_over_box.add_child(_pause_button("REMATCH", _retry_practice))
     game_over_box.add_child(_pause_button("MAIN MENU", _go_menu))
 
 
