@@ -196,13 +196,31 @@ func _build_map_panel() -> Control:
     var viewport := SubViewport.new()
     viewport.size = Vector2i(900, 620)
     viewport.own_world_3d = true
-    viewport.transparent_bg = true
+    viewport.transparent_bg = false
     viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     viewport_container.add_child(viewport)
     stage_stack.add_child(viewport_container)
 
     var world := Node3D.new()
     viewport.add_child(world)
+
+    # Dedicated cinematic PBR lighting for the operator showcase.
+    var showcase_environment := Environment.new()
+    showcase_environment.background_mode = Environment.BG_COLOR
+    showcase_environment.background_color = Color(0.012, 0.019, 0.028)
+    showcase_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    showcase_environment.ambient_light_color = Color(0.34, 0.39, 0.46)
+    showcase_environment.ambient_light_energy = 0.62
+    showcase_environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    showcase_environment.adjustment_enabled = true
+    showcase_environment.adjustment_contrast = 1.12
+    showcase_environment.adjustment_saturation = 0.88
+    showcase_environment.glow_enabled = true
+    showcase_environment.glow_intensity = 0.18
+    var showcase_world_environment := WorldEnvironment.new()
+    showcase_world_environment.environment = showcase_environment
+    world.add_child(showcase_world_environment)
+
     var camera := Camera3D.new()
     camera.position = Vector3(0.0, 1.45, 4.4)
     camera.rotation.x = -0.102
@@ -212,19 +230,20 @@ func _build_map_panel() -> Control:
 
     var key_light := DirectionalLight3D.new()
     key_light.rotation_degrees = Vector3(-28.0, -32.0, 0.0)
-    key_light.light_energy = 1.35
+    key_light.light_color = Color(1.0, 0.91, 0.80)
+    key_light.light_energy = 1.65
     key_light.shadow_enabled = true
     world.add_child(key_light)
     var fill_light := OmniLight3D.new()
     fill_light.position = Vector3(-2.0, 2.0, 1.0)
     fill_light.light_color = Color(0.18, 0.42, 0.72)
-    fill_light.light_energy = 1.1
+    fill_light.light_energy = 0.55
     fill_light.omni_range = 6.0
     world.add_child(fill_light)
     var rim_light := OmniLight3D.new()
     rim_light.position = Vector3(2.0, 2.5, -1.0)
     rim_light.light_color = Color(0.9, 0.12, 0.16)
-    rim_light.light_energy = 1.8
+    rim_light.light_energy = 0.95
     rim_light.omni_range = 5.0
     world.add_child(rim_light)
 
@@ -235,8 +254,8 @@ func _build_map_panel() -> Control:
     floor.position.y = -0.04
     var floor_material := StandardMaterial3D.new()
     floor_material.albedo_color = Color(0.025, 0.04, 0.055)
-    floor_material.metallic = 0.42
-    floor_material.roughness = 0.62
+    floor_material.metallic = 0.16
+    floor_material.roughness = 0.88
     floor_material.emission_enabled = true
     floor_material.emission = Color(0.12, 0.025, 0.035)
     floor_material.emission_energy_multiplier = 0.35
