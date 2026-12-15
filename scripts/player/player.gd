@@ -283,6 +283,23 @@ func _play_soldier_animation(candidates: Array) -> bool:
                 return true
     return false
 
+## Animation priority is explicit and independently testable: movement must never
+## silently fall back to idle just because a rig uses a different clip naming style.
+func get_locomotion_animation_candidates(horizontal_speed: float, grounded: bool) -> Array:
+    if not grounded:
+        return ["jump", "fall", "air"]
+    if prone:
+        return ["prone_crawl", "crawl", "crawling", "prone", "lying"]
+    if crouching:
+        if horizontal_speed > 0.2:
+            return ["crouch_walk", "crouch", "walk", "locomotion"]
+        return ["crouch_idle", "crouch", "armed_idle", "idle"]
+    if horizontal_speed > WALK_SPEED * 1.35:
+        return ["run", "sprint", "jog", "walk", "locomotion"]
+    if horizontal_speed > 0.25:
+        return ["walk", "locomotion", "run", "jog", "sprint"]
+    return ["Idle_Armed", "armed_idle", "rifle_idle", "idle", "Idle", "mixamo.com"]
+
 
 func _build_camera() -> void:
     cam_rig = Node3D.new()
@@ -548,14 +565,7 @@ func _process(delta: float) -> void:
         elif combat_fire_pose_time > 0.0:
             combat_animation_playing = _play_soldier_animation(["fire", "shoot", "rifle_shoot"])
         if not combat_animation_playing:
-            if not is_on_floor():
-                _play_soldier_animation(["jump", "fall", "air"])
-            elif speed > WALK_SPEED * 1.35:
-                _play_soldier_animation(["run", "sprint", "jog"])
-            elif speed > 0.25:
-                _play_soldier_animation(["walk", "locomotion"])
-            else:
-                _play_soldier_animation(["Idle_Armed", "armed_idle", "rifle_idle", "idle", "Idle", "mixamo.com"])
+            _play_soldier_animation(get_locomotion_animation_candidates(speed, is_on_floor()))
     var target_cam := 0.62 if prone else (1.1 if crouching else 1.55)
     cam_rig.position.y = lerpf(cam_rig.position.y, target_cam, minf(1.0, 10.0 * delta))
     if camera != null:
