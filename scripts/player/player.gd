@@ -206,8 +206,10 @@ func _build_model() -> void:
             imported_soldier = soldier_instance as Node3D
             imported_soldier.name = "RealisticHumanSoldier"
             model.add_child(imported_soldier)
-            placeholder_visual.visible = false
             imported_animation_player = _find_animation_player(imported_soldier)
+            # A static GLB has no skeleton to drive locomotion. Keep the procedural
+            # body visible in that case instead of hiding the only animated limbs.
+            placeholder_visual.visible = imported_animation_player == null
             _play_soldier_animation(["Idle_Armed", "armed_idle", "rifle_idle", "idle", "Idle", "mixamo.com"])
         else:
             push_warning("soldier_human.glb root is not Node3D; using fallback soldier.")
@@ -231,8 +233,14 @@ func _build_model() -> void:
         # Safe fallback for rigs without a discoverable right-hand bone.
         weapon_socket = Node3D.new()
         weapon_socket.name = "RightHandWeaponSocket"
-        weapon_socket.position = Vector3(0.34, 1.22, -0.32)
-        model.add_child(weapon_socket)
+        # Parent the weapon to the procedural right arm so it follows the
+        # shoulder/aim/recoil pose instead of floating rigidly at the torso.
+        if arms.size() >= 2 and is_instance_valid(arms[1]):
+            arms[1].add_child(weapon_socket)
+            weapon_socket.position = Vector3(0.0, -0.52, -0.16)
+        else:
+            model.add_child(weapon_socket)
+            weapon_socket.position = Vector3(0.34, 0.92, -0.32)
         weapon_socket_mode = "MODEL_FALLBACK"
 
 
