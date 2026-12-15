@@ -57,6 +57,13 @@ func _run_tests() -> void:
     _check(weapon_controller != null and weapon_controller.get("weapon_visual") != null, "equipped weapon visual is instantiated")
     _check(weapon_controller.get("weapon_visual").get_parent() == player.call("get_weapon_socket"), "equipped weapon visual follows the animated right-arm socket")
     _check(player.call("get_weapon_socket").get_parent() == player.get("arms")[1], "fallback weapon socket is parented to the right arm")
+    var right_arm: Node3D = player.get("arms")[1]
+    var weapon_node: Node3D = weapon_controller.get("weapon_visual")
+    var weapon_before_arm_pose := weapon_node.global_position
+    right_arm.rotation.x = 0.45
+    var weapon_after_arm_pose := weapon_node.global_position
+    _check(weapon_before_arm_pose.distance_to(weapon_after_arm_pose) > 0.01, "weapon transform follows right-arm pose changes")
+    right_arm.rotation.x = 0.0
     _check(InputMap.has_action("prone"), "prone stance input action is registered")
     _check(player.has_method("_set_prone") and player.has_method("_set_stance"), "player exposes safe prone/crouch stance transitions")
     player.call("_set_prone", true)
