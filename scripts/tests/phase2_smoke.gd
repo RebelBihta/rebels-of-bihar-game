@@ -50,7 +50,7 @@ func _run_tests() -> void:
     # only a fallback and must not silently become the normal playable character.
     _check(player.get("imported_soldier") != null, "realistic soldier_human.glb is instantiated")
     _check(player.get("imported_animation_player") != null, "imported soldier exposes an AnimationPlayer")
-    _check(player.get("get_weapon_socket") != null and player.call("get_weapon_socket") != null, "player resolves a live right-hand weapon socket")
+    _check(player.call("get_weapon_socket") != null, "player resolves a live right-hand weapon socket")
     _check(player.call("get_weapon_socket_mode") == "SKELETON_RIGHT_HAND", "weapon socket is attached to the imported right-hand bone")
     var imported_clips: PackedStringArray = player.call("get_imported_animation_names")
     _check(not imported_clips.is_empty(), "imported soldier animation clips are available")
